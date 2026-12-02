@@ -1,0 +1,64 @@
+package com.robertosclee.seniorlauncher
+
+import android.Manifest
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.robertosclee.seniorlauncher.i18n.Strings
+import com.robertosclee.seniorlauncher.ui.HomeScreen
+import com.robertosclee.seniorlauncher.ui.SeniorTheme
+import com.robertosclee.seniorlauncher.ui.SettingsScreen
+
+class MainActivity : ComponentActivity() {
+
+    private var showSettings by mutableStateOf(false)
+
+    private val permissionRequest =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val repo = (application as SeniorLauncherApp).configRepository
+
+        permissionRequest.launch(
+            arrayOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS)
+        )
+
+        setContent {
+            val config by repo.config.collectAsStateWithLifecycle()
+            val strings = Strings.forLanguage(config.language)
+            SeniorTheme {
+                if (showSettings) {
+                    BackHandler { showSettings = false }
+                    SettingsScreen(
+                        config = config,
+                        strings = strings,
+                        repo = repo,
+                        onClose = { showSettings = false },
+                    )
+                } else {
+                    // A launcher has nowhere to go "back" to; swallow the back button.
+                    BackHandler { }
+                    HomeScreen(
+                        config = config,
+                        strings = strings,
+                        onOpenSettings = { showSettings = true },
+                    )
+                }
+            }
+        }
+    }
+
+    /** Pressing the Home button while in settings returns to the home screen. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) showSettings = false
+    }
+}
