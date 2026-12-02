@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.robertosclee.seniorlauncher.background.LastSeen
 import com.robertosclee.seniorlauncher.i18n.Strings
 import com.robertosclee.seniorlauncher.ui.HomeScreen
 import com.robertosclee.seniorlauncher.ui.SeniorTheme
@@ -28,7 +29,11 @@ class MainActivity : ComponentActivity() {
         val repo = (application as SeniorLauncherApp).configRepository
 
         permissionRequest.launch(
-            arrayOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS)
+            arrayOf(
+                Manifest.permission.CALL_PHONE,
+                Manifest.permission.READ_CONTACTS,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            )
         )
 
         setContent {
@@ -54,6 +59,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        LastSeen.touch(this)
     }
 
     /** Pressing the Home button while in settings returns to the home screen. */

@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -71,20 +73,35 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
     Column(Modifier.fillMaxSize().background(Color(0xFFF2F2F2))) {
         ClockHeader(strings, onHeld = { askPin = true })
 
-        if (config.tiles.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                Text(strings.noTilesYet, textAlign = TextAlign.Center, fontSize = 24.sp)
+        val columns = config.columns.coerceIn(1, 4)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            if (config.showWeather) {
+                item(key = "weather", span = { GridItemSpan(maxLineSpan) }) {
+                    WeatherPanel(config, strings)
+                }
             }
-        } else {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(config.columns.coerceIn(1, 4)),
-                contentPadding = PaddingValues(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                items(config.tiles, key = { it.id }) { tile -> TileButton(tile, strings) }
+            if (config.photoFolder != null) {
+                item(key = "photos", span = { GridItemSpan(maxLineSpan) }) {
+                    PhotoSlideshow(config, strings, Modifier.fillMaxWidth().height(240.dp))
+                }
             }
+            if (config.tiles.isEmpty()) {
+                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        strings.noTilesYet,
+                        textAlign = TextAlign.Center,
+                        fontSize = 24.sp,
+                        modifier = Modifier.padding(32.dp),
+                    )
+                }
+            }
+            items(config.tiles, key = { it.id }) { tile -> TileButton(tile, strings) }
         }
     }
 

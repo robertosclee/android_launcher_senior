@@ -36,13 +36,25 @@ data class LauncherConfig(
     /** PIN that guards the settings screen. */
     val pin: String = "1234",
     val tiles: List<Tile> = emptyList(),
-    // --- used by later steps; kept here so one JSON file holds everything ---
+    // --- photos ---
+    /** Storage Access Framework tree URI of the folder with photos. */
     val photoFolder: String? = null,
+    /** App opened when the slideshow is tapped (e.g. Google Photos / Gallery). */
     val photoAppPackage: String? = null,
-    val volumePercent: Int = 80,
-    val heartbeatUrl: String? = null,
+    val photoIntervalSeconds: Int = 10,
+    // --- weather ---
+    val showWeather: Boolean = true,
+    /** true: use the phone's location; false (or no fix yet): use latitude/longitude below. */
+    val useDeviceLocation: Boolean = true,
     val latitude: Double? = null,
     val longitude: Double? = null,
+    // --- hourly maintenance ---
+    /** Ring, notification, media and call volume are reset to this every hour. */
+    val volumePercent: Int = 80,
+    /** Status JSON is POSTed here every hour (e.g. a Home Assistant webhook). Empty = off. */
+    val heartbeatUrl: String? = null,
+    /** Only works when the app is device owner: block airplane mode / mobile-network / Wi-Fi changes. */
+    val lockConnectivity: Boolean = true,
 )
 
 /** Palette offered in settings: high contrast, readable with white text. */

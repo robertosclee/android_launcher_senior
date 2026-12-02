@@ -1,6 +1,7 @@
 package com.robertosclee.seniorlauncher
 
 import android.app.Application
+import com.robertosclee.seniorlauncher.background.Scheduler
 import com.robertosclee.seniorlauncher.config.ConfigRepository
 
 class SeniorLauncherApp : Application() {
@@ -10,5 +11,6 @@ class SeniorLauncherApp : Application() {
     override fun onCreate() {
         super.onCreate()
         configRepository = ConfigRepository(this)
+        Scheduler.scheduleHourly(this)
     }
 }
