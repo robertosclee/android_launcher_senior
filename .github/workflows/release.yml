@@ -32,12 +32,20 @@ jobs:
       - name: Decode signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
             echo "::error::Secret SIGNING_KEYSTORE_BASE64 is missing (see README, App updates)."
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          # Keep only base64 characters (a copy from PowerShell may carry CR/LF, spaces or a BOM).
+          printf '%s' "$KEYSTORE_BASE64" | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "Keystore: $(stat -c %s "$RUNNER_TEMP/release.keystore") bytes"
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.keystore" \
+                 -storepass "${SIGNING_STORE_PASSWORD:-android}" > /dev/null 2>&1; then
+            echo "::error::The SIGNING_KEYSTORE_BASE64 secret does not decode to a readable keystore. Re-create it (see README, App updates)."
+            exit 1
+          fi
 
       - name: Build release APK
         env:
