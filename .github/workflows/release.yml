@@ -51,6 +51,9 @@ jobs:
           [ -z "$SIGNING_KEY_ALIAS" ] && unset SIGNING_KEY_ALIAS
           [ -z "$SIGNING_KEY_PASSWORD" ] && unset SIGNING_KEY_PASSWORD
           chmod +x gradlew
+          # The PC's daemon setting asks for a JetBrains JDK that can't be downloaded here;
+          # use the JDK 21 installed above instead.
+          rm -f gradle/gradle-daemon-jvm.properties
           ./gradlew --no-configuration-cache assembleRelease
 
       - name: Publish release
