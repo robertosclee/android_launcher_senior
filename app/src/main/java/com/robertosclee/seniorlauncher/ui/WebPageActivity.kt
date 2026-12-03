@@ -10,6 +10,13 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,6 +50,7 @@ import com.robertosclee.seniorlauncher.i18n.Strings
 class WebPageActivity : ComponentActivity() {
 
     private var webView: WebView? = null
+    private var changedAt by mutableStateOf<Long?>(null)
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +59,8 @@ class WebPageActivity : ComponentActivity() {
         val title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
         val config = (application as SeniorLauncherApp).configRepository.config.value
         val strings = Strings.forLanguage(config.language)
+        changedAt = PageChanges.changedAt(this, url)
+        val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.ROOT)
 
         setContent {
             Column(Modifier.fillMaxSize().background(Color.Black)) {
@@ -64,21 +74,36 @@ class WebPageActivity : ComponentActivity() {
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Color.White, modifier = Modifier.size(40.dp))
                     Spacer(Modifier.width(12.dp))
-                    Text(
-                        strings.back + if (title.isNotEmpty()) "   ·   $title" else "",
-                        color = Color.White,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column {
+                        Text(
+                            strings.back + if (title.isNotEmpty()) "   ·   $title" else "",
+                            color = Color.White,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        changedAt?.let {
+                            Text(strings.pageChanged.format(dateFormat.format(Date(it))), color = Color.LightGray, fontSize = 16.sp)
+                        }
+                    }
                 }
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
                         WebView(ctx).apply {
                             webView = this
-                            webViewClient = WebViewClient() // keep links inside this screen
+                            // Keep links inside this screen; after loading, note when the text last changed.
+                            webViewClient = object : WebViewClient() {
+                                override fun onPageFinished(view: WebView, loadedUrl: String?) {
+                                    if (loadedUrl != url) return
+                                    view.evaluateJavascript("(function(){return document.body ? document.body.innerText : ''})()") { text ->
+                                        if (!text.isNullOrBlank() && text != "\"\"" && text != "null") {
+                                            changedAt = PageChanges.record(this@WebPageActivity, url, text)
+                                        }
+                                    }
+                                }
+                            }
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.textZoom = 140
@@ -101,6 +126,26 @@ class WebPageActivity : ComponentActivity() {
     private fun isOnline(ctx: Context): Boolean {
         val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         return cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+    }
+
+    /** Remembers a fingerprint of each page's text and when it last changed. */
+    private object PageChanges {
+        private const val PREFS = "web_pages"
+
+        fun changedAt(ctx: Context, url: String): Long? =
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("changed_$url", 0L).takeIf { it > 0 }
+
+        fun record(ctx: Context, url: String, text: String): Long {
+            val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+            val old = prefs.getString("hash_$url", null)
+            val known = changedAt(ctx, url)
+            if (old == digest && known != null) return known
+            val now = System.currentTimeMillis()
+            prefs.edit().putString("hash_$url", digest).putLong("changed_$url", now).apply()
+            return now
+        }
     }
 
     companion object {

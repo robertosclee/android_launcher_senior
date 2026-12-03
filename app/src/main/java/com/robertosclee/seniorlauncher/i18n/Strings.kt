@@ -144,6 +144,12 @@ data class Strings(
     val stop: String,
     val messageTitle: String,
     val reminderTitle: String,
+    val rainIn: String,
+    val durMin: String,
+    val durHourMin: String,
+    val updatedAgo: String,
+    val updatedJustNow: String,
+    val pageChanged: String,
     /** Monday..Sunday, short. */
     val dayNames: List<String>,
 ) {
@@ -320,6 +326,12 @@ private val EN = Strings(
     stop = "Stop",
     messageTitle = "Message",
     reminderTitle = "Reminder",
+    rainIn = "Rain in %1\$s (%2\$s)",
+    durMin = "%d min",
+    durHourMin = "%d h %d min",
+    updatedAgo = "updated %d min ago",
+    updatedJustNow = "updated just now",
+    pageChanged = "Changed: %s",
     dayNames = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
 )
 
@@ -457,6 +469,12 @@ private val NL = EN.copy(
     stop = "Stop",
     messageTitle = "Bericht",
     reminderTitle = "Herinnering",
+    rainIn = "Regen over %1\$s (%2\$s)",
+    durMin = "%d min",
+    durHourMin = "%d u %d min",
+    updatedAgo = "%d min geleden bijgewerkt",
+    updatedJustNow = "zojuist bijgewerkt",
+    pageChanged = "Gewijzigd: %s",
     dayNames = listOf("ma", "di", "wo", "do", "vr", "za", "zo"),
 )
 
@@ -595,6 +613,12 @@ private val ZH_HANT = EN.copy(
     stop = "停止",
     messageTitle = "訊息",
     reminderTitle = "提醒",
+    rainIn = "%1\$s後下雨 (%2\$s)",
+    durMin = "%d 分鐘",
+    durHourMin = "%d 小時 %d 分鐘",
+    updatedAgo = "%d 分鐘前更新",
+    updatedJustNow = "剛剛更新",
+    pageChanged = "更新於：%s",
     dayNames = listOf("一", "二", "三", "四", "五", "六", "日"),
 )
 
@@ -733,5 +757,11 @@ private val ZH_HANS = EN.copy(
     stop = "停止",
     messageTitle = "消息",
     reminderTitle = "提醒",
+    rainIn = "%1\$s后下雨 (%2\$s)",
+    durMin = "%d 分钟",
+    durHourMin = "%d 小时 %d 分钟",
+    updatedAgo = "%d 分钟前更新",
+    updatedJustNow = "刚刚更新",
+    pageChanged = "更新于：%s",
     dayNames = listOf("一", "二", "三", "四", "五", "六", "日"),
 )

@@ -148,3 +148,15 @@ Remote settings URL (GET) returns the same JSON as "Copy settings". Fetched ever
 `reload_config`); applied only when changed. Status/commands URLs and photo folders are kept from the
 phone when the remote file leaves them out. Easy place: HA `/config/www/senior-launcher.json` →
 `https://YOUR-HA/local/senior-launcher.json`.
+
+## Round 6
+- Clock, weekday and date are now a card next to the weather and rain cards (header keeps Wi-Fi, mobile
+  and battery). Tap the clock: alarm clock. Hold 3 s: launcher settings (PIN).
+- The bottom **Settings** button opens the phone's own Android settings.
+- Rain card: "Rain in 45 min (12:00)", "updated 6 min ago", and the weather/rain cards are coloured by
+  the sky: orange = sunny, blue = partly cloudy, grey = cloudy, deep blue = rain, purple = thunder.
+- Tapping the slideshow opens the photo that is on screen (in the chosen photo app).
+- Photos are picked with a secure random generator and skip the last 2/3 of the collection that was
+  shown, so every photo comes by before one repeats (remembered across restarts).
+- Web page tiles show "Changed: dd-MM-yyyy HH:mm": the moment the phone first saw the current text
+  (Google's "Publish to web" page doesn't show an edit date itself).

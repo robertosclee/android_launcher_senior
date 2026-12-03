@@ -119,23 +119,12 @@ private fun reconnect(ctx: Context, status: PhoneStatus, mobile: Boolean) {
     openInternetPanel(ctx)
 }
 
-/**
- * Top bar: Wi-Fi, mobile data and battery on the left (green = OK, red = not), small clock and
- * date (dd-MM-yyyy) on the right. Holding the clock for 3 seconds opens the settings.
- */
+/** Top bar: Wi-Fi, mobile data (coloured = online, red = not) and battery. The clock is a card below. */
 @Composable
-fun StatusHeader(strings: Strings, config: LauncherConfig, onHeld: () -> Unit) {
+fun StatusHeader(strings: Strings, config: LauncherConfig) {
     val context = LocalContext.current
     val onlineColor = Color(config.onlineColor)
     val status = rememberPhoneStatus()
-    val now by produceState(Date()) {
-        while (true) {
-            value = Date()
-            delay(1_000)
-        }
-    }
-    val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.ROOT) }
-    val dateFormat = remember { SimpleDateFormat("dd-MM-yyyy", Locale.ROOT) }
 
     Row(
         Modifier.fillMaxWidth().background(Color.Black).padding(horizontal = 12.dp, vertical = 6.dp),
@@ -156,32 +145,7 @@ fun StatusHeader(strings: Strings, config: LauncherConfig, onHeld: () -> Unit) {
         )
         Spacer(Modifier.width(14.dp))
         BatteryIcon(status.batteryPercent, status.charging)
-        Spacer(Modifier.weight(1f))
-        Column(
-            horizontalAlignment = Alignment.End,
-            modifier = Modifier.pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown()
-                    // Wrapped so "timed out" (held 3 s) and "cancelled" (finger slid off) differ.
-                    val result = withTimeoutOrNull(3_000) { listOf(waitForUpOrCancellation()) }
-                    when {
-                        result == null -> onHeld()
-                        result[0] != null -> openClock(context, config.clockAppPackage)
-                    }
-                }
-            },
-        ) {
-            Text(timeFormat.format(now), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold, lineHeight = 36.sp)
-            Text(dateFormat.format(now), color = Color.LightGray, fontSize = 16.sp)
-        }
     }
-}
-
-/** A short tap on the clock opens the alarm clock (or the app chosen in settings). */
-private fun openClock(ctx: Context, packageName: String?) {
-    val intent = packageName?.let { ctx.packageManager.getLaunchIntentForPackage(it) }
-        ?: Intent(AlarmClock.ACTION_SHOW_ALARMS)
-    runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 @Composable

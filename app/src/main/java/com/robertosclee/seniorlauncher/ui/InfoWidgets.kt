@@ -60,19 +60,36 @@ import com.robertosclee.seniorlauncher.i18n.Strings
 import com.robertosclee.seniorlauncher.photos.PhotoSource
 import com.robertosclee.seniorlauncher.weather.WeatherRepository
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import android.provider.AlarmClock
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.input.pointer.pointerInput
 import java.text.SimpleDateFormat
 import java.util.Date
 
 private const val GOOGLE_PHOTOS = "com.google.android.apps.photos"
 private val BUIENRADAR_APPS = listOf("nl.rtl.buienradar", "nl.buienradar")
 
-/** Current weather (1/3) and a rain card with a 3-hour graph (2/3). Data is cached for 30 min. */
+/**
+ * Top row: clock + date card, current weather card and a rain card with a 3-hour graph.
+ * Weather data is cached for 30 min. Tapping the clock opens the alarm clock; holding it for
+ * 3 seconds opens the launcher settings. Card colours follow the weather (sun, clouds, rain).
+ */
 @Composable
-fun WeatherPanel(config: LauncherConfig, strings: Strings) {
+fun WeatherPanel(config: LauncherConfig, strings: Strings, onClockHeld: () -> Unit) {
     val context = LocalContext.current
     var state by remember { mutableStateOf(WeatherRepository.readCache(context)) }
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(1_000)
+        }
+    }
 
-    LaunchedEffect(config.useDeviceLocation, config.latitude, config.longitude) {
+    if (config.showWeather) LaunchedEffect(config.useDeviceLocation, config.latitude, config.longitude) {
         while (true) {
             val at = WeatherRepository.location(context, config)
             if (at != null) state = WeatherRepository.cachedOrFetch(context, at)
@@ -85,15 +102,18 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings) {
     val rain = state?.rain
     val timeFormat = remember(strings.locale) { SimpleDateFormat("HH:mm", strings.locale) }
 
-    Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth().height(124.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        ClockCard(config, strings, now, onClockHeld, Modifier.weight(if (config.showWeather) 1.15f else 1f).fillMaxHeight())
+        if (!config.showWeather) return@Row
+
         // ---- current weather ----
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .background(DarkCard)
+                .background(weatherColor(current?.weatherCode, wet = false))
                 .clickable { openApp(context, config.weatherAppPackage, null, strings) }
-                .padding(8.dp),
+                .padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -101,14 +121,13 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings) {
                 Icon(
                     current?.let { weatherIcon(it.weatherCode) } ?: Icons.Filled.Cloud,
                     contentDescription = null,
-                    tint = Color(0xFFFFB300),
-                    modifier = Modifier.size(40.dp),
+                    tint = Color(0xFFFFD54F),
+                    modifier = Modifier.size(36.dp),
                 )
-                Spacer(Modifier.width(4.dp))
                 Text(
                     current?.let { "${Math.round(it.temperatureC)}°" } ?: "–",
                     color = Color.White,
-                    fontSize = 32.sp,
+                    fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -117,6 +136,7 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings) {
                 color = Color.White,
                 fontSize = 16.sp,
                 maxLines = 2,
+                lineHeight = 18.sp,
                 textAlign = TextAlign.Center,
             )
         }
@@ -125,35 +145,121 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings) {
         val rainText = when {
             rain == null -> strings.weatherUnavailable
             rain.rainingNow -> strings.rainNow
-            rain.rainStartsAtMillis != null -> strings.rainAt.format(timeFormat.format(Date(rain.rainStartsAtMillis)))
+            rain.rainStartsAtMillis != null ->
+                strings.rainIn.format(duration(strings, rain.rainStartsAtMillis - now), timeFormat.format(Date(rain.rainStartsAtMillis)))
             else -> strings.noRain
         }
         val wet = rain?.rainStartsAtMillis != null
+        val ageMin = state?.updatedAtMillis?.takeIf { it > 0 }?.let { ((now - it) / 60_000).toInt() }
         Column(
             modifier = Modifier
-                .weight(2f)
+                .weight(1.85f)
                 .fillMaxHeight()
-                .background(DarkCard)
+                .background(rainColor(rain, current?.weatherCode))
                 .clickable {
                     val pkg = config.rainAppPackage
                         ?: BUIENRADAR_APPS.firstOrNull { context.packageManager.getLaunchIntentForPackage(it) != null }
                     openApp(context, pkg, "https://www.buienradar.nl", strings)
                 }
-                .padding(8.dp),
+                .padding(6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     if (wet) Icons.Filled.Umbrella else Icons.Filled.WbSunny,
                     contentDescription = null,
-                    tint = if (wet) Color(0xFF64B5F6) else Color(0xFF81C784),
-                    modifier = Modifier.size(28.dp),
+                    tint = if (wet) Color(0xFFB3E5FC) else Color(0xFFFFD54F),
+                    modifier = Modifier.size(24.dp),
                 )
-                Spacer(Modifier.width(6.dp))
-                Text(rainText, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    rainText,
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    lineHeight = 17.sp,
+                )
             }
-            RainGraph(rain?.points.orEmpty(), Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp))
+            if (ageMin != null) Text(
+                if (ageMin < 1) strings.updatedJustNow else strings.updatedAgo.format(ageMin),
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 11.sp,
+                lineHeight = 12.sp,
+            )
+            RainGraph(rain?.points.orEmpty(), Modifier.fillMaxWidth().weight(1f).padding(top = 2.dp))
         }
     }
+}
+
+/** "45 min" / "1 h 20 min" (in the chosen language). */
+private fun duration(strings: Strings, millis: Long): String {
+    val minutes = (millis / 60_000).coerceAtLeast(1).toInt()
+    return if (minutes < 60) strings.durMin.format(minutes)
+    else strings.durHourMin.format(minutes / 60, minutes % 60)
+}
+
+/** Big clock, weekday and date (dd-MM-yyyy). Tap: alarm clock. Hold 3 s: launcher settings. */
+@Composable
+private fun ClockCard(config: LauncherConfig, strings: Strings, now: Long, onHeld: () -> Unit, modifier: Modifier) {
+    val context = LocalContext.current
+    val timeFormat = remember { SimpleDateFormat("HH:mm", java.util.Locale.ROOT) }
+    val dayFormat = remember(strings.locale) { SimpleDateFormat("EEEE", strings.locale) }
+    val dateFormat = remember { SimpleDateFormat("dd-MM-yyyy", java.util.Locale.ROOT) }
+    Column(
+        modifier
+            .background(DarkCard)
+            .pointerInput(config.clockAppPackage) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    // Wrapped so "held 3 s" (timeout) and "finger slid off" (cancel) differ.
+                    val result = withTimeoutOrNull(3_000) { listOf(waitForUpOrCancellation()) }
+                    when {
+                        result == null -> onHeld()
+                        result[0] != null -> openClock(context, config.clockAppPackage)
+                    }
+                }
+            }
+            .padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        val date = Date(now)
+        Text(timeFormat.format(date), color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp, maxLines = 1)
+        Text(dayFormat.format(date), color = Color.White, fontSize = 15.sp, maxLines = 1)
+        Text(dateFormat.format(date), color = Color.LightGray, fontSize = 15.sp, maxLines = 1)
+    }
+}
+
+/** A short tap on the clock opens the alarm clock (or the app chosen in settings). */
+private fun openClock(ctx: android.content.Context, packageName: String?) {
+    val intent = packageName?.let { ctx.packageManager.getLaunchIntentForPackage(it) }
+        ?: Intent(AlarmClock.ACTION_SHOW_ALARMS)
+    runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+private val SunColor = Color(0xFFE65100)     // warm orange
+private val PartlyColor = Color(0xFF1565C0)  // blue sky
+private val CloudColor = Color(0xFF455A64)   // grey
+private val RainColor = Color(0xFF0D47A1)    // deep blue
+private val StormColor = Color(0xFF4A148C)   // purple
+private val SnowColor = Color(0xFF546E7A)
+
+private fun weatherColor(code: Int?, wet: Boolean): Color = when {
+    code == null -> DarkCard
+    code in 95..99 -> StormColor
+    wet || code in 51..67 || code in 80..82 -> RainColor
+    code in 71..77 || code == 85 || code == 86 -> SnowColor
+    code == 0 || code == 1 -> SunColor
+    code == 2 -> PartlyColor
+    else -> CloudColor
+}
+
+/** Rain card: deep blue when it rains (soon), else the colour of the current sky. */
+private fun rainColor(rain: com.robertosclee.seniorlauncher.weather.RainOutlook?, code: Int?): Color = when {
+    rain == null -> DarkCard
+    rain.rainingNow -> RainColor
+    rain.rainStartsAtMillis != null -> Color(0xFF1976D2)
+    else -> weatherColor(code, wet = false).let { if (it == RainColor) CloudColor else it }
 }
 
 /** Bars for the next 3 hours; thin lines mark each hour. */
@@ -169,10 +275,10 @@ private fun RainGraph(points: List<RainPoint>, modifier: Modifier) {
         Canvas(Modifier.fillMaxWidth().weight(1f)) {
             val w = size.width
             val h = size.height
-            drawLine(Color.Gray, Offset(0f, h), Offset(w, h), strokeWidth = 2f)
+            drawLine(Color.White.copy(alpha = 0.6f), Offset(0f, h), Offset(w, h), strokeWidth = 2f)
             for (i in 1..2) {
                 val x = w * i / 3f
-                drawLine(Color.DarkGray, Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
+                drawLine(Color.White.copy(alpha = 0.3f), Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
             }
             for ((index, p) in points.withIndex()) {
                 val start = (p.t - now).coerceAtLeast(0)
@@ -185,14 +291,14 @@ private fun RainGraph(points: List<RainPoint>, modifier: Modifier) {
                 val frac = sqrt(p.mm.coerceIn(0.0, 5.0) / 5.0).toFloat()
                 if (frac <= 0f) continue
                 drawRect(
-                    color = Color(0xFF42A5F5),
+                    color = Color(0xFFB3E5FC),
                     topLeft = Offset(x0, h * (1 - frac)),
                     size = Size((x1 - x0 - 1f).coerceAtLeast(1f), h * frac),
                 )
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            hourLabels.forEach { Text(it, color = Color.LightGray, fontSize = 11.sp) }
+            hourLabels.forEach { Text(it, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp) }
         }
     }
 }
@@ -233,17 +339,22 @@ fun PhotoSlideshow(config: LauncherConfig, strings: Strings, modifier: Modifier 
     LaunchedEffect(config.photoFolders, config.photoIntervalSeconds) {
         val folders = config.photoFolders.map(Uri::parse)
         if (folders.isEmpty()) { empty = true; return@LaunchedEffect }
+        var photos = emptyList<Uri>()
+        var listedAt = 0L
         while (true) {
-            // Re-read the folders every round so newly added photos show up.
-            val photos = folders.flatMap { PhotoSource.listImages(context, it) }.distinct().shuffled()
+            // Re-read the folders every 10 minutes so newly added photos show up.
+            if (photos.isEmpty() || System.currentTimeMillis() - listedAt > 10 * 60_000) {
+                photos = folders.flatMap { PhotoSource.listImages(context, it) }.distinct()
+                listedAt = System.currentTimeMillis()
+            }
             empty = photos.isEmpty()
             if (photos.isEmpty()) { delay(60_000); continue }
-            for (uri in photos) {
-                val bmp = PhotoSource.load(context, uri, 1280) ?: continue
-                bitmap = bmp
-                currentUri = uri
-                delay(config.photoIntervalSeconds.coerceAtLeast(3) * 1000L)
-            }
+            val uri = PhotoSource.pickRandom(context, photos)
+            val bmp = PhotoSource.load(context, uri, 1280)
+            if (bmp == null) { delay(500); continue }
+            bitmap = bmp
+            currentUri = uri
+            delay(config.photoIntervalSeconds.coerceAtLeast(3) * 1000L)
         }
     }
 
@@ -251,21 +362,23 @@ fun PhotoSlideshow(config: LauncherConfig, strings: Strings, modifier: Modifier 
         modifier = modifier
             .background(Color.Black)
             .clickable {
+                // Open the photo that is on screen, in the chosen photo app if it can show it.
                 val photoApp = config.photoAppPackage
                     ?: GOOGLE_PHOTOS.takeIf { context.packageManager.getLaunchIntentForPackage(it) != null }
-                val error = if (photoApp != null) {
-                    TileLauncher.launchApp(context, photoApp, strings)
-                } else {
-                    currentUri?.let { uri ->
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW)
-                                    .setDataAndType(uri, "image/*")
-                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }.exceptionOrNull()?.let { strings.appMissing }
-                    }
+                val uri = currentUri
+                val opened = uri != null && listOf(photoApp, null).distinct().any { pkg ->
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW)
+                                .setDataAndType(uri, "image/*")
+                                .apply { if (pkg != null) setPackage(pkg) }
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }.isSuccess
                 }
+                val error = if (opened) null
+                else if (photoApp != null) TileLauncher.launchApp(context, photoApp, strings)
+                else strings.appMissing
                 error?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
             },
         contentAlignment = Alignment.Center,

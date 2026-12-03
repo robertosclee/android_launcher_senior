@@ -68,7 +68,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.PhoneMissed
+import androidx.compose.material.icons.automirrored.filled.PhoneMissed
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.produceState
@@ -94,7 +94,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
     }
 
     Column(Modifier.fillMaxSize().background(DarkBackground)) {
-        StatusHeader(strings, config, onHeld = { askPin = true })
+        StatusHeader(strings, config)
         OfflineBanner(strings)
         LowBatteryBanner(strings, config.lowBatteryPercent)
 
@@ -115,7 +115,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (config.showWeather) WeatherPanel(config, strings)
+            WeatherPanel(config, strings, onClockHeld = { askPin = true })
             val photoInGrid = config.photoFolders.isNotEmpty() && config.photoWidth in 1 until columns + 1
             if (config.photoFolders.isNotEmpty() && !photoInGrid) {
                 PhotoSlideshow(config, strings, Modifier.fillMaxWidth().height(240.dp))
@@ -161,7 +161,15 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
             }
             if (config.showBottomButtons) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    HalfButton(Icons.Filled.Settings, strings.settings, Modifier.weight(1f)) { askPin = true }
+                    HalfButton(Icons.Filled.Settings, strings.settings, Modifier.weight(1f)) {
+                        // The phone's own settings; the launcher settings are under "hold the clock 3 s".
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_SETTINGS)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }
                     if (!config.kioskMode) {
                         HalfButton(Icons.Filled.Apps, strings.allApps, Modifier.weight(1f)) { showAllApps = true }
                     }
@@ -347,7 +355,7 @@ private fun TileButton(
                 Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { ActionBadge(tile.action) }
             }
             Column(Modifier.align(Alignment.TopStart).padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (badge.missedCalls > 0) CountBadge(badge.missedCalls, Icons.Filled.PhoneMissed, Color(0xFFD50000))
+                if (badge.missedCalls > 0) CountBadge(badge.missedCalls, Icons.AutoMirrored.Filled.PhoneMissed, Color(0xFFD50000))
                 if (badge.unreadWhatsapp > 0) CountBadge(badge.unreadWhatsapp, Icons.AutoMirrored.Filled.Chat, Color(0xFF25D366))
             }
             if (showLabel) Text(

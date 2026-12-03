@@ -10,6 +10,7 @@ import android.provider.DocumentsContract
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.security.SecureRandom
 
 /** Lists and decodes photos from a folder chosen with the system folder picker. */
 object PhotoSource {
@@ -39,6 +40,26 @@ object PhotoSource {
             Log.w(TAG, "Cannot list $treeUri", e)
             emptyList()
         }
+    }
+
+    private val random = SecureRandom()
+    private const val PREFS = "photos"
+
+    /**
+     * Picks a random photo that was not among the recently shown ones (the last 2/3 of the
+     * collection, max 500), so every photo comes by before one repeats, in a new order each
+     * time. The history survives restarts of the launcher.
+     */
+    fun pickRandom(context: Context, photos: List<Uri>): Uri {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val recent = prefs.getString("recent", "").orEmpty().split('\n').filter { it.isNotEmpty() }
+        val keep = (photos.size * 2 / 3).coerceIn(0, 500)
+        val recentSet = recent.takeLast(keep).toHashSet()
+        val candidates = photos.filter { it.toString() !in recentSet }.ifEmpty { photos }
+        val pick = candidates[random.nextInt(candidates.size)]
+        val updated = (recent + pick.toString()).takeLast(maxOf(keep, 1))
+        prefs.edit().putString("recent", updated.joinToString("\n")).apply()
+        return pick
     }
 
     /** Decodes a photo scaled down to fit [maxSize] px, honouring EXIF rotation on Android 9+. */
