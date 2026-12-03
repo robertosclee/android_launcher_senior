@@ -5,6 +5,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Version code = number of commits, so every build from a newer commit is a higher version
+// (needed for the in-app updater). Same number locally and on GitHub Actions.
+val gitCommitCount: Int = runCatching {
+    providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }
+        .standardOutput.asText.get().trim().toInt()
+}.getOrDefault(1)
+
 android {
     namespace = "com.robertosclee.seniorlauncher"
     compileSdk = 35
@@ -15,14 +22,26 @@ android {
         // Deliberately old: this app is sideloaded (never on the Play Store), and targeting 28
         // keeps WifiManager.setWifiEnabled() working for the hourly "keep Wi-Fi on" job.
         targetSdk = 28
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = gitCommitCount
+        versionName = "1.$gitCommitCount"
+    }
+
+    signingConfigs {
+        // GitHub Actions passes the keystore in through environment variables. It is the same
+        // key as the PC's debug key, so updates install over the app that is already on the phone.
+        val ksPath = System.getenv("SIGNING_KEYSTORE")
+        if (!ksPath.isNullOrBlank()) create("release") {
+            storeFile = file(ksPath)
+            storePassword = System.getenv("SIGNING_STORE_PASSWORD") ?: "android"
+            keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "androiddebugkey"
+            keyPassword = System.getenv("SIGNING_KEY_PASSWORD") ?: "android"
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

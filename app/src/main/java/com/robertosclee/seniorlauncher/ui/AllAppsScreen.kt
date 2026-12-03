@@ -1,0 +1,92 @@
+package com.robertosclee.seniorlauncher.ui
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.robertosclee.seniorlauncher.actions.DeviceQueries
+import com.robertosclee.seniorlauncher.actions.TileLauncher
+import com.robertosclee.seniorlauncher.i18n.Strings
+
+/** Simple full-screen list of every installed app, 4 per row, with a big Back bar. */
+@Composable
+fun AllAppsScreen(strings: Strings, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val apps = remember { DeviceQueries.installedApps(context) }
+    val iconPx = with(LocalDensity.current) { 56.dp.roundToPx() }
+    BackHandler(onBack = onClose)
+
+    Column(Modifier.fillMaxSize().background(DarkBackground)) {
+        Row(
+            Modifier.fillMaxWidth().background(DarkCard).clickable(onClick = onClose).padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Color.White, modifier = Modifier.size(40.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(strings.back + "   ·   " + strings.allApps, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(4),
+            contentPadding = PaddingValues(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(apps, key = { it.packageName }) { app ->
+                val icon = remember(app.packageName) { DeviceQueries.appIcon(context, app.packageName, iconPx) }
+                Column(
+                    Modifier
+                        .clickable {
+                            TileLauncher.launchApp(context, app.packageName, strings)?.let {
+                                Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                            }
+                            onClose()
+                        }
+                        .padding(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (icon != null) Image(icon, null, Modifier.size(56.dp)) else Spacer(Modifier.size(56.dp))
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        app.label,
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}

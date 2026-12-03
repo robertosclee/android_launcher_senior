@@ -18,6 +18,10 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- To read where a photo was taken (Android removes the GPS data otherwise). -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
 
     <!-- Needed (Android 11+) to see which apps are installed and to launch WhatsApp. -->
     <queries>
@@ -64,6 +68,21 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true" />
 
+        <activity
+            android:name=".ui.AlertActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=".alert"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+
+        <activity
+            android:name=".ui.WebPageActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
         <service
             android:name=".background.GuardianService"
             android:exported="false" />
@@ -86,6 +105,10 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".background.UpdateStatusReceiver"
+            android:exported="false" />
 
         <!-- Lets the app become device owner: adb shell dpm set-device-owner com.robertosclee.seniorlauncher/.background.AdminReceiver -->
         <receiver

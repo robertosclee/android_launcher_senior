@@ -127,9 +127,10 @@ object Maintenance {
         location: Location?,
         moving: Boolean,
         problems: List<String>,
+        extra: Map<String, String> = emptyMap(),
     ): Boolean = postLock.withLock {
         val target = config.heartbeat?.takeIf { it.url.isNotBlank() } ?: return@withLock false
-        val body = buildStatus(ctx, config, reason, location, moving, problems)
+        val body = buildStatus(ctx, config, reason, location, moving, problems, extra)
         val ok = runCatching { send(target, body) }
             .onFailure { Log.w(TAG, "POST failed", it) }
             .getOrDefault(false)
@@ -149,6 +150,7 @@ object Maintenance {
         location: Location?,
         moving: Boolean,
         problems: List<String>,
+        extra: Map<String, String>,
     ): String {
         val battery = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
@@ -185,6 +187,7 @@ object Maintenance {
             put("device_owner", DeviceOwner.isOwner(ctx))
             put("last_seen", LastSeen.get(ctx)?.toString())
             putJsonArray("problems") { problems.forEach { add(JsonPrimitive(it)) } }
+            extra.forEach { (k, v) -> put(k, v) }
         }.toString()
     }
 
@@ -195,6 +198,29 @@ object Maintenance {
             caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
             caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile"
             else -> "other"
+        }
+    }
+
+    /** GET with the target's headers. Returns the body on HTTP 2xx, else null. */
+    suspend fun httpGet(target: HttpTarget): String? = withContext(Dispatchers.IO) {
+        val conn = URL(target.url.trim()).openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 15_000
+            conn.setRequestProperty("Accept", "application/json, text/plain")
+            target.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                Log.w(TAG, "GET ${target.url} returned HTTP $code")
+                null
+            } else {
+                conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "GET ${target.url} failed", e)
+            null
+        } finally {
+            conn.disconnect()
         }
     }
 

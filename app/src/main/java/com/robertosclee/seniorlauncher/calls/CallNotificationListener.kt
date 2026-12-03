@@ -13,8 +13,17 @@ import com.robertosclee.seniorlauncher.SeniorLauncherApp
  */
 class CallNotificationListener : NotificationListenerService() {
 
+    override fun onListenerConnected() {
+        refreshBadges()
+    }
+
+    private fun refreshBadges() {
+        runCatching { Badges.refreshWhatsapp(this, activeNotifications) }
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName !in WHATSAPP) return
+        refreshBadges()
         val config = (application as SeniorLauncherApp).configRepository.config.value
         if (!config.bigCallButtons) return
         val n = sbn.notification
@@ -44,7 +53,10 @@ class CallNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        if (sbn.packageName in WHATSAPP) IncomingCalls.whatsappGone(sbn.key)
+        if (sbn.packageName in WHATSAPP) {
+            IncomingCalls.whatsappGone(sbn.key)
+            refreshBadges()
+        }
     }
 
     private fun isIncomingCall(n: Notification): Boolean {

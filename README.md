@@ -97,3 +97,93 @@ Some brands (Xiaomi, some Huawei) add extra blocks to `dpm`; Samsung and Pixel w
   (to show the screen) and preferably *No battery restrictions*.
 - **WhatsApp message tiles** now open the chat via wa.me (WhatsApp's contact-row screen no longer works).
   Numbers without a country code are treated as Dutch (06… → 316…).
+
+## Round 3
+- Names under tiles are optional (Settings → "Show names under the tiles", off by default).
+- Each tile can be 1–4 cells wide and high; tiles are packed masonry-style (first free spot).
+- **Web page tile** (e.g. instructions): opens full screen inside the launcher with a big Back bar.
+  The last loaded version is cached, so it still opens offline. Recommended: write the instructions in a
+  Google Doc and use *File → Share → Publish to web*; edits show up on the phone automatically.
+- Header: Wi-Fi, mobile data and battery (with %) on the left, green = OK, red = not; small clock and
+  dd-MM-yyyy date on the right (hold for 3 s for settings). Tapping Wi-Fi switches it on; if that is not
+  possible (or for mobile data) the system internet panel opens. A red "Not online" bar appears when
+  there is no working internet.
+- Weather settings: "Use current location" fills in latitude/longitude.
+- Optional half-height **Settings** (PIN) and **All apps** buttons under the tiles (Settings → switch).
+
+## Round 5
+- **Photo size**: Settings → Photos → width 1–3 tiles (tiles fill the space to the right) and height 1–4,
+  or "Full width" (old layout above the tiles).
+- **Clock**: a short tap opens the alarm clock (or the app chosen in settings); hold 3 s for settings.
+- **Online colour** of the Wi-Fi / mobile icons is selectable (default bright cyan); red = offline.
+- **SOS tile** (Settings → Add SOS button): tap twice → sends event `sos` (with location) to the status URL,
+  then calls the help number.
+- **Badges**: red pill = missed calls (call log, since the tile was last used), green pill = unread WhatsApp
+  messages (from WhatsApp's notifications, needs *Notification access*). A Phone app tile shows all missed
+  calls, a WhatsApp app tile all unread messages.
+- **Low battery**: orange bar below the chosen % (default 20) while not charging, and one `low_battery` event.
+- **Reminders**: Settings → Reminders. Full-screen pop-up with a big OK, sound every minute; events
+  `reminder_shown`, `reminder_ack`, and `reminder_missed` after 30 minutes.
+- **Kiosk mode** (device owner only): the phone stays in the launcher and the apps on the tiles.
+  The All apps button is hidden in kiosk mode. Switch off in Settings.
+- Every event is a normal status POST with extra fields `"event": "...", ...`, so one HA webhook handles all.
+
+### Remote commands (Home Assistant)
+Create an `input_text.senior_phone_command` helper and a long-lived token, then set Settings → Remote
+control → Commands URL to:
+```json
+{"url": "https://YOUR-HA/api/states/input_text.senior_phone_command",
+ "headers": {"Authorization": "Bearer LONG-LIVED-TOKEN"}}
+```
+The phone checks every minute and runs a new value once (ignored if older than 15 minutes):
+- `ring` – loud alarm until Stop is pressed (find the phone)
+- `message:Dinner is at six` – full-screen message with OK
+- `stop`, `volume` (re-apply volume), `report` (send status now), `reload_config`
+
+Also accepted: plain text, or `{"command": "message", "text": "...", "id": "1"}`.
+Each command is confirmed with event `command_received`; OK/Stop send `message_ack` / `ring_stopped`.
+
+### Remote settings
+Remote settings URL (GET) returns the same JSON as "Copy settings". Fetched every N minutes (and with
+`reload_config`); applied only when changed. Status/commands URLs and photo folders are kept from the
+phone when the remote file leaves them out. Easy place: HA `/config/www/senior-launcher.json` →
+`https://YOUR-HA/local/senior-launcher.json`.
+
+## Round 6
+- Clock, weekday and date are now a card next to the weather and rain cards (header keeps Wi-Fi, mobile
+  and battery). Tap the clock: alarm clock. Hold 3 s: launcher settings (PIN).
+- The bottom **Settings** button opens the phone's own Android settings.
+- Rain card: "Rain in 45 min (12:00)", "updated 6 min ago", and the weather/rain cards are coloured by
+  the sky: orange = sunny, blue = partly cloudy, grey = cloudy, deep blue = rain, purple = thunder.
+- Tapping the slideshow opens the photo that is on screen (in the chosen photo app).
+- Photos are picked with a secure random generator and skip the last 2/3 of the collection that was
+  shown, so every photo comes by before one repeats (remembered across restarts).
+- Web page tiles show "Changed: dd-MM-yyyy HH:mm": the moment the phone first saw the current text
+  (Google's "Publish to web" page doesn't show an edit date itself).
+
+## Round 7
+- The clock, weather, rain and photo cards turn around on the first tap and open their app on the
+  second tap (within 10 s), exactly like the tiles. Holding the clock 3 s still opens launcher settings.
+- The back of the photo shows where (place name from the photo's GPS, via the phone's geocoder) and
+  when (EXIF date, else file date) it was taken; the slideshow pauses while it is turned.
+
+## App updates (no Play Store)
+Every push to `main` runs `.github/workflows/release.yml`: it builds a signed release APK and publishes
+it as GitHub release `v<commit count>` (version code = number of commits). The launcher checks the
+latest release every few hours (or with the HA command `update`, or Settings → App updates → Check now),
+downloads the APK, checks its sha256 and installs it. As device owner the install is silent; otherwise
+Android shows one "Update?" screen.
+
+One-time setup:
+1. **Signing key secret.** The APK must be signed with the same key as the installed app (the PC's debug
+   key). In PowerShell on the PC:
+   `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\debug.keystore")) | Set-Clipboard`
+   then GitHub → repo → Settings → Secrets and variables → Actions → New repository secret,
+   name `SIGNING_KEYSTORE_BASE64`, paste. (Passwords/alias default to the debug-key values; set
+   `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD` only for another key.)
+2. **Read-only token** (the repository is private): GitHub → Settings → Developer settings →
+   Fine-grained tokens → Generate: only this repository, permission *Contents: Read-only*.
+3. On the phone: Settings → App updates → paste
+   `{"url": "https://api.github.com/repos/robertosclee/android_launcher_senior/releases/latest", "headers": {"Authorization": "Bearer <token>"}}`,
+   Save, tap *Allow installing updates*, then *Check for update now*.
+Events sent to the status URL: `update_started`, `updated`, `update_failed`.
