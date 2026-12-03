@@ -90,6 +90,7 @@ import java.util.UUID
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.robertosclee.seniorlauncher.background.RemoteConfigSync
+import com.robertosclee.seniorlauncher.background.Updater
 import com.robertosclee.seniorlauncher.config.Reminder
 
 @Composable
@@ -115,6 +116,7 @@ fun SettingsScreen(
     var lonText by remember(config.longitude) { mutableStateOf(config.longitude?.toString() ?: "") }
     var editingReminder by remember { mutableStateOf<Reminder?>(null) }
     var remoteResult by remember { mutableStateOf(RemoteConfigSync.lastResult(context)) }
+    var updateResult by remember { mutableStateOf(Updater.lastResult(context)) }
     val scope = rememberCoroutineScope()
 
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -502,6 +504,24 @@ fun SettingsScreen(
             }
         }
 
+        // ---- App updates ----
+        item { SectionTitle(strings.appUpdates) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${strings.currentVersion}: v${com.robertosclee.seniorlauncher.BuildConfig.VERSION_CODE}", fontSize = 16.sp)
+                Text(strings.updatesHint, fontSize = 16.sp)
+                HttpTargetEditor(config.updates, UPDATES_EXAMPLE, strings) { t -> repo.update { it.copy(updates = t) } }
+                PermissionButton(strings.permInstall, Permissions.canInstallUpdates(context) || DeviceOwner.isOwner(context)) {
+                    Permissions.openInstallSettings(context)
+                }
+                OutlinedButton(onClick = {
+                    updateResult = "…"
+                    scope.launch { updateResult = Updater.check(context) }
+                }) { Text(strings.checkUpdate) }
+                Text("${strings.lastRun}: ${updateResult ?: "–"}", fontSize = 14.sp, color = Color.DarkGray)
+            }
+        }
+
         // ---- Calls & permissions ----
         item { SectionTitle(strings.calls) }
         item {
@@ -659,6 +679,13 @@ private const val COMMANDS_EXAMPLE = """{
   "url": "https://homeassistant.example.com/api/states/input_text.senior_phone_command",
   "headers": {
     "Authorization": "Bearer LONG-LIVED-TOKEN"
+  }
+}"""
+
+private const val UPDATES_EXAMPLE = """{
+  "url": "https://api.github.com/repos/robertosclee/android_launcher_senior/releases/latest",
+  "headers": {
+    "Authorization": "Bearer github_pat_READ-ONLY-TOKEN"
   }
 }"""
 

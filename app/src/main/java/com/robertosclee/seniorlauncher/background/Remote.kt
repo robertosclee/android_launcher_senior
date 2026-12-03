@@ -99,6 +99,7 @@ object RemoteCommands {
             "volume" -> Maintenance.applyVolume(ctx, ctx.cfg())
             "report" -> Events.send(ctx, "report_requested", retries = 0)
             "reload_config", "reload" -> CoroutineScope(Dispatchers.IO).launch { RemoteConfigSync.fetch(ctx) }
+            "update" -> CoroutineScope(Dispatchers.IO).launch { Updater.check(ctx) }
             else -> return // "idle", "none", "", unknown: do nothing
         }
         if (cmd.name != "report") Events.send(ctx, "command_received", mapOf("command" to cmd.name), retries = 0)

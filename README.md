@@ -166,3 +166,24 @@ phone when the remote file leaves them out. Easy place: HA `/config/www/senior-l
   second tap (within 10 s), exactly like the tiles. Holding the clock 3 s still opens launcher settings.
 - The back of the photo shows where (place name from the photo's GPS, via the phone's geocoder) and
   when (EXIF date, else file date) it was taken; the slideshow pauses while it is turned.
+
+## App updates (no Play Store)
+Every push to `main` runs `.github/workflows/release.yml`: it builds a signed release APK and publishes
+it as GitHub release `v<commit count>` (version code = number of commits). The launcher checks the
+latest release every few hours (or with the HA command `update`, or Settings → App updates → Check now),
+downloads the APK, checks its sha256 and installs it. As device owner the install is silent; otherwise
+Android shows one "Update?" screen.
+
+One-time setup:
+1. **Signing key secret.** The APK must be signed with the same key as the installed app (the PC's debug
+   key). In PowerShell on the PC:
+   `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\debug.keystore")) | Set-Clipboard`
+   then GitHub → repo → Settings → Secrets and variables → Actions → New repository secret,
+   name `SIGNING_KEYSTORE_BASE64`, paste. (Passwords/alias default to the debug-key values; set
+   `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD` only for another key.)
+2. **Read-only token** (the repository is private): GitHub → Settings → Developer settings →
+   Fine-grained tokens → Generate: only this repository, permission *Contents: Read-only*.
+3. On the phone: Settings → App updates → paste
+   `{"url": "https://api.github.com/repos/robertosclee/android_launcher_senior/releases/latest", "headers": {"Authorization": "Bearer <token>"}}`,
+   Save, tap *Allow installing updates*, then *Check for update now*.
+Events sent to the status URL: `update_started`, `updated`, `update_failed`.

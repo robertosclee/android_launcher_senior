@@ -123,6 +123,10 @@ data class LauncherConfig(
     /** Polled with GET; the answer is a full settings JSON (same as "Copy settings"). */
     val remoteConfig: HttpTarget? = null,
     val remoteConfigMinutes: Int = 60,
+    // --- app updates ---
+    /** Latest GitHub release (API URL + token header) or a small JSON file; see Updater. */
+    val updates: HttpTarget? = null,
+    val updateCheckHours: Int = 6,
 ) {
     /** Applies one-off migrations from older config files. */
     fun migrated(): LauncherConfig {

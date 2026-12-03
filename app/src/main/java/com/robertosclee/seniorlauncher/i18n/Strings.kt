@@ -150,6 +150,11 @@ data class Strings(
     val updatedAgo: String,
     val updatedJustNow: String,
     val pageChanged: String,
+    val appUpdates: String,
+    val updatesHint: String,
+    val checkUpdate: String,
+    val currentVersion: String,
+    val permInstall: String,
     /** Monday..Sunday, short. */
     val dayNames: List<String>,
 ) {
@@ -332,6 +337,11 @@ private val EN = Strings(
     updatedAgo = "updated %d min ago",
     updatedJustNow = "updated just now",
     pageChanged = "Changed: %s",
+    appUpdates = "App updates",
+    updatesHint = "Update source (GitHub latest release or JSON)",
+    checkUpdate = "Check for update now",
+    currentVersion = "Installed version",
+    permInstall = "Allow installing updates",
     dayNames = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
 )
 
@@ -475,6 +485,11 @@ private val NL = EN.copy(
     updatedAgo = "%d min geleden bijgewerkt",
     updatedJustNow = "zojuist bijgewerkt",
     pageChanged = "Gewijzigd: %s",
+    appUpdates = "App-updates",
+    updatesHint = "Updatebron (laatste GitHub-release of JSON)",
+    checkUpdate = "Nu op update controleren",
+    currentVersion = "Geïnstalleerde versie",
+    permInstall = "Updates installeren toestaan",
     dayNames = listOf("ma", "di", "wo", "do", "vr", "za", "zo"),
 )
 
@@ -619,6 +634,11 @@ private val ZH_HANT = EN.copy(
     updatedAgo = "%d 分鐘前更新",
     updatedJustNow = "剛剛更新",
     pageChanged = "更新於：%s",
+    appUpdates = "應用程式更新",
+    updatesHint = "更新來源 (GitHub 最新版本或 JSON)",
+    checkUpdate = "立即檢查更新",
+    currentVersion = "已安裝版本",
+    permInstall = "允許安裝更新",
     dayNames = listOf("一", "二", "三", "四", "五", "六", "日"),
 )
 
@@ -763,5 +783,10 @@ private val ZH_HANS = EN.copy(
     updatedAgo = "%d 分钟前更新",
     updatedJustNow = "刚刚更新",
     pageChanged = "更新于：%s",
+    appUpdates = "应用更新",
+    updatesHint = "更新来源 (GitHub 最新版本或 JSON)",
+    checkUpdate = "立即检查更新",
+    currentVersion = "已安装版本",
+    permInstall = "允许安装更新",
     dayNames = listOf("一", "二", "三", "四", "五", "六", "日"),
 )

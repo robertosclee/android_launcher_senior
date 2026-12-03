@@ -125,6 +125,17 @@ class GuardianService : Service() {
                 delay(config.commandPollMinutes.coerceAtLeast(1) * 60_000L)
             }
         }
+        // App updates.
+        scope.launch {
+            delay(60_000)
+            while (true) {
+                val c = config
+                val due = System.currentTimeMillis() - Updater.lastCheck(this@GuardianService) >=
+                    c.updateCheckHours.coerceAtLeast(1) * 3_600_000L
+                if (c.updates != null && due) runCatching { Updater.check(this@GuardianService) }
+                delay(15 * 60_000L)
+            }
+        }
         // Remote settings file.
         scope.launch {
             delay(30_000)
@@ -255,6 +266,7 @@ class GuardianService : Service() {
 /** Starts the service after a reboot or an app update. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) onPackageReplaced(context)
         GuardianService.start(context)
         Scheduler.scheduleHourly(context)
     }
