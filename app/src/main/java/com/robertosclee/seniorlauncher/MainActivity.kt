@@ -11,7 +11,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.robertosclee.seniorlauncher.background.GuardianService
 import com.robertosclee.seniorlauncher.background.LastSeen
+import com.robertosclee.seniorlauncher.background.Maintenance
 import com.robertosclee.seniorlauncher.i18n.Strings
 import com.robertosclee.seniorlauncher.ui.HomeScreen
 import com.robertosclee.seniorlauncher.ui.SeniorTheme
@@ -33,6 +35,10 @@ class MainActivity : ComponentActivity() {
                 Manifest.permission.CALL_PHONE,
                 Manifest.permission.READ_CONTACTS,
                 Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.READ_PHONE_STATE,
+                Manifest.permission.READ_CALL_LOG,
+                Manifest.permission.ANSWER_PHONE_CALLS,
             )
         )
 
@@ -64,6 +70,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         LastSeen.touch(this)
+        // Android 17 ignores volume changes from apps in the background, so also fix the
+        // volume every time the home screen is shown (the app is in the foreground then).
+        val config = (application as SeniorLauncherApp).configRepository.config.value
+        Maintenance.applyVolume(this, config)
+        Maintenance.ensureWifiOn(this)
+        GuardianService.start(this)
     }
 
     /** Pressing the Home button while in settings returns to the home screen. */

@@ -1,0 +1,233 @@
+package com.robertosclee.seniorlauncher.background
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.Bundle
+import android.os.IBinder
+import android.os.Looper
+import android.telephony.TelephonyManager
+import android.util.Log
+import androidx.core.content.ContextCompat
+import com.robertosclee.seniorlauncher.MainActivity
+import com.robertosclee.seniorlauncher.R
+import com.robertosclee.seniorlauncher.SeniorLauncherApp
+import com.robertosclee.seniorlauncher.calls.IncomingCalls
+import com.robertosclee.seniorlauncher.i18n.Strings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Always-running foreground service (shows a small "active" notification). It:
+ *  - switches Wi-Fi back on the moment it is turned off (unless airplane mode is on),
+ *  - keeps the ring volume right, switching between day and night volume on time,
+ *  - watches the location and sends status reports more often while the phone is moving,
+ *  - shows the big answer/decline screen for incoming phone calls.
+ */
+class GuardianService : Service() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val config get() = (application as SeniorLauncherApp).configRepository.config.value
+
+    private var anchor: Location? = null
+    private var lastMovedAt = 0L
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                WifiManager.WIFI_STATE_CHANGED_ACTION -> {
+                    val state = intent.getIntExtra(WifiManager.EXTRA_WIFI_STATE, -1)
+                    if (state == WifiManager.WIFI_STATE_DISABLED) scope.launch {
+                        delay(1_500) // let the switch-off finish first
+                        Maintenance.ensureWifiOn(context)
+                    }
+                }
+                Intent.ACTION_AIRPLANE_MODE_CHANGED -> scope.launch {
+                    delay(3_000)
+                    Maintenance.ensureWifiOn(context)
+                }
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> scope.launch {
+                    Maintenance.applyVolume(context, config)
+                    Maintenance.ensureWifiOn(context)
+                }
+                TelephonyManager.ACTION_PHONE_STATE_CHANGED -> onPhoneState(intent)
+            }
+        }
+    }
+
+    private val locationListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) = onLocation(location)
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+        override fun onProviderEnabled(provider: String) {}
+        override fun onProviderDisabled(provider: String) {}
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        startForeground(NOTIFICATION_ID, buildNotification())
+        val filter = IntentFilter().apply {
+            addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
+            addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
+        }
+        registerReceiver(receiver, filter)
+        startLocationUpdates()
+
+        // Volume: now, then every 15 minutes and exactly at wake/sleep time.
+        scope.launch {
+            while (true) {
+                Maintenance.applyVolume(this@GuardianService, config)
+                delay(minOf(15 * 60_000L, Maintenance.millisToNextVolumeChange(config)))
+            }
+        }
+        // Status reports: check every minute whether one is due.
+        scope.launch {
+            delay(20_000)
+            while (true) {
+                maybeReport(null)
+                delay(60_000)
+            }
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Maintenance.ensureWifiOn(this)
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(receiver) }
+        runCatching { (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(locationListener) }
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    // ------------------------------------------------------------------ location / reports
+
+    @SuppressLint("MissingPermission")
+    private fun startLocationUpdates() {
+        val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+        val providers = lm.allProviders
+        val chosen = when {
+            Build.VERSION.SDK_INT >= 31 && LocationManager.FUSED_PROVIDER in providers -> listOf(LocationManager.FUSED_PROVIDER)
+            else -> listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).filter { it in providers }
+        }
+        for (p in chosen) {
+            try {
+                lm.requestLocationUpdates(p, 60_000L, 25f, locationListener, Looper.getMainLooper())
+            } catch (e: SecurityException) {
+                Log.w(TAG, "No location permission yet")
+                return
+            } catch (e: Exception) {
+                Log.w(TAG, "Provider $p failed", e)
+            }
+        }
+    }
+
+    private fun onLocation(location: Location) {
+        lastLocation = location
+        val a = anchor
+        if (a == null) {
+            anchor = location
+            return
+        }
+        if (location.distanceTo(a) > MOVE_THRESHOLD_M + location.accuracy.coerceAtMost(200f)) {
+            val wasMoving = isMoving()
+            anchor = location
+            lastMovedAt = System.currentTimeMillis()
+            if (!wasMoving) scope.launch { maybeReport("started moving") }
+        }
+    }
+
+    private fun isMoving() = System.currentTimeMillis() - lastMovedAt < MOVING_WINDOW_MS
+
+    private suspend fun maybeReport(forceReason: String?) {
+        val c = config
+        if (c.heartbeat == null) return
+        val moving = isMoving()
+        val interval = (if (moving) c.movingIntervalMinutes else c.stillIntervalMinutes).coerceAtLeast(1) * 60_000L
+        val due = System.currentTimeMillis() - Maintenance.lastPostMillis(this) >= interval
+        if (forceReason == null && !due) return
+        val problems = listOfNotNull(Maintenance.applyVolume(this, c), Maintenance.ensureWifiOn(this))
+        Maintenance.postStatus(this, c, forceReason ?: if (moving) "moving" else "interval", lastLocation, moving, problems)
+    }
+
+    // ------------------------------------------------------------------ phone calls
+
+    @Suppress("DEPRECATION")
+    private fun onPhoneState(intent: Intent) {
+        when (intent.getStringExtra(TelephonyManager.EXTRA_STATE)) {
+            TelephonyManager.EXTRA_STATE_RINGING -> if (config.bigCallButtons) {
+                IncomingCalls.phoneRinging(this, intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER))
+            }
+            else -> IncomingCalls.phoneStopped()
+        }
+    }
+
+    // ------------------------------------------------------------------ notification
+
+    private fun buildNotification(): Notification {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        val strings = Strings.forLanguage(config.language)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, strings.serviceRunning, NotificationManager.IMPORTANCE_MIN)
+                .apply { setShowBadge(false) },
+        )
+        val open = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        return Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(strings.serviceRunning)
+            .setContentIntent(open)
+            .setOngoing(true)
+            .build()
+    }
+
+    companion object {
+        private const val TAG = "Guardian"
+        private const val CHANNEL = "guardian"
+        private const val NOTIFICATION_ID = 1
+        private const val MOVE_THRESHOLD_M = 150f
+        private const val MOVING_WINDOW_MS = 10 * 60_000L
+
+        @Volatile
+        var lastLocation: Location? = null
+            private set
+
+        fun start(ctx: Context) {
+            runCatching {
+                ContextCompat.startForegroundService(ctx, Intent(ctx, GuardianService::class.java))
+            }.onFailure { Log.w(TAG, "Could not start service", it) }
+        }
+    }
+}
+
+/** Starts the service after a reboot or an app update. */
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        GuardianService.start(context)
+        Scheduler.scheduleHourly(context)
+    }
+}

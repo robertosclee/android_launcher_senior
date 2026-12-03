@@ -63,24 +63,47 @@ object TileLauncher {
         return start(context, intent, s.notOnWhatsapp)
     }
 
+    /**
+     * Opens the WhatsApp chat via a wa.me link (WhatsApp's contact-row screen for messages opens
+     * and closes without doing anything on current versions). The number comes from WhatsApp's
+     * own contact row (always international), else from the tile's phone number.
+     */
     private fun whatsappMessage(context: Context, tile: Tile, s: Strings): String? {
         val waPackage = installedWhatsapp(context) ?: return s.whatsappMissing
-        // Prefer the contact row (works without knowing the exact number format).
-        tile.contactId?.let { findDataId(context, it, MIME_WA_PROFILE) }?.let { dataId ->
-            val intent = Intent(Intent.ACTION_VIEW)
-                .setDataAndType(
-                    Uri.withAppendedPath(ContactsContract.Data.CONTENT_URI, dataId.toString()),
-                    MIME_WA_PROFILE,
-                )
-                .setPackage(waPackage)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (start(context, intent, null) == null) return null
-        }
-        val digits = tile.phoneNumber?.filter { it.isDigit() }?.takeIf { it.isNotEmpty() } ?: return s.noNumber
+        val fromJid = tile.contactId?.let { whatsappJid(context, it) }?.substringBefore('@')?.filter { it.isDigit() }
+        val digits = fromJid?.takeIf { it.isNotEmpty() } ?: internationalDigits(tile.phoneNumber) ?: return s.noNumber
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits"))
             .setPackage(waPackage)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return start(context, intent, s.notOnWhatsapp)
+    }
+
+    /** "+31 6 1234", "0031 6 1234" and Dutch "06 1234" all become "3161234". */
+    fun internationalDigits(number: String?): String? {
+        val n = number?.trim().orEmpty()
+        if (n.isEmpty()) return null
+        val digits = n.filter { it.isDigit() }
+        return when {
+            n.startsWith("+") -> digits
+            digits.startsWith("00") -> digits.drop(2)
+            digits.startsWith("0") -> "31" + digits.drop(1)
+            else -> digits
+        }.takeIf { it.isNotEmpty() }
+    }
+
+    /** WhatsApp's id for the contact, e.g. "31612345678@s.whatsapp.net". */
+    private fun whatsappJid(context: Context, contactId: Long): String? {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return null
+        context.contentResolver.query(
+            ContactsContract.Data.CONTENT_URI,
+            arrayOf(ContactsContract.Data.DATA1),
+            "${ContactsContract.Data.CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?",
+            arrayOf(contactId.toString(), MIME_WA_PROFILE),
+            null,
+        )?.use { c -> if (c.moveToFirst()) return c.getString(0) }
+        return null
     }
 
     private fun installedWhatsapp(context: Context): String? =

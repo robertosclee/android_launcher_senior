@@ -29,17 +29,26 @@ data class Tile(
     val color: Long = 0xFF2E7D32,
 )
 
+/** Where the status report goes: URL plus optional headers (Cloudflare Access, Authorization, ...). */
+@Serializable
+data class HttpTarget(
+    val url: String,
+    val headers: Map<String, String> = emptyMap(),
+)
+
 @Serializable
 data class LauncherConfig(
     val language: Language = Language.ZH_HANT,
-    val columns: Int = 2,
+    val columns: Int = 3,
     /** PIN that guards the settings screen. */
     val pin: String = "1234",
     val tiles: List<Tile> = emptyList(),
     // --- photos ---
-    /** Storage Access Framework tree URI of the folder with photos. */
+    /** Storage Access Framework tree URIs of the photo folders. */
+    val photoFolders: List<String> = emptyList(),
+    /** Old single-folder setting; migrated into [photoFolders] on load. */
     val photoFolder: String? = null,
-    /** App opened when the slideshow is tapped (e.g. Google Photos / Gallery). */
+    /** App opened when the slideshow is tapped. Null = Google Photos if installed. */
     val photoAppPackage: String? = null,
     val photoIntervalSeconds: Int = 10,
     // --- weather ---
@@ -48,14 +57,43 @@ data class LauncherConfig(
     val useDeviceLocation: Boolean = true,
     val latitude: Double? = null,
     val longitude: Double? = null,
-    // --- hourly maintenance ---
-    /** Ring, notification, media and call volume are reset to this every hour. */
+    /** App opened when the weather card is tapped. */
+    val weatherAppPackage: String? = null,
+    /** App opened when the rain card is tapped. Null = Buienradar app, else buienradar.nl. */
+    val rainAppPackage: String? = null,
+    // --- volume ---
+    /** Daytime volume for ring, notifications, media and calls. */
     val volumePercent: Int = 80,
-    /** Status JSON is POSTed here every hour (e.g. a Home Assistant webhook). Empty = off. */
+    /** Ring + notification volume while he sleeps (between sleepTime and wakeTime). */
+    val nightVolumePercent: Int = 30,
+    /** "HH:mm" */
+    val wakeTime: String = "07:30",
+    val sleepTime: String = "22:30",
+    // --- status report ---
+    val heartbeat: HttpTarget? = null,
+    /** Old URL-only setting; migrated into [heartbeat] on load. */
     val heartbeatUrl: String? = null,
+    /** Report interval while the phone is moving / standing still. */
+    val movingIntervalMinutes: Int = 5,
+    val stillIntervalMinutes: Int = 60,
+    // --- calls ---
+    /** Show big green/red answer buttons for incoming phone and WhatsApp calls. */
+    val bigCallButtons: Boolean = true,
     /** Only works when the app is device owner: block airplane mode / mobile-network / Wi-Fi changes. */
     val lockConnectivity: Boolean = true,
-)
+) {
+    /** Applies one-off migrations from older config files. */
+    fun migrated(): LauncherConfig {
+        var c = this
+        if (c.photoFolder != null) {
+            c = c.copy(photoFolders = (c.photoFolders + c.photoFolder!!).distinct(), photoFolder = null)
+        }
+        if (c.heartbeat == null && !c.heartbeatUrl.isNullOrBlank()) {
+            c = c.copy(heartbeat = HttpTarget(c.heartbeatUrl!!.trim()))
+        }
+        return c.copy(heartbeatUrl = null)
+    }
+}
 
 /** Palette offered in settings: high contrast, readable with white text. */
 val TileColors: List<Long> = listOf(
