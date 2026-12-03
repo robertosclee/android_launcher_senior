@@ -112,7 +112,7 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings, flip: FlipState, onCl
         if (!config.showWeather) return@Row
 
         // ---- current weather ----
-        val weatherTitle = current?.let { "${Math.round(it.temperatureC)}° ${strings.weatherText(it.weatherCode)}" } ?: ""
+        val weatherTitle = current?.let { "${Math.round(it.temperatureC)}°" } ?: ""
         FlipCard(
             armed = flip.isArmed(ID_WEATHER),
             background = weatherColor(current?.weatherCode, wet = false),

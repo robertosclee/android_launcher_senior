@@ -74,7 +74,7 @@ fun FlipCard(
 /** Standard back side: icon, title and "tap again" hint. */
 @Composable
 fun ColumnScope.FlipBack(icon: ImageVector, title: String, hint: String) {
-    Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+    Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
     if (title.isNotBlank()) Text(
         title,
         color = Color.White,
@@ -85,7 +85,7 @@ fun ColumnScope.FlipBack(icon: ImageVector, title: String, hint: String) {
         lineHeight = 17.sp,
         overflow = TextOverflow.Ellipsis,
     )
-    Text(hint, color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center, lineHeight = 15.sp, maxLines = 2)
+    Text(hint, color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center, lineHeight = 13.sp, maxLines = 3)
 }
 
 /** Shared "first tap turns, second tap does it" logic. Returns true when the action should run. */

@@ -10,6 +10,7 @@ import java.text.SimpleDateFormat
 import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -75,15 +76,26 @@ object PhotoSource {
     suspend fun info(context: Context, uri: Uri, locale: java.util.Locale): PhotoInfo = withContext(Dispatchers.IO) {
         var taken: Long? = null
         var latLon: DoubleArray? = null
+        // Android hides the GPS position in photos unless we ask for the original via MediaStore
+        // (needs the "media location" permission); fall back to the plain document.
+        val original = if (Build.VERSION.SDK_INT >= 29) runCatching {
+            MediaStore.getMediaUri(context, uri)?.let { MediaStore.setRequireOriginal(it) }
+        }.getOrNull() else null
+        val stream = listOfNotNull(original, uri).firstNotNullOfOrNull { u ->
+            runCatching { context.contentResolver.openInputStream(u) }.getOrNull()
+        }
         runCatching {
-            context.contentResolver.openInputStream(uri)?.use { input ->
+            stream?.use { input ->
                 val exif = ExifInterface(input)
                 val raw = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
                     ?: exif.getAttribute(ExifInterface.TAG_DATETIME)
                 taken = raw?.let { runCatching { SimpleDateFormat("yyyy:MM:dd HH:mm:ss", java.util.Locale.ROOT).parse(it)?.time }.getOrNull() }
                 val ll = FloatArray(2)
                 @Suppress("DEPRECATION")
-                if (exif.getLatLong(ll)) latLon = doubleArrayOf(ll[0].toDouble(), ll[1].toDouble())
+                // 0,0 = position removed (privacy) rather than a photo taken in the ocean.
+                if (exif.getLatLong(ll) && (kotlin.math.abs(ll[0]) > 0.001f || kotlin.math.abs(ll[1]) > 0.001f)) {
+                    latLon = doubleArrayOf(ll[0].toDouble(), ll[1].toDouble())
+                }
             }
         }.onFailure { Log.w(TAG, "No EXIF for $uri", it) }
         if (taken == null) taken = lastModified(context, uri)

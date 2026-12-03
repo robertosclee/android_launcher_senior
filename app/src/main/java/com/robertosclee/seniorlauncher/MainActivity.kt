@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
                 Manifest.permission.READ_PHONE_STATE,
                 Manifest.permission.READ_CALL_LOG,
                 Manifest.permission.ANSWER_PHONE_CALLS,
+                Manifest.permission.READ_EXTERNAL_STORAGE,
+                "android.permission.ACCESS_MEDIA_LOCATION",
             )
         )
 
