@@ -79,3 +79,21 @@ switched off*: it blocks airplane mode and the mobile-network settings, and on A
 
 To undo (e.g. before uninstalling): Settings → **Remove device owner**.
 Some brands (Xiaomi, some Huawei) add extra blocks to `dpm`; Samsung and Pixel work.
+
+## Round 2 (2026-12-03)
+- **Tiles**: square, sharp, full contact photo, 1–4 per row, dark background. First tap turns the tile around
+  ("tap again to call"), second tap within 10 s does it.
+- **Photos**: several folders; tapping opens the chosen photo app (default Google Photos).
+- **Weather/rain**: cached, refreshed at most twice an hour; rain card shows a 3-hour graph. Tapping opens
+  the chosen weather/rain app (rain default: Buienradar app, else buienradar.nl).
+- **Background service** (small "active" notification): Wi-Fi back on right away unless airplane mode is on;
+  ring volume switches between day and night volume at the wake/sleep times; status report every
+  *still* minutes, or every *moving* minutes while the phone moves (> 150 m). Report includes location.
+  Android 17 ignores volume changes from background apps, so the volume is also fixed every time the
+  home screen is shown.
+- **Status report** settings are JSON: `{"url": "...", "headers": {"CF-Access-Client-Id": "...", "CF-Access-Client-Secret": "...", "Authorization": "Bearer ..."}}`.
+- **Calls**: big green Answer / red Decline buttons for phone and WhatsApp calls. Needs, in
+  Settings → Calls → Permissions: *Notification access* (WhatsApp calls), *Display over other apps*
+  (to show the screen) and preferably *No battery restrictions*.
+- **WhatsApp message tiles** now open the chat via wa.me (WhatsApp's contact-row screen no longer works).
+  Numbers without a country code are treated as Dutch (06… → 316…).

@@ -7,6 +7,13 @@ import android.widget.Toast
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.style.TextAlign
+import com.robertosclee.seniorlauncher.weather.RainPoint
+import kotlin.math.sqrt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Cloud
@@ -40,7 +46,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -54,24 +59,25 @@ import com.robertosclee.seniorlauncher.config.LauncherConfig
 import com.robertosclee.seniorlauncher.i18n.Strings
 import com.robertosclee.seniorlauncher.photos.PhotoSource
 import com.robertosclee.seniorlauncher.weather.WeatherRepository
-import com.robertosclee.seniorlauncher.weather.WeatherState
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 
-private const val WEATHER_REFRESH_MS = 15 * 60 * 1000L
+private const val GOOGLE_PHOTOS = "com.google.android.apps.photos"
+private val BUIENRADAR_APPS = listOf("nl.rtl.buienradar", "nl.buienradar")
 
-/** Two cards side by side: current weather, and "will it rain in the next 3 hours?". */
+/** Current weather (1/3) and a rain card with a 3-hour graph (2/3). Data is cached for 30 min. */
 @Composable
 fun WeatherPanel(config: LauncherConfig, strings: Strings) {
     val context = LocalContext.current
-    var state by remember { mutableStateOf<WeatherState?>(null) }
+    var state by remember { mutableStateOf(WeatherRepository.readCache(context)) }
 
     LaunchedEffect(config.useDeviceLocation, config.latitude, config.longitude) {
         while (true) {
             val at = WeatherRepository.location(context, config)
-            if (at != null) state = WeatherRepository.fetch(at)
-            delay(if (at == null) 60_000 else WEATHER_REFRESH_MS)
+            if (at != null) state = WeatherRepository.cachedOrFetch(context, at)
+            val age = System.currentTimeMillis() - (state?.updatedAtMillis ?: 0)
+            delay(if (at == null) 60_000 else (WeatherRepository.CACHE_MS - age).coerceIn(60_000, WeatherRepository.CACHE_MS))
         }
     }
 
@@ -79,14 +85,43 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings) {
     val rain = state?.rain
     val timeFormat = remember(strings.locale) { SimpleDateFormat("HH:mm", strings.locale) }
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        InfoCard(
-            icon = current?.let { weatherIcon(it.weatherCode) } ?: Icons.Filled.Cloud,
-            iconTint = Color(0xFFFFB300),
-            title = current?.let { "${Math.round(it.temperatureC)}°" } ?: "–",
-            subtitle = current?.let { strings.weatherText(it.weatherCode) } ?: strings.weatherUnavailable,
-            modifier = Modifier.weight(1f),
-        )
+    Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // ---- current weather ----
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(DarkCard)
+                .clickable { openApp(context, config.weatherAppPackage, null, strings) }
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    current?.let { weatherIcon(it.weatherCode) } ?: Icons.Filled.Cloud,
+                    contentDescription = null,
+                    tint = Color(0xFFFFB300),
+                    modifier = Modifier.size(40.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    current?.let { "${Math.round(it.temperatureC)}°" } ?: "–",
+                    color = Color.White,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Text(
+                current?.let { strings.weatherText(it.weatherCode) } ?: strings.weatherUnavailable,
+                color = Color.White,
+                fontSize = 16.sp,
+                maxLines = 2,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        // ---- rain in the next 3 hours ----
         val rainText = when {
             rain == null -> strings.weatherUnavailable
             rain.rainingNow -> strings.rainNow
@@ -94,37 +129,83 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings) {
             else -> strings.noRain
         }
         val wet = rain?.rainStartsAtMillis != null
-        InfoCard(
-            icon = if (wet) Icons.Filled.Umbrella else Icons.Filled.WbSunny,
-            iconTint = if (wet) Color(0xFF1565C0) else Color(0xFF2E7D32),
-            title = null,
-            subtitle = rainText,
-            modifier = Modifier.weight(1f),
-        )
+        Column(
+            modifier = Modifier
+                .weight(2f)
+                .fillMaxHeight()
+                .background(DarkCard)
+                .clickable {
+                    val pkg = config.rainAppPackage
+                        ?: BUIENRADAR_APPS.firstOrNull { context.packageManager.getLaunchIntentForPackage(it) != null }
+                    openApp(context, pkg, "https://www.buienradar.nl", strings)
+                }
+                .padding(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (wet) Icons.Filled.Umbrella else Icons.Filled.WbSunny,
+                    contentDescription = null,
+                    tint = if (wet) Color(0xFF64B5F6) else Color(0xFF81C784),
+                    modifier = Modifier.size(28.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(rainText, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+            RainGraph(rain?.points.orEmpty(), Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp))
+        }
     }
 }
 
+/** Bars for the next 3 hours; thin lines mark each hour. */
 @Composable
-private fun InfoCard(
-    icon: ImageVector,
-    iconTint: Color,
-    title: String?,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color.White)
-            .padding(12.dp)
-            .height(72.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(48.dp))
-        Spacer(Modifier.width(10.dp))
-        Column {
-            if (title != null) Text(title, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, fontSize = if (title != null) 16.sp else 19.sp, lineHeight = 22.sp, maxLines = 3)
+private fun RainGraph(points: List<RainPoint>, modifier: Modifier) {
+    val now = System.currentTimeMillis()
+    val horizon = 3 * 60 * 60 * 1000L
+    val hourLabels = remember(now / 60_000) {
+        val f = SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        (0..3).map { f.format(Date(now + it * 3_600_000L)) }
+    }
+    Column(modifier) {
+        Canvas(Modifier.fillMaxWidth().weight(1f)) {
+            val w = size.width
+            val h = size.height
+            drawLine(Color.Gray, Offset(0f, h), Offset(w, h), strokeWidth = 2f)
+            for (i in 1..2) {
+                val x = w * i / 3f
+                drawLine(Color.DarkGray, Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
+            }
+            for ((index, p) in points.withIndex()) {
+                val start = (p.t - now).coerceAtLeast(0)
+                if (start > horizon) continue
+                // A point lasts until the next point (5 min for radar, 1 h for the hourly forecast).
+                val end = (points.getOrNull(index + 1)?.t ?: (p.t + 5 * 60_000)) - now
+                val x0 = w * start / horizon
+                val x1 = (w * end.coerceAtMost(horizon) / horizon).coerceAtLeast(x0 + 2f)
+                // 0..5 mm/h on a square-root scale so light rain is still visible.
+                val frac = sqrt(p.mm.coerceIn(0.0, 5.0) / 5.0).toFloat()
+                if (frac <= 0f) continue
+                drawRect(
+                    color = Color(0xFF42A5F5),
+                    topLeft = Offset(x0, h * (1 - frac)),
+                    size = Size((x1 - x0 - 1f).coerceAtLeast(1f), h * frac),
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            hourLabels.forEach { Text(it, color = Color.LightGray, fontSize = 11.sp) }
+        }
+    }
+}
+
+/** Opens [packageName]; if it is null or not installed, opens [fallbackUrl] (when given). */
+private fun openApp(context: android.content.Context, packageName: String?, fallbackUrl: String?, strings: Strings) {
+    if (packageName != null && context.packageManager.getLaunchIntentForPackage(packageName) != null) {
+        TileLauncher.launchApp(context, packageName, strings)
+        return
+    }
+    if (fallbackUrl != null) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
 }
@@ -149,11 +230,12 @@ fun PhotoSlideshow(config: LauncherConfig, strings: Strings, modifier: Modifier 
     var currentUri by remember { mutableStateOf<Uri?>(null) }
     var empty by remember { mutableStateOf(false) }
 
-    LaunchedEffect(config.photoFolder, config.photoIntervalSeconds) {
-        val folder = config.photoFolder?.let(Uri::parse) ?: run { empty = true; return@LaunchedEffect }
+    LaunchedEffect(config.photoFolders, config.photoIntervalSeconds) {
+        val folders = config.photoFolders.map(Uri::parse)
+        if (folders.isEmpty()) { empty = true; return@LaunchedEffect }
         while (true) {
-            // Re-read the folder every round so newly added photos show up.
-            val photos = PhotoSource.listImages(context, folder).shuffled()
+            // Re-read the folders every round so newly added photos show up.
+            val photos = folders.flatMap { PhotoSource.listImages(context, it) }.distinct().shuffled()
             empty = photos.isEmpty()
             if (photos.isEmpty()) { delay(60_000); continue }
             for (uri in photos) {
@@ -167,11 +249,12 @@ fun PhotoSlideshow(config: LauncherConfig, strings: Strings, modifier: Modifier 
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
             .background(Color.Black)
             .clickable {
-                val error = if (config.photoAppPackage != null) {
-                    TileLauncher.launchApp(context, config.photoAppPackage, strings)
+                val photoApp = config.photoAppPackage
+                    ?: GOOGLE_PHOTOS.takeIf { context.packageManager.getLaunchIntentForPackage(it) != null }
+                val error = if (photoApp != null) {
+                    TileLauncher.launchApp(context, photoApp, strings)
                 } else {
                     currentUri?.let { uri ->
                         runCatching {

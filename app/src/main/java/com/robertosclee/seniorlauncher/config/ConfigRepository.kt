@@ -25,7 +25,7 @@ class ConfigRepository(context: Context) {
     val config: StateFlow<LauncherConfig> = _config.asStateFlow()
 
     private fun load(): LauncherConfig = try {
-        if (file.exists()) json.decodeFromString(LauncherConfig.serializer(), file.readText())
+        if (file.exists()) json.decodeFromString(LauncherConfig.serializer(), file.readText()).migrated()
         else LauncherConfig()
     } catch (e: Exception) {
         Log.e(TAG, "Config unreadable, using defaults", e)
@@ -48,7 +48,7 @@ class ConfigRepository(context: Context) {
 
     /** Returns false when the text is not a valid config. */
     fun importJson(text: String): Boolean = try {
-        val parsed = json.decodeFromString(LauncherConfig.serializer(), text)
+        val parsed = json.decodeFromString(LauncherConfig.serializer(), text).migrated()
         update { parsed }
         true
     } catch (e: Exception) {

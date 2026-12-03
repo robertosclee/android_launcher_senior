@@ -2,6 +2,13 @@ package com.robertosclee.seniorlauncher.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -21,7 +28,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Apps
@@ -29,8 +35,6 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,19 +70,32 @@ import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 
+val DarkBackground = Color(0xFF101010)
+val DarkCard = Color(0xFF1E1E1E)
+private const val FLIP_TIMEOUT_MS = 10_000L
+
 @Composable
 fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> Unit) {
     var askPin by remember { mutableStateOf(false) }
+    /** The tile that was tapped once and now waits for a confirming second tap. */
+    var armedTileId by remember { mutableStateOf<String?>(null) }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFFF2F2F2))) {
+    LaunchedEffect(armedTileId) {
+        if (armedTileId != null) {
+            delay(FLIP_TIMEOUT_MS)
+            armedTileId = null
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(DarkBackground)) {
         ClockHeader(strings, onHeld = { askPin = true })
 
         val columns = config.columns.coerceIn(1, 4)
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
-            contentPadding = PaddingValues(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             if (config.showWeather) {
@@ -86,7 +103,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
                     WeatherPanel(config, strings)
                 }
             }
-            if (config.photoFolder != null) {
+            if (config.photoFolders.isNotEmpty()) {
                 item(key = "photos", span = { GridItemSpan(maxLineSpan) }) {
                     PhotoSlideshow(config, strings, Modifier.fillMaxWidth().height(240.dp))
                 }
@@ -95,13 +112,30 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
                         strings.noTilesYet,
+                        color = Color.White,
                         textAlign = TextAlign.Center,
                         fontSize = 24.sp,
                         modifier = Modifier.padding(32.dp),
                     )
                 }
             }
-            items(config.tiles, key = { it.id }) { tile -> TileButton(tile, strings) }
+            items(config.tiles, key = { it.id }) { tile ->
+                TileButton(
+                    tile = tile,
+                    strings = strings,
+                    compact = columns >= 4,
+                    armed = armedTileId == tile.id,
+                    onTap = {
+                        if (armedTileId == tile.id) {
+                            armedTileId = null
+                            true // confirmed: launch
+                        } else {
+                            armedTileId = tile.id
+                            false
+                        }
+                    },
+                )
+            }
         }
     }
 
@@ -130,7 +164,7 @@ private fun ClockHeader(strings: Strings, onHeld: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(HeaderBlue)
+            .background(Color.Black)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown()
@@ -146,68 +180,112 @@ private fun ClockHeader(strings: Strings, onHeld: () -> Unit) {
     }
 }
 
+/**
+ * A square, sharp-edged tile. Contacts show their photo full-size. The first tap turns the
+ * tile around to show what will happen; a second tap (within 10 s) does it.
+ */
 @Composable
-private fun TileButton(tile: Tile, strings: Strings) {
+private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Boolean, onTap: () -> Boolean) {
     val context = LocalContext.current
-    val iconPx = with(LocalDensity.current) { 72.dp.roundToPx() }
+    val iconPx = with(LocalDensity.current) { 96.dp.roundToPx() }
     val image: ImageBitmap? = remember(tile.packageName, tile.contactId) {
         when (tile.type) {
             TileType.APP -> tile.packageName?.let { DeviceQueries.appIcon(context, it, iconPx) }
             TileType.CONTACT -> tile.contactId?.let { DeviceQueries.contactPhoto(context, it) }
         }
     }
+    val rotation by animateFloatAsState(if (armed) 180f else 0f, animationSpec = tween(400), label = "flip")
+    val density = LocalDensity.current.density
+    val labelSize = if (compact) 16.sp else 22.sp
 
-    Card(
-        onClick = {
-            TileLauncher.launch(context, tile, strings)?.let { error ->
-                Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+    Box(
+        modifier = Modifier
+            .aspectRatio(1f)
+            .graphicsLayer {
+                rotationY = rotation
+                cameraDistance = 12f * density
             }
-        },
-        colors = CardDefaults.cardColors(containerColor = Color(tile.color)),
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.aspectRatio(1f),
-    ) {
-        Column(
-            Modifier.fillMaxSize().padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            Box(contentAlignment = Alignment.BottomEnd) {
-                if (image != null) {
-                    Image(
-                        bitmap = image,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(80.dp)
-                            .clip(if (tile.type == TileType.CONTACT) CircleShape else RoundedCornerShape(16.dp)),
-                    )
-                } else {
-                    Icon(
-                        if (tile.type == TileType.CONTACT) Icons.Filled.Person else Icons.Filled.Apps,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(80.dp),
-                    )
+            .background(Color(tile.color))
+            .clickable {
+                if (onTap()) {
+                    TileLauncher.launch(context, tile, strings)?.let { error ->
+                        Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+                    }
                 }
-                if (tile.type == TileType.CONTACT) ActionBadge(tile.action)
+            },
+    ) {
+        if (rotation <= 90f) {
+            // ---- front ----
+            if (image != null && tile.type == TileType.CONTACT) {
+                Image(
+                    bitmap = image,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else if (image != null) {
+                Image(
+                    bitmap = image,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(0.55f).align(Alignment.Center).offset(y = (-10).dp),
+                )
+            } else {
+                Icon(
+                    if (tile.type == TileType.CONTACT) Icons.Filled.Person else Icons.Filled.Apps,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.fillMaxSize(0.55f).align(Alignment.Center).offset(y = (-10).dp),
+                )
+            }
+            if (tile.type == TileType.CONTACT) {
+                Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { ActionBadge(tile.action) }
             }
             Text(
                 tile.label,
                 color = Color.White,
-                fontSize = 24.sp,
+                fontSize = labelSize,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .padding(vertical = 4.dp, horizontal = 2.dp),
             )
-            if (tile.type == TileType.CONTACT) {
+        } else {
+            // ---- back: mirrored so it reads correctly after the 180° turn ----
+            val (icon, _) = if (tile.type == TileType.CONTACT) actionIcon(tile.action) else (Icons.Filled.Apps to Color.White)
+            val hint = when {
+                tile.type == TileType.APP -> strings.tapAgainOpen
+                tile.action == ContactAction.WHATSAPP_MESSAGE -> strings.tapAgainMessage
+                else -> strings.tapAgainCall
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { rotationY = 180f }
+                    .border(4.dp, Color.White)
+                    .padding(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.fillMaxSize(0.35f))
                 Text(
-                    strings.action(tile.action),
-                    color = Color.White.copy(alpha = 0.9f),
-                    fontSize = 16.sp,
-                    textAlign = TextAlign.Center,
+                    tile.label,
+                    color = Color.White,
+                    fontSize = labelSize,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    hint,
+                    color = Color.White,
+                    fontSize = if (compact) 12.sp else 16.sp,
+                    textAlign = TextAlign.Center,
+                    lineHeight = if (compact) 14.sp else 19.sp,
                 )
             }
         }

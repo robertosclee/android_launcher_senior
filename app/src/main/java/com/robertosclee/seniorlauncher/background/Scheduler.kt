@@ -11,6 +11,7 @@ import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 object Scheduler {
+    const val TAG_NOW = "run-now"
     private const val PERIODIC = "keep-alive-hourly"
     private const val NOW = "keep-alive-now"
 
@@ -24,7 +25,7 @@ object Scheduler {
 
     fun runNow(ctx: Context) {
         WorkManager.getInstance(ctx)
-            .enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<KeepAliveWorker>().build())
+            .enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<KeepAliveWorker>().addTag(TAG_NOW).build())
     }
 }
 

@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -20,6 +21,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDateTime
@@ -28,15 +30,28 @@ import java.time.ZoneId
 
 data class LatLon(val lat: Double, val lon: Double)
 
+@Serializable
 data class CurrentWeather(val temperatureC: Double, val weatherCode: Int, val windKmh: Double)
 
-/** When rain starts in the next 3 hours: null = dry, 0 = raining now, else epoch millis. */
-data class RainOutlook(val rainStartsAtMillis: Long?, val rainingNow: Boolean)
+/** One point of the rain forecast: time (epoch ms) and intensity in mm/h. */
+@Serializable
+data class RainPoint(val t: Long, val mm: Double)
 
+/** When rain starts in the next 3 hours: rainStartsAtMillis null = dry. */
+@Serializable
+data class RainOutlook(
+    val rainStartsAtMillis: Long?,
+    val rainingNow: Boolean,
+    val points: List<RainPoint> = emptyList(),
+)
+
+@Serializable
 data class WeatherState(
     val current: CurrentWeather? = null,
     val rain: RainOutlook? = null,
     val updatedAtMillis: Long = 0,
+    val lat: Double = 0.0,
+    val lon: Double = 0.0,
 )
 
 /**
@@ -47,6 +62,8 @@ data class WeatherState(
 object WeatherRepository {
 
     private const val TAG = "Weather"
+    const val CACHE_MS = 30 * 60 * 1000L
+    private const val CACHE_FILE = "weather_cache.json"
     private const val RAIN_THRESHOLD_MM_H = 0.1
     private const val HORIZON_MS = 3 * 60 * 60 * 1000L
     private val json = Json { ignoreUnknownKeys = true }
@@ -91,9 +108,35 @@ object WeatherRepository {
             RainOutlook(
                 rainStartsAtMillis = firstWet?.first,
                 rainingNow = firstWet != null && firstWet.first <= now + 5 * 60_000,
+                points = points.map { RainPoint(it.first, it.second) },
             )
         }
-        WeatherState(current = openMeteo?.first, rain = rain, updatedAtMillis = now)
+        WeatherState(current = openMeteo?.first, rain = rain, updatedAtMillis = now, lat = at.lat, lon = at.lon)
+    }
+
+    /**
+     * Cached weather: only goes to the internet when the cache is older than 30 minutes
+     * (so at most twice an hour) or the phone moved more than ~5 km.
+     */
+    suspend fun cachedOrFetch(context: Context, at: LatLon): WeatherState {
+        val cached = readCache(context)
+        val now = System.currentTimeMillis()
+        val moved = cached != null && (Math.abs(cached.lat - at.lat) > 0.05 || Math.abs(cached.lon - at.lon) > 0.05)
+        if (cached != null && !moved && now - cached.updatedAtMillis < CACHE_MS) return cached
+        val fresh = fetch(at)
+        // Keep the old data if this fetch failed completely.
+        if (fresh.current == null && fresh.rain == null && cached != null) return cached
+        writeCache(context, fresh)
+        return fresh
+    }
+
+    fun readCache(context: Context): WeatherState? = runCatching {
+        val f = File(context.filesDir, CACHE_FILE)
+        if (f.exists()) json.decodeFromString(WeatherState.serializer(), f.readText()) else null
+    }.getOrNull()
+
+    private fun writeCache(context: Context, state: WeatherState) {
+        runCatching { File(context.filesDir, CACHE_FILE).writeText(json.encodeToString(WeatherState.serializer(), state)) }
     }
 
     /** Returns current weather plus hourly (timeMillis, mm/h) points. */

@@ -70,6 +70,9 @@ import androidx.compose.ui.window.Dialog
 import com.robertosclee.seniorlauncher.actions.DeviceQueries
 import com.robertosclee.seniorlauncher.background.DeviceOwner
 import com.robertosclee.seniorlauncher.background.LastRun
+import com.robertosclee.seniorlauncher.background.Maintenance
+import com.robertosclee.seniorlauncher.background.Permissions
+import com.robertosclee.seniorlauncher.config.HttpTarget
 import com.robertosclee.seniorlauncher.background.Scheduler
 import com.robertosclee.seniorlauncher.actions.InstalledApp
 import com.robertosclee.seniorlauncher.config.ConfigRepository
@@ -92,9 +95,14 @@ fun SettingsScreen(
     val context = LocalContext.current
     var editing by remember { mutableStateOf<Tile?>(null) }
     var pickingApp by remember { mutableStateOf(false) }
-    var pickingPhotoApp by remember { mutableStateOf(false) }
+    /** Which setting the app picker fills in: "photo", "weather" or "rain". */
+    var appPickTarget by remember { mutableStateOf<String?>(null) }
     var latText by remember(config.latitude) { mutableStateOf(config.latitude?.toString() ?: "") }
-    var urlText by remember(config.heartbeatUrl) { mutableStateOf(config.heartbeatUrl ?: "") }
+    var httpText by remember(config.heartbeat) {
+        mutableStateOf(config.heartbeat?.let { HttpJson.encodeToString(HttpTarget.serializer(), it) } ?: "")
+    }
+    var wakeText by remember(config.wakeTime) { mutableStateOf(config.wakeTime) }
+    var sleepText by remember(config.sleepTime) { mutableStateOf(config.sleepTime) }
     var lastRun by remember { mutableStateOf(LastRun.get(context)) }
     var isOwner by remember { mutableStateOf(DeviceOwner.isOwner(context)) }
     var lonText by remember(config.longitude) { mutableStateOf(config.longitude?.toString() ?: "") }
@@ -103,7 +111,7 @@ fun SettingsScreen(
         if (uri != null) {
             // Keep read access after a reboot.
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            repo.update { it.copy(photoFolder = uri.toString()) }
+            repo.update { it.copy(photoFolders = (it.photoFolders + uri.toString()).distinct()) }
         }
     }
     var pinText by remember(config.pin) { mutableStateOf(config.pin) }
@@ -149,7 +157,7 @@ fun SettingsScreen(
         item { SectionTitle(strings.columns) }
         item {
             ChipRow(
-                options = listOf(1, 2, 3),
+                options = listOf(1, 2, 3, 4),
                 selected = config.columns,
                 label = { it.toString() },
                 onSelect = { n -> repo.update { it.copy(columns = n) } },
@@ -178,15 +186,25 @@ fun SettingsScreen(
 
         // ---- Photos ----
         item { SectionTitle(strings.photos) }
+        items(config.photoFolders, key = { it }) { folder ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    Uri.parse(folder).lastPathSegment ?: folder,
+                    fontSize = 16.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = {
+                    runCatching {
+                        context.contentResolver.releasePersistableUriPermission(Uri.parse(folder), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    repo.update { c -> c.copy(photoFolders = c.photoFolders - folder) }
+                }) { Icon(Icons.Filled.Delete, strings.delete) }
+            }
+        }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { pickFolder.launch(null) }) { Text(strings.choosePhotoFolder) }
-                config.photoFolder?.let {
-                    Text(Uri.parse(it).lastPathSegment ?: it, fontSize = 14.sp, color = Color.DarkGray)
-                }
-                OutlinedButton(onClick = { pickingPhotoApp = true }) {
-                    Text(strings.photoApp + ": " + (config.photoAppPackage?.let { appLabel(context, it) } ?: "–"), fontSize = 16.sp)
-                }
+                OutlinedButton(onClick = { pickFolder.launch(null) }) { Text(strings.addPhotoFolder) }
+                AppSetting(strings.photoApp, config.photoAppPackage ?: "com.google.android.apps.photos") { appPickTarget = "photo" }
                 Text(strings.photoInterval, fontSize = 16.sp)
                 ChipRow(
                     options = listOf(5, 10, 30, 60),
@@ -231,33 +249,93 @@ fun SettingsScreen(
                         )
                     }
                 }) { Text(strings.save) }
+                AppSetting(strings.weatherApp, config.weatherAppPackage) { appPickTarget = "weather" }
+                AppSetting(strings.rainApp, config.rainAppPackage ?: "Buienradar") { appPickTarget = "rain" }
             }
         }
 
-        // ---- Every hour ----
-        item { SectionTitle(strings.everyHour) }
+        // ---- Volume ----
+        item { SectionTitle(strings.volume) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(strings.volume, fontSize = 16.sp)
                 ChipRow(
                     options = listOf(40, 60, 80, 100),
                     selected = config.volumePercent,
                     label = { it.toString() },
                     onSelect = { n -> repo.update { it.copy(volumePercent = n) } },
                 )
+                Text(strings.nightVolume, fontSize = 16.sp)
+                ChipRow(
+                    options = listOf(0, 20, 40, 60),
+                    selected = config.nightVolumePercent,
+                    label = { it.toString() },
+                    onSelect = { n -> repo.update { it.copy(nightVolumePercent = n) } },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = wakeText,
+                        onValueChange = { wakeText = it.take(5) },
+                        label = { Text(strings.wakeTime, fontSize = 14.sp) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = sleepText,
+                        onValueChange = { sleepText = it.take(5) },
+                        label = { Text(strings.sleepTime, fontSize = 14.sp) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Button(
+                    enabled = Maintenance.parseTime(wakeText) != null && Maintenance.parseTime(sleepText) != null &&
+                        (wakeText != config.wakeTime || sleepText != config.sleepTime),
+                    onClick = { repo.update { it.copy(wakeTime = wakeText.trim(), sleepTime = sleepText.trim()) } },
+                ) { Text(strings.save) }
+            }
+        }
+
+        // ---- Status report ----
+        item { SectionTitle(strings.statusRequest) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    value = urlText,
-                    onValueChange = { urlText = it.trim() },
-                    label = { Text(strings.heartbeatUrl, fontSize = 14.sp) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    value = httpText,
+                    onValueChange = { httpText = it },
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    minLines = 6,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(
-                        enabled = urlText != (config.heartbeatUrl ?: ""),
-                        onClick = { repo.update { it.copy(heartbeatUrl = urlText.ifBlank { null }) } },
-                    ) { Text(strings.save) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        if (httpText.isBlank()) {
+                            repo.update { it.copy(heartbeat = null) }
+                        } else {
+                            val parsed = runCatching { HttpJson.decodeFromString(HttpTarget.serializer(), httpText) }.getOrNull()
+                            if (parsed == null || parsed.url.isBlank()) {
+                                Toast.makeText(context, strings.invalidJson, Toast.LENGTH_LONG).show()
+                            } else {
+                                repo.update { it.copy(heartbeat = parsed) }
+                            }
+                        }
+                    }) { Text(strings.save) }
+                    OutlinedButton(onClick = { httpText = HTTP_EXAMPLE }) { Text(strings.insertExample, fontSize = 16.sp) }
+                }
+                Text(strings.movingInterval, fontSize = 16.sp)
+                ChipRow(
+                    options = listOf(2, 5, 10, 15),
+                    selected = config.movingIntervalMinutes,
+                    label = { it.toString() },
+                    onSelect = { n -> repo.update { it.copy(movingIntervalMinutes = n) } },
+                )
+                Text(strings.stillInterval, fontSize = 16.sp)
+                ChipRow(
+                    options = listOf(15, 30, 60, 120),
+                    selected = config.stillIntervalMinutes,
+                    label = { it.toString() },
+                    onSelect = { n -> repo.update { it.copy(stillIntervalMinutes = n) } },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedButton(onClick = {
                         Scheduler.runNow(context)
                         Toast.makeText(context, strings.runStarted, Toast.LENGTH_SHORT).show()
@@ -265,8 +343,31 @@ fun SettingsScreen(
                     TextButton(onClick = { lastRun = LastRun.get(context) }) { Text("↻") }
                 }
                 Text("${strings.lastRun}: ${lastRun ?: "–"}", fontSize = 14.sp, color = Color.DarkGray)
+            }
+        }
 
-                Text(strings.deviceOwner, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        // ---- Calls & permissions ----
+        item { SectionTitle(strings.calls) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LabeledSwitch(strings.bigCallButtons, config.bigCallButtons) { on -> repo.update { it.copy(bigCallButtons = on) } }
+                Text(strings.permissions, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                PermissionButton(strings.permNotifications, Permissions.hasNotificationAccess(context)) {
+                    Permissions.openNotificationAccess(context)
+                }
+                PermissionButton(strings.permOverlay, Permissions.canDrawOverlays(context)) {
+                    Permissions.openOverlaySettings(context)
+                }
+                PermissionButton(strings.permBattery, Permissions.ignoresBatteryOptimizations(context)) {
+                    Permissions.openBatterySettings(context)
+                }
+            }
+        }
+
+        // ---- Device owner ----
+        item { SectionTitle(strings.deviceOwner) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (isOwner) strings.deviceOwnerOn else strings.deviceOwnerOff, fontSize = 14.sp)
                 if (isOwner) {
                     LabeledSwitch(strings.lockConnectivity, config.lockConnectivity) { on ->
@@ -338,14 +439,20 @@ fun SettingsScreen(
         )
     }
 
-    if (pickingPhotoApp) {
+    appPickTarget?.let { target ->
         AppPickerDialog(
             strings = strings,
             onPick = { app ->
-                pickingPhotoApp = false
-                repo.update { it.copy(photoAppPackage = app.packageName) }
+                appPickTarget = null
+                repo.update {
+                    when (target) {
+                        "photo" -> it.copy(photoAppPackage = app.packageName)
+                        "weather" -> it.copy(weatherAppPackage = app.packageName)
+                        else -> it.copy(rainAppPackage = app.packageName)
+                    }
+                }
             },
-            onDismiss = { pickingPhotoApp = false },
+            onDismiss = { appPickTarget = null },
         )
     }
 
@@ -362,6 +469,33 @@ fun SettingsScreen(
             },
             onDismiss = { editing = null },
         )
+    }
+}
+
+private val HttpJson = kotlinx.serialization.json.Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
+
+private const val HTTP_EXAMPLE = """{
+  "url": "https://homeassistant.example.com/api/webhook/senior-phone-CHANGE-ME",
+  "headers": {
+    "CF-Access-Client-Id": "xxxxxxxx.access",
+    "CF-Access-Client-Secret": "xxxxxxxxxxxxxxxx",
+    "Authorization": "Bearer xxxxxxxxxxxxxxxx"
+  }
+}"""
+
+/** Button showing which app is chosen for a setting; tapping opens the app picker. */
+@Composable
+private fun AppSetting(title: String, packageName: String?, onClick: () -> Unit) {
+    val context = LocalContext.current
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Text(title + ": " + (packageName?.let { appLabel(context, it) } ?: "–"), fontSize = 16.sp)
+    }
+}
+
+@Composable
+private fun PermissionButton(title: String, granted: Boolean, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Text((if (granted) "✓  " else "✗  ") + title, fontSize = 16.sp, color = if (granted) Color(0xFF2E7D32) else Color(0xFFC62828))
     }
 }
 
