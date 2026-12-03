@@ -160,3 +160,9 @@ phone when the remote file leaves them out. Easy place: HA `/config/www/senior-l
   shown, so every photo comes by before one repeats (remembered across restarts).
 - Web page tiles show "Changed: dd-MM-yyyy HH:mm": the moment the phone first saw the current text
   (Google's "Publish to web" page doesn't show an edit date itself).
+
+## Round 7
+- The clock, weather, rain and photo cards turn around on the first tap and open their app on the
+  second tap (within 10 s), exactly like the tiles. Holding the clock 3 s still opens launcher settings.
+- The back of the photo shows where (place name from the photo's GPS, via the phone's geocoder) and
+  when (EXIF date, else file date) it was taken; the slideshow pauses while it is turned.

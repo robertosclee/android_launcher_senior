@@ -86,6 +86,9 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
     /** The tile that was tapped once and now waits for a confirming second tap. */
     var armedTileId by remember { mutableStateOf<String?>(null) }
 
+    /** Same turn-then-confirm behaviour for the clock, weather, rain and photo cards. */
+    val flip = remember { FlipState({ armedTileId }, { armedTileId = it }) }
+
     LaunchedEffect(armedTileId) {
         if (armedTileId != null) {
             delay(FLIP_TIMEOUT_MS)
@@ -115,10 +118,10 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            WeatherPanel(config, strings, onClockHeld = { askPin = true })
+            WeatherPanel(config, strings, flip, onClockHeld = { askPin = true })
             val photoInGrid = config.photoFolders.isNotEmpty() && config.photoWidth in 1 until columns + 1
             if (config.photoFolders.isNotEmpty() && !photoInGrid) {
-                PhotoSlideshow(config, strings, Modifier.fillMaxWidth().height(240.dp))
+                PhotoSlideshow(config, strings, flip, Modifier.fillMaxWidth().height(240.dp))
             }
             if (config.tiles.isEmpty()) {
                 Text(
@@ -136,7 +139,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
             TileGrid(entries, columns, gap = 4.dp) { entry, cellWidth ->
                 val tile = entry.tile
                 if (tile == null) {
-                    PhotoSlideshow(config, strings, Modifier.fillMaxSize())
+                    PhotoSlideshow(config, strings, flip, Modifier.fillMaxSize())
                 } else {
                     TileButton(
                         tile = tile,
