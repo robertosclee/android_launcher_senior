@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 enum class Language { EN, NL, ZH_HANS, ZH_HANT }
 
 @Serializable
-enum class TileType { APP, CONTACT }
+enum class TileType { APP, CONTACT, WEB }
 
 /** What happens when a contact tile is tapped. */
 @Serializable
@@ -27,6 +27,11 @@ data class Tile(
     val action: ContactAction = ContactAction.PHONE_CALL,
     /** ARGB tile colour. */
     val color: Long = 0xFF2E7D32,
+    /** WEB: page opened full-screen inside the launcher (e.g. instructions). */
+    val url: String? = null,
+    /** Size in grid cells (1..4). */
+    val width: Int = 1,
+    val height: Int = 1,
 )
 
 /** Where the status report goes: URL plus optional headers (Cloudflare Access, Authorization, ...). */
@@ -43,6 +48,8 @@ data class LauncherConfig(
     /** PIN that guards the settings screen. */
     val pin: String = "1234",
     val tiles: List<Tile> = emptyList(),
+    /** Show the name bar at the bottom of each tile. */
+    val showTileLabels: Boolean = false,
     // --- photos ---
     /** Storage Access Framework tree URIs of the photo folders. */
     val photoFolders: List<String> = emptyList(),

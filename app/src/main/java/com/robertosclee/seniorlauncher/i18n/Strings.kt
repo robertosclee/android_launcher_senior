@@ -105,6 +105,16 @@ data class Strings(
     val permOverlay: String,
     val permBattery: String,
     val serviceRunning: String,
+    val showTileLabels: String,
+    val useCurrentLocation: String,
+    val noLocation: String,
+    val tileWidth: String,
+    val tileHeight: String,
+    val addWebPage: String,
+    val webAddress: String,
+    val offline: String,
+    val wifiLabel: String,
+    val mobileLabel: String,
 ) {
     /** WMO weather code (as used by Open-Meteo) to a short description. */
     fun weatherText(code: Int): String = when (code) {
@@ -240,6 +250,16 @@ private val EN = Strings(
     permOverlay = "Display over other apps (call buttons)",
     permBattery = "No battery restrictions",
     serviceRunning = "Senior Launcher is active",
+    showTileLabels = "Show names under the tiles",
+    useCurrentLocation = "Use current location",
+    noLocation = "No location available yet",
+    tileWidth = "Width (tiles)",
+    tileHeight = "Height (tiles)",
+    addWebPage = "Add web page (instructions)",
+    webAddress = "Web address",
+    offline = "Not online – tap here",
+    wifiLabel = "Wi-Fi",
+    mobileLabel = "Mobile data",
 )
 
 private val NL = EN.copy(
@@ -337,6 +357,16 @@ private val NL = EN.copy(
     permOverlay = "Weergeven over andere apps (belknoppen)",
     permBattery = "Geen batterijbeperking",
     serviceRunning = "Senior Launcher is actief",
+    showTileLabels = "Namen onder de tegels tonen",
+    useCurrentLocation = "Huidige locatie gebruiken",
+    noLocation = "Nog geen locatie beschikbaar",
+    tileWidth = "Breedte (tegels)",
+    tileHeight = "Hoogte (tegels)",
+    addWebPage = "Webpagina toevoegen (instructies)",
+    webAddress = "Webadres",
+    offline = "Niet online – tik hier",
+    wifiLabel = "Wifi",
+    mobileLabel = "Mobiele data",
 )
 
 private val ZH_HANT = EN.copy(
@@ -435,6 +465,16 @@ private val ZH_HANT = EN.copy(
     permOverlay = "在其他應用程式上層顯示 (來電按鈕)",
     permBattery = "不限制電池",
     serviceRunning = "Senior Launcher 運作中",
+    showTileLabels = "在方塊下顯示名稱",
+    useCurrentLocation = "使用目前位置",
+    noLocation = "暫時未有位置",
+    tileWidth = "闊度 (格)",
+    tileHeight = "高度 (格)",
+    addWebPage = "加入網頁 (使用說明)",
+    webAddress = "網址",
+    offline = "未連線 – 按這裡",
+    wifiLabel = "Wi-Fi",
+    mobileLabel = "流動數據",
 )
 
 private val ZH_HANS = EN.copy(
@@ -533,4 +573,14 @@ private val ZH_HANS = EN.copy(
     permOverlay = "显示在其他应用上层 (来电按钮)",
     permBattery = "不限制电池",
     serviceRunning = "Senior Launcher 运行中",
+    showTileLabels = "在方块下显示名称",
+    useCurrentLocation = "使用当前位置",
+    noLocation = "暂时没有位置",
+    tileWidth = "宽度 (格)",
+    tileHeight = "高度 (格)",
+    addWebPage = "添加网页 (使用说明)",
+    webAddress = "网址",
+    offline = "未联网 – 点这里",
+    wifiLabel = "Wi-Fi",
+    mobileLabel = "移动数据",
 )

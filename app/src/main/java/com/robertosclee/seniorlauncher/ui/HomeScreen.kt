@@ -2,6 +2,12 @@ package com.robertosclee.seniorlauncher.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.runtime.key
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
@@ -10,23 +16,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -40,7 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,7 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -66,9 +61,6 @@ import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.config.TileType
 import com.robertosclee.seniorlauncher.i18n.Strings
 import kotlinx.coroutines.delay
-import java.text.DateFormat
-import java.text.SimpleDateFormat
-import java.util.Date
 
 val DarkBackground = Color(0xFF101010)
 val DarkCard = Color(0xFF1E1E1E)
@@ -88,42 +80,33 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
     }
 
     Column(Modifier.fillMaxSize().background(DarkBackground)) {
-        ClockHeader(strings, onHeld = { askPin = true })
+        StatusHeader(strings, onHeld = { askPin = true })
+        OfflineBanner(strings)
 
         val columns = config.columns.coerceIn(1, 4)
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
-            contentPadding = PaddingValues(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.fillMaxSize(),
         ) {
-            if (config.showWeather) {
-                item(key = "weather", span = { GridItemSpan(maxLineSpan) }) {
-                    WeatherPanel(config, strings)
-                }
-            }
+            if (config.showWeather) WeatherPanel(config, strings)
             if (config.photoFolders.isNotEmpty()) {
-                item(key = "photos", span = { GridItemSpan(maxLineSpan) }) {
-                    PhotoSlideshow(config, strings, Modifier.fillMaxWidth().height(240.dp))
-                }
+                PhotoSlideshow(config, strings, Modifier.fillMaxWidth().height(240.dp))
             }
             if (config.tiles.isEmpty()) {
-                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        strings.noTilesYet,
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                        fontSize = 24.sp,
-                        modifier = Modifier.padding(32.dp),
-                    )
-                }
+                Text(
+                    strings.noTilesYet,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    fontSize = 24.sp,
+                    modifier = Modifier.fillMaxWidth().padding(32.dp),
+                )
             }
-            items(config.tiles, key = { it.id }) { tile ->
+            TileGrid(config.tiles, columns, gap = 4.dp) { tile, cellWidth ->
                 TileButton(
                     tile = tile,
                     strings = strings,
-                    compact = columns >= 4,
+                    compact = cellWidth < 110.dp && tile.width == 1,
+                    showLabel = config.showTileLabels,
                     armed = armedTileId == tile.id,
                     onTap = {
                         if (armedTileId == tile.id) {
@@ -149,35 +132,62 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
     }
 }
 
-/** Big clock and date. Holding it for 3 seconds opens the (PIN-protected) settings. */
+/**
+ * Masonry-style grid: each tile takes width x height cells and is put in the first free spot
+ * (scanning left-to-right, top-to-bottom), so smaller tiles fill the gaps next to big ones.
+ */
 @Composable
-private fun ClockHeader(strings: Strings, onHeld: () -> Unit) {
-    val now by produceState(Date()) {
-        while (true) {
-            value = Date()
-            delay(1_000)
-        }
-    }
-    val timeFormat = remember(strings.locale) { SimpleDateFormat("HH:mm", strings.locale) }
-    val dateFormat = remember(strings.locale) { DateFormat.getDateInstance(DateFormat.FULL, strings.locale) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.Black)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown()
-                    val released = withTimeoutOrNull(3_000) { waitForUpOrCancellation() }
-                    if (released == null) onHeld()
+private fun TileGrid(
+    tiles: List<Tile>,
+    columns: Int,
+    gap: Dp,
+    content: @Composable (Tile, Dp) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cell = (maxWidth - gap * (columns - 1)) / columns
+        val placements = remember(tiles, columns) { packTiles(tiles, columns) }
+        val rows = placements.maxOfOrNull { it.row + it.h } ?: 0
+        val totalHeight = if (rows == 0) 0.dp else cell * rows + gap * (rows - 1)
+        Box(Modifier.fillMaxWidth().height(totalHeight)) {
+            for (p in placements) {
+                key(p.tile.id) {
+                    Box(
+                        Modifier
+                            .offset(x = (cell + gap) * p.col, y = (cell + gap) * p.row)
+                            .size(width = cell * p.w + gap * (p.w - 1), height = cell * p.h + gap * (p.h - 1)),
+                    ) { content(p.tile, cell) }
                 }
             }
-            .padding(vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(timeFormat.format(now), color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Bold)
-        Text(dateFormat.format(now), color = Color.White, fontSize = 24.sp)
+        }
     }
+}
+
+private data class Placement(val tile: Tile, val row: Int, val col: Int, val w: Int, val h: Int)
+
+private fun packTiles(tiles: List<Tile>, columns: Int): List<Placement> {
+    val taken = mutableListOf<BooleanArray>()
+    fun free(r: Int, c: Int, w: Int, h: Int): Boolean {
+        for (rr in r until r + h) {
+            if (rr >= taken.size) continue
+            for (cc in c until c + w) if (taken[rr][cc]) return false
+        }
+        return true
+    }
+    val result = mutableListOf<Placement>()
+    for (t in tiles) {
+        val w = t.width.coerceIn(1, columns)
+        val h = t.height.coerceIn(1, 4)
+        var row = 0
+        var col = -1
+        while (col < 0) {
+            col = (0..columns - w).firstOrNull { free(row, it, w, h) } ?: -1
+            if (col < 0) row++
+        }
+        while (taken.size < row + h) taken += BooleanArray(columns)
+        for (rr in row until row + h) for (cc in col until col + w) taken[rr][cc] = true
+        result += Placement(t, row, col, w, h)
+    }
+    return result
 }
 
 /**
@@ -185,13 +195,14 @@ private fun ClockHeader(strings: Strings, onHeld: () -> Unit) {
  * tile around to show what will happen; a second tap (within 10 s) does it.
  */
 @Composable
-private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Boolean, onTap: () -> Boolean) {
+private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, showLabel: Boolean, armed: Boolean, onTap: () -> Boolean) {
     val context = LocalContext.current
     val iconPx = with(LocalDensity.current) { 96.dp.roundToPx() }
     val image: ImageBitmap? = remember(tile.packageName, tile.contactId) {
         when (tile.type) {
             TileType.APP -> tile.packageName?.let { DeviceQueries.appIcon(context, it, iconPx) }
             TileType.CONTACT -> tile.contactId?.let { DeviceQueries.contactPhoto(context, it) }
+            TileType.WEB -> null
         }
     }
     val rotation by animateFloatAsState(if (armed) 180f else 0f, animationSpec = tween(400), label = "flip")
@@ -200,7 +211,7 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Bo
 
     Box(
         modifier = Modifier
-            .aspectRatio(1f)
+            .fillMaxSize()
             .graphicsLayer {
                 rotationY = rotation
                 cameraDistance = 12f * density
@@ -231,7 +242,11 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Bo
                 )
             } else {
                 Icon(
-                    if (tile.type == TileType.CONTACT) Icons.Filled.Person else Icons.Filled.Apps,
+                    when (tile.type) {
+                        TileType.CONTACT -> Icons.Filled.Person
+                        TileType.WEB -> Icons.Filled.Info
+                        TileType.APP -> Icons.Filled.Apps
+                    },
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.fillMaxSize(0.55f).align(Alignment.Center).offset(y = (-10).dp),
@@ -240,7 +255,7 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Bo
             if (tile.type == TileType.CONTACT) {
                 Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { ActionBadge(tile.action) }
             }
-            Text(
+            if (showLabel) Text(
                 tile.label,
                 color = Color.White,
                 fontSize = labelSize,
@@ -256,9 +271,13 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Bo
             )
         } else {
             // ---- back: mirrored so it reads correctly after the 180° turn ----
-            val (icon, _) = if (tile.type == TileType.CONTACT) actionIcon(tile.action) else (Icons.Filled.Apps to Color.White)
+            val icon = when (tile.type) {
+                TileType.CONTACT -> actionIcon(tile.action).first
+                TileType.WEB -> Icons.Filled.Info
+                TileType.APP -> Icons.Filled.Apps
+            }
             val hint = when {
-                tile.type == TileType.APP -> strings.tapAgainOpen
+                tile.type != TileType.CONTACT -> strings.tapAgainOpen
                 tile.action == ContactAction.WHATSAPP_MESSAGE -> strings.tapAgainMessage
                 else -> strings.tapAgainCall
             }

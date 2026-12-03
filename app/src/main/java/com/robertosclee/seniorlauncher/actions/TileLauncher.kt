@@ -12,6 +12,7 @@ import com.robertosclee.seniorlauncher.config.ContactAction
 import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.config.TileType
 import com.robertosclee.seniorlauncher.i18n.Strings
+import com.robertosclee.seniorlauncher.ui.WebPageActivity
 
 /** Starts whatever a tile stands for. Returns an error text to show, or null on success. */
 object TileLauncher {
@@ -23,6 +24,10 @@ object TileLauncher {
 
     fun launch(context: Context, tile: Tile, s: Strings): String? = when (tile.type) {
         TileType.APP -> launchApp(context, tile.packageName, s)
+        TileType.WEB -> {
+            val url = tile.url?.trim()?.takeIf { it.isNotEmpty() }
+            if (url == null) s.appMissing else start(context, WebPageActivity.intent(context, url, tile.label), s.appMissing)
+        }
         TileType.CONTACT -> when (tile.action) {
             ContactAction.PHONE_CALL -> phoneCall(context, tile, s)
             ContactAction.WHATSAPP_CALL -> whatsappData(context, tile, MIME_WA_CALL, s)

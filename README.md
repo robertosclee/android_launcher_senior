@@ -97,3 +97,15 @@ Some brands (Xiaomi, some Huawei) add extra blocks to `dpm`; Samsung and Pixel w
   (to show the screen) and preferably *No battery restrictions*.
 - **WhatsApp message tiles** now open the chat via wa.me (WhatsApp's contact-row screen no longer works).
   Numbers without a country code are treated as Dutch (06… → 316…).
+
+## Round 3
+- Names under tiles are optional (Settings → "Show names under the tiles", off by default).
+- Each tile can be 1–4 cells wide and high; tiles are packed masonry-style (first free spot).
+- **Web page tile** (e.g. instructions): opens full screen inside the launcher with a big Back bar.
+  The last loaded version is cached, so it still opens offline. Recommended: write the instructions in a
+  Google Doc and use *File → Share → Publish to web*; edits show up on the phone automatically.
+- Header: Wi-Fi, mobile data and battery (with %) on the left, green = OK, red = not; small clock and
+  dd-MM-yyyy date on the right (hold for 3 s for settings). Tapping Wi-Fi switches it on; if that is not
+  possible (or for mobile data) the system internet panel opens. A red "Not online" bar appears when
+  there is no working internet.
+- Weather settings: "Use current location" fills in latitude/longitude.

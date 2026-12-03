@@ -69,6 +69,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.robertosclee.seniorlauncher.actions.DeviceQueries
 import com.robertosclee.seniorlauncher.background.DeviceOwner
+import com.robertosclee.seniorlauncher.background.GuardianService
+import com.robertosclee.seniorlauncher.weather.LatLon
+import com.robertosclee.seniorlauncher.weather.WeatherRepository
 import com.robertosclee.seniorlauncher.background.LastRun
 import com.robertosclee.seniorlauncher.background.Maintenance
 import com.robertosclee.seniorlauncher.background.Permissions
@@ -163,13 +166,27 @@ fun SettingsScreen(
                 onSelect = { n -> repo.update { it.copy(columns = n) } },
             )
         }
+        item {
+            LabeledSwitch(strings.showTileLabels, config.showTileLabels) { on -> repo.update { it.copy(showTileLabels = on) } }
+        }
 
         // ---- Tiles ----
         item { SectionTitle(strings.tiles) }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = { pickingApp = true }) { Text(strings.addApp) }
-                Button(onClick = { pickContact.launch(null) }) { Text(strings.addContact) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = { pickingApp = true }) { Text(strings.addApp) }
+                    Button(onClick = { pickContact.launch(null) }) { Text(strings.addContact) }
+                }
+                Button(onClick = {
+                    editing = Tile(
+                        id = UUID.randomUUID().toString(),
+                        type = TileType.WEB,
+                        label = "",
+                        url = "https://",
+                        color = TileColors[config.tiles.size % TileColors.size],
+                    )
+                }) { Text(strings.addWebPage) }
             }
         }
         itemsIndexed(config.tiles, key = { _, t -> t.id }) { index, tile ->
@@ -249,6 +266,17 @@ fun SettingsScreen(
                         )
                     }
                 }) { Text(strings.save) }
+                OutlinedButton(onClick = {
+                    val here = WeatherRepository.location(context, config.copy(useDeviceLocation = true, latitude = null, longitude = null))
+                        ?: GuardianService.lastLocation?.let { LatLon(it.latitude, it.longitude) }
+                    if (here == null) {
+                        Toast.makeText(context, strings.noLocation, Toast.LENGTH_LONG).show()
+                    } else {
+                        latText = "%.4f".format(java.util.Locale.US, here.lat)
+                        lonText = "%.4f".format(java.util.Locale.US, here.lon)
+                        repo.update { it.copy(latitude = here.lat, longitude = here.lon) }
+                    }
+                }) { Text(strings.useCurrentLocation) }
                 AppSetting(strings.weatherApp, config.weatherAppPackage) { appPickTarget = "weather" }
                 AppSetting(strings.rainApp, config.rainAppPackage ?: "Buienradar") { appPickTarget = "rain" }
             }
@@ -555,7 +583,11 @@ private fun TileRow(
         Column(Modifier.weight(1f)) {
             Text(tile.label, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                if (tile.type == TileType.CONTACT) strings.action(tile.action) else (tile.packageName ?: ""),
+                when (tile.type) {
+                    TileType.CONTACT -> strings.action(tile.action)
+                    TileType.WEB -> tile.url ?: ""
+                    TileType.APP -> tile.packageName ?: ""
+                } + "  ·  ${tile.width}×${tile.height}",
                 fontSize = 14.sp,
                 color = Color.DarkGray,
             )
@@ -637,6 +669,19 @@ private fun EditTileDialog(initial: Tile, strings: Strings, onSave: (Tile) -> Un
                         }
                     }
                 }
+                if (tile.type == TileType.WEB) {
+                    OutlinedTextField(
+                        value = tile.url ?: "",
+                        onValueChange = { tile = tile.copy(url = it.trim()) },
+                        label = { Text(strings.webAddress, fontSize = 14.sp) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    )
+                }
+                Text(strings.tileWidth, fontWeight = FontWeight.Bold)
+                ChipRow(listOf(1, 2, 3, 4), tile.width, { it.toString() }) { tile = tile.copy(width = it) }
+                Text(strings.tileHeight, fontWeight = FontWeight.Bold)
+                ChipRow(listOf(1, 2, 3, 4), tile.height, { it.toString() }) { tile = tile.copy(height = it) }
                 Text(strings.color, fontWeight = FontWeight.Bold)
                 ColorPicker(selected = tile.color, onSelect = { tile = tile.copy(color = it) })
             }

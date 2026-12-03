@@ -64,6 +64,11 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true" />
 
+        <activity
+            android:name=".ui.WebPageActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
         <service
             android:name=".background.GuardianService"
             android:exported="false" />
