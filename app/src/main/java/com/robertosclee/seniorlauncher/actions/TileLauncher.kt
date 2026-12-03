@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
+import com.robertosclee.seniorlauncher.background.Events
 import com.robertosclee.seniorlauncher.config.ContactAction
 import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.config.TileType
@@ -27,6 +28,11 @@ object TileLauncher {
         TileType.WEB -> {
             val url = tile.url?.trim()?.takeIf { it.isNotEmpty() }
             if (url == null) s.appMissing else start(context, WebPageActivity.intent(context, url, tile.label), s.appMissing)
+        }
+        TileType.SOS -> {
+            // Tell the family first (with location), then call the help number.
+            Events.send(context, "sos", mapOf("label" to tile.label), retries = 5)
+            if (tile.phoneNumber.isNullOrBlank()) null else phoneCall(context, tile, s)
         }
         TileType.CONTACT -> when (tile.action) {
             ContactAction.PHONE_CALL -> phoneCall(context, tile, s)

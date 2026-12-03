@@ -110,3 +110,41 @@ Some brands (Xiaomi, some Huawei) add extra blocks to `dpm`; Samsung and Pixel w
   there is no working internet.
 - Weather settings: "Use current location" fills in latitude/longitude.
 - Optional half-height **Settings** (PIN) and **All apps** buttons under the tiles (Settings → switch).
+
+## Round 5
+- **Photo size**: Settings → Photos → width 1–3 tiles (tiles fill the space to the right) and height 1–4,
+  or "Full width" (old layout above the tiles).
+- **Clock**: a short tap opens the alarm clock (or the app chosen in settings); hold 3 s for settings.
+- **Online colour** of the Wi-Fi / mobile icons is selectable (default bright cyan); red = offline.
+- **SOS tile** (Settings → Add SOS button): tap twice → sends event `sos` (with location) to the status URL,
+  then calls the help number.
+- **Badges**: red pill = missed calls (call log, since the tile was last used), green pill = unread WhatsApp
+  messages (from WhatsApp's notifications, needs *Notification access*). A Phone app tile shows all missed
+  calls, a WhatsApp app tile all unread messages.
+- **Low battery**: orange bar below the chosen % (default 20) while not charging, and one `low_battery` event.
+- **Reminders**: Settings → Reminders. Full-screen pop-up with a big OK, sound every minute; events
+  `reminder_shown`, `reminder_ack`, and `reminder_missed` after 30 minutes.
+- **Kiosk mode** (device owner only): the phone stays in the launcher and the apps on the tiles.
+  The All apps button is hidden in kiosk mode. Switch off in Settings.
+- Every event is a normal status POST with extra fields `"event": "...", ...`, so one HA webhook handles all.
+
+### Remote commands (Home Assistant)
+Create an `input_text.senior_phone_command` helper and a long-lived token, then set Settings → Remote
+control → Commands URL to:
+```json
+{"url": "https://YOUR-HA/api/states/input_text.senior_phone_command",
+ "headers": {"Authorization": "Bearer LONG-LIVED-TOKEN"}}
+```
+The phone checks every minute and runs a new value once (ignored if older than 15 minutes):
+- `ring` – loud alarm until Stop is pressed (find the phone)
+- `message:Dinner is at six` – full-screen message with OK
+- `stop`, `volume` (re-apply volume), `report` (send status now), `reload_config`
+
+Also accepted: plain text, or `{"command": "message", "text": "...", "id": "1"}`.
+Each command is confirmed with event `command_received`; OK/Stop send `message_ack` / `ring_stopped`.
+
+### Remote settings
+Remote settings URL (GET) returns the same JSON as "Copy settings". Fetched every N minutes (and with
+`reload_config`); applied only when changed. Status/commands URLs and photo folders are kept from the
+phone when the remote file leaves them out. Easy place: HA `/config/www/senior-launcher.json` →
+`https://YOUR-HA/local/senior-launcher.json`.

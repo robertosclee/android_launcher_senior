@@ -106,7 +106,31 @@ class GuardianService : Service() {
             delay(20_000)
             while (true) {
                 maybeReport(null)
+                runCatching { BatteryWatch.check(this@GuardianService) }
                 delay(60_000)
+            }
+        }
+        // Reminders.
+        scope.launch {
+            while (true) {
+                runCatching { ReminderClock.check(this@GuardianService) }.onFailure { Log.w(TAG, "Reminders", it) }
+                delay(20_000)
+            }
+        }
+        // Remote commands from Home Assistant.
+        scope.launch {
+            delay(15_000)
+            while (true) {
+                runCatching { RemoteCommands.poll(this@GuardianService) }.onFailure { Log.w(TAG, "Commands", it) }
+                delay(config.commandPollMinutes.coerceAtLeast(1) * 60_000L)
+            }
+        }
+        // Remote settings file.
+        scope.launch {
+            delay(30_000)
+            while (true) {
+                if (config.remoteConfig != null) runCatching { RemoteConfigSync.fetch(this@GuardianService) }
+                delay(config.remoteConfigMinutes.coerceAtLeast(5) * 60_000L)
             }
         }
     }
@@ -160,7 +184,7 @@ class GuardianService : Service() {
         }
     }
 
-    private fun isMoving() = System.currentTimeMillis() - lastMovedAt < MOVING_WINDOW_MS
+    private fun isMoving() = (System.currentTimeMillis() - lastMovedAt < MOVING_WINDOW_MS).also { movingNow = it }
 
     private suspend fun maybeReport(forceReason: String?) {
         val c = config
@@ -214,6 +238,10 @@ class GuardianService : Service() {
 
         @Volatile
         var lastLocation: Location? = null
+            private set
+
+        @Volatile
+        var movingNow: Boolean = false
             private set
 
         fun start(ctx: Context) {

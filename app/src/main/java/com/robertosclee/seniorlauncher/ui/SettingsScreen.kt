@@ -87,6 +87,10 @@ import com.robertosclee.seniorlauncher.config.TileColors
 import com.robertosclee.seniorlauncher.config.TileType
 import com.robertosclee.seniorlauncher.i18n.Strings
 import java.util.UUID
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.robertosclee.seniorlauncher.background.RemoteConfigSync
+import com.robertosclee.seniorlauncher.config.Reminder
 
 @Composable
 fun SettingsScreen(
@@ -109,6 +113,9 @@ fun SettingsScreen(
     var lastRun by remember { mutableStateOf(LastRun.get(context)) }
     var isOwner by remember { mutableStateOf(DeviceOwner.isOwner(context)) }
     var lonText by remember(config.longitude) { mutableStateOf(config.longitude?.toString() ?: "") }
+    var editingReminder by remember { mutableStateOf<Reminder?>(null) }
+    var remoteResult by remember { mutableStateOf(RemoteConfigSync.lastResult(context)) }
+    val scope = rememberCoroutineScope()
 
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -172,6 +179,31 @@ fun SettingsScreen(
         item {
             LabeledSwitch(strings.showBottomButtons, config.showBottomButtons) { on -> repo.update { it.copy(showBottomButtons = on) } }
         }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(strings.onlineColor, fontSize = 16.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OnlineColors.forEach { c ->
+                        Spacer(
+                            Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Color(c))
+                                .border(if (c == config.onlineColor) 4.dp else 1.dp, Color.Black, CircleShape)
+                                .clickable { repo.update { it.copy(onlineColor = c) } },
+                        )
+                    }
+                }
+                AppSetting(strings.clockApp, config.clockAppPackage) { appPickTarget = "clock" }
+                Text(strings.lowBatteryLevel, fontSize = 16.sp)
+                ChipRow(
+                    options = listOf(0, 15, 20, 30),
+                    selected = config.lowBatteryPercent,
+                    label = { if (it == 0) "–" else it.toString() },
+                    onSelect = { n -> repo.update { it.copy(lowBatteryPercent = n) } },
+                )
+            }
+        }
 
         // ---- Tiles ----
         item { SectionTitle(strings.tiles) }
@@ -190,6 +222,17 @@ fun SettingsScreen(
                         color = TileColors[config.tiles.size % TileColors.size],
                     )
                 }) { Text(strings.addWebPage) }
+                Button(
+                    onClick = {
+                        editing = Tile(
+                            id = UUID.randomUUID().toString(),
+                            type = TileType.SOS,
+                            label = "SOS",
+                            color = 0xFFC62828,
+                        )
+                    },
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)),
+                ) { Text(strings.addSos) }
             }
         }
         itemsIndexed(config.tiles, key = { _, t -> t.id }) { index, tile ->
@@ -225,6 +268,23 @@ fun SettingsScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickFolder.launch(null) }) { Text(strings.addPhotoFolder) }
                 AppSetting(strings.photoApp, config.photoAppPackage ?: "com.google.android.apps.photos") { appPickTarget = "photo" }
+                Text(strings.photoSize, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(strings.photoWidthLabel, fontSize = 16.sp)
+                ChipRow(
+                    options = (0 until config.columns.coerceIn(1, 4)).toList(),
+                    selected = config.photoWidth.takeIf { it < config.columns } ?: 0,
+                    label = { if (it == 0) strings.photoFullWidth else it.toString() },
+                    onSelect = { n -> repo.update { it.copy(photoWidth = n) } },
+                )
+                if (config.photoWidth in 1 until config.columns) {
+                    Text(strings.photoHeightLabel, fontSize = 16.sp)
+                    ChipRow(
+                        options = listOf(1, 2, 3, 4),
+                        selected = config.photoHeight,
+                        label = { it.toString() },
+                        onSelect = { n -> repo.update { it.copy(photoHeight = n) } },
+                    )
+                }
                 Text(strings.photoInterval, fontSize = 16.sp)
                 ChipRow(
                     options = listOf(5, 10, 30, 60),
@@ -377,6 +437,71 @@ fun SettingsScreen(
             }
         }
 
+        // ---- Reminders ----
+        item { SectionTitle(strings.reminders) }
+        items(config.reminders, key = { it.id }) { r ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF2F2F2))
+                    .padding(8.dp),
+            ) {
+                Switch(checked = r.enabled, onCheckedChange = { on ->
+                    repo.update { c -> c.copy(reminders = c.reminders.map { if (it.id == r.id) it.copy(enabled = on) else it }) }
+                })
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("${r.time}  ${r.text}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (r.days.isEmpty()) strings.everyDay else r.days.sorted().joinToString(" ") { strings.dayNames[it - 1] },
+                        fontSize = 14.sp,
+                        color = Color.DarkGray,
+                    )
+                }
+                IconButton(onClick = { editingReminder = r }) { Icon(Icons.Filled.Edit, null) }
+                IconButton(onClick = { repo.update { c -> c.copy(reminders = c.reminders.filterNot { it.id == r.id }) } }) {
+                    Icon(Icons.Filled.Delete, strings.delete)
+                }
+            }
+        }
+        item {
+            OutlinedButton(onClick = {
+                editingReminder = Reminder(id = UUID.randomUUID().toString(), time = "09:00", text = "")
+            }) { Text(strings.addReminder) }
+        }
+
+        // ---- Remote control ----
+        item { SectionTitle(strings.remote) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(strings.commandsUrl, fontSize = 16.sp)
+                HttpTargetEditor(config.commands, COMMANDS_EXAMPLE, strings) { t -> repo.update { it.copy(commands = t) } }
+                Text(strings.pollMinutes, fontSize = 16.sp)
+                ChipRow(
+                    options = listOf(1, 2, 5, 15),
+                    selected = config.commandPollMinutes,
+                    label = { it.toString() },
+                    onSelect = { n -> repo.update { it.copy(commandPollMinutes = n) } },
+                )
+                HorizontalDivider()
+                Text(strings.remoteConfigUrl, fontSize = 16.sp)
+                HttpTargetEditor(config.remoteConfig, REMOTE_CONFIG_EXAMPLE, strings) { t -> repo.update { it.copy(remoteConfig = t) } }
+                Text(strings.pollMinutes, fontSize = 16.sp)
+                ChipRow(
+                    options = listOf(15, 60, 240, 1440),
+                    selected = config.remoteConfigMinutes,
+                    label = { it.toString() },
+                    onSelect = { n -> repo.update { it.copy(remoteConfigMinutes = n) } },
+                )
+                OutlinedButton(onClick = {
+                    scope.launch { remoteResult = RemoteConfigSync.fetch(context) }
+                }) { Text(strings.fetchNow) }
+                Text("${strings.lastRun}: ${remoteResult ?: "–"}", fontSize = 14.sp, color = Color.DarkGray)
+            }
+        }
+
         // ---- Calls & permissions ----
         item { SectionTitle(strings.calls) }
         item {
@@ -400,6 +525,11 @@ fun SettingsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (isOwner) strings.deviceOwnerOn else strings.deviceOwnerOff, fontSize = 14.sp)
+                if (isOwner) {
+                    LabeledSwitch(strings.kioskMode, config.kioskMode) { on -> repo.update { it.copy(kioskMode = on) } }
+                } else {
+                    Text(strings.kioskNeedsOwner, fontSize = 14.sp, color = Color.DarkGray)
+                }
                 if (isOwner) {
                     LabeledSwitch(strings.lockConnectivity, config.lockConnectivity) { on ->
                         repo.update { it.copy(lockConnectivity = on) }
@@ -478,12 +608,29 @@ fun SettingsScreen(
                 repo.update {
                     when (target) {
                         "photo" -> it.copy(photoAppPackage = app.packageName)
+                        "clock" -> it.copy(clockAppPackage = app.packageName)
                         "weather" -> it.copy(weatherAppPackage = app.packageName)
                         else -> it.copy(rainAppPackage = app.packageName)
                     }
                 }
             },
             onDismiss = { appPickTarget = null },
+        )
+    }
+
+    editingReminder?.let { r ->
+        EditReminderDialog(
+            initial = r,
+            strings = strings,
+            onSave = { saved ->
+                repo.update { c ->
+                    val exists = c.reminders.any { it.id == saved.id }
+                    val list = if (exists) c.reminders.map { if (it.id == saved.id) saved else it } else c.reminders + saved
+                    c.copy(reminders = list.sortedBy { it.time })
+                }
+                editingReminder = null
+            },
+            onDismiss = { editingReminder = null },
         )
     }
 
@@ -504,6 +651,99 @@ fun SettingsScreen(
 }
 
 private val HttpJson = kotlinx.serialization.json.Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
+
+/** Bright colours for the Wi-Fi / mobile icons when online (red means offline). */
+private val OnlineColors = listOf(0xFF00E5FF, 0xFF00E676, 0xFF2979FF, 0xFFFFEA00, 0xFFFFFFFF)
+
+private const val COMMANDS_EXAMPLE = """{
+  "url": "https://homeassistant.example.com/api/states/input_text.senior_phone_command",
+  "headers": {
+    "Authorization": "Bearer LONG-LIVED-TOKEN"
+  }
+}"""
+
+private const val REMOTE_CONFIG_EXAMPLE = """{
+  "url": "https://homeassistant.example.com/local/senior-launcher.json",
+  "headers": {}
+}"""
+
+/** Text box for a URL + headers JSON, with Save and "insert example". */
+@Composable
+private fun HttpTargetEditor(value: HttpTarget?, example: String, strings: Strings, onSave: (HttpTarget?) -> Unit) {
+    val context = LocalContext.current
+    var text by remember(value) {
+        mutableStateOf(value?.let { HttpJson.encodeToString(HttpTarget.serializer(), it) } ?: "")
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+        minLines = 4,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = {
+            if (text.isBlank()) {
+                onSave(null)
+            } else {
+                val parsed = runCatching { HttpJson.decodeFromString(HttpTarget.serializer(), text) }.getOrNull()
+                if (parsed == null || parsed.url.isBlank()) {
+                    Toast.makeText(context, strings.invalidJson, Toast.LENGTH_LONG).show()
+                } else {
+                    onSave(parsed)
+                }
+            }
+        }) { Text(strings.save) }
+        OutlinedButton(onClick = { text = example }) { Text(strings.insertExample, fontSize = 16.sp) }
+    }
+}
+
+@Composable
+private fun EditReminderDialog(initial: Reminder, strings: Strings, onSave: (Reminder) -> Unit, onDismiss: () -> Unit) {
+    var r by remember(initial.id) { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings.reminders) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = r.text,
+                    onValueChange = { r = r.copy(text = it) },
+                    label = { Text(strings.reminderText, fontSize = 14.sp) },
+                    minLines = 2,
+                )
+                OutlinedTextField(
+                    value = r.time,
+                    onValueChange = { r = r.copy(time = it.take(5)) },
+                    label = { Text(strings.reminderTime, fontSize = 14.sp) },
+                    singleLine = true,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = r.days.isEmpty(), onCheckedChange = { r = r.copy(days = emptyList()) })
+                    Text(strings.everyDay, fontSize = 18.sp)
+                }
+                (1..7).chunked(4).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        row.forEach { d ->
+                            FilterChip(
+                                selected = d in r.days,
+                                onClick = { r = r.copy(days = if (d in r.days) r.days - d else (r.days + d).sorted()) },
+                                label = { Text(strings.dayNames[d - 1], fontSize = 16.sp) },
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = r.text.isNotBlank() && Maintenance.parseTime(r.time) != null,
+                onClick = { onSave(r.copy(text = r.text.trim(), time = Maintenance.parseTime(r.time).toString())) },
+            ) { Text(strings.save) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } },
+    )
+}
 
 private const val HTTP_EXAMPLE = """{
   "url": "https://homeassistant.example.com/api/webhook/senior-phone-CHANGE-ME",
@@ -589,6 +829,7 @@ private fun TileRow(
                 when (tile.type) {
                     TileType.CONTACT -> strings.action(tile.action)
                     TileType.WEB -> tile.url ?: ""
+                    TileType.SOS -> tile.phoneNumber ?: ""
                     TileType.APP -> tile.packageName ?: ""
                 } + "  ·  ${tile.width}×${tile.height}",
                 fontSize = 14.sp,
@@ -671,6 +912,15 @@ private fun EditTileDialog(initial: Tile, strings: Strings, onSave: (Tile) -> Un
                             Text(strings.action(action), fontSize = 18.sp)
                         }
                     }
+                }
+                if (tile.type == TileType.SOS) {
+                    OutlinedTextField(
+                        value = tile.phoneNumber ?: "",
+                        onValueChange = { tile = tile.copy(phoneNumber = it) },
+                        label = { Text(strings.sosNumber, fontSize = 14.sp) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    )
                 }
                 if (tile.type == TileType.WEB) {
                     OutlinedTextField(

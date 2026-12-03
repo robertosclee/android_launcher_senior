@@ -9,7 +9,10 @@ import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
+import android.provider.AlarmClock
 import android.provider.Settings
+import androidx.compose.material.icons.filled.BatteryAlert
+import com.robertosclee.seniorlauncher.config.LauncherConfig
 import android.telephony.TelephonyManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,7 +60,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Online = Color(0xFF43A047)
+private val Online = Color(0xFF43A047) // battery fill
 private val Offline = Color(0xFFE53935)
 
 data class PhoneStatus(
@@ -121,8 +124,9 @@ private fun reconnect(ctx: Context, status: PhoneStatus, mobile: Boolean) {
  * date (dd-MM-yyyy) on the right. Holding the clock for 3 seconds opens the settings.
  */
 @Composable
-fun StatusHeader(strings: Strings, onHeld: () -> Unit) {
+fun StatusHeader(strings: Strings, config: LauncherConfig, onHeld: () -> Unit) {
     val context = LocalContext.current
+    val onlineColor = Color(config.onlineColor)
     val status = rememberPhoneStatus()
     val now by produceState(Date()) {
         while (true) {
@@ -140,14 +144,14 @@ fun StatusHeader(strings: Strings, onHeld: () -> Unit) {
         Icon(
             if (status.wifiEnabled) Icons.Filled.Wifi else Icons.Filled.WifiOff,
             contentDescription = strings.wifiLabel,
-            tint = if (status.wifiConnected) Online else Offline,
+            tint = if (status.wifiConnected) onlineColor else Offline,
             modifier = Modifier.size(36.dp).clickable { reconnect(context, status, mobile = false) },
         )
         Spacer(Modifier.width(14.dp))
         Icon(
             if (status.mobileDataEnabled) Icons.Filled.SignalCellularAlt else Icons.Filled.SignalCellularOff,
             contentDescription = strings.mobileLabel,
-            tint = if (status.mobileDataEnabled) Online else Offline,
+            tint = if (status.mobileDataEnabled) onlineColor else Offline,
             modifier = Modifier.size(36.dp).clickable { reconnect(context, status, mobile = true) },
         )
         Spacer(Modifier.width(14.dp))
@@ -158,8 +162,12 @@ fun StatusHeader(strings: Strings, onHeld: () -> Unit) {
             modifier = Modifier.pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown()
-                    val released = withTimeoutOrNull(3_000) { waitForUpOrCancellation() }
-                    if (released == null) onHeld()
+                    // Wrapped so "timed out" (held 3 s) and "cancelled" (finger slid off) differ.
+                    val result = withTimeoutOrNull(3_000) { listOf(waitForUpOrCancellation()) }
+                    when {
+                        result == null -> onHeld()
+                        result[0] != null -> openClock(context, config.clockAppPackage)
+                    }
                 }
             },
         ) {
@@ -167,6 +175,13 @@ fun StatusHeader(strings: Strings, onHeld: () -> Unit) {
             Text(dateFormat.format(now), color = Color.LightGray, fontSize = 16.sp)
         }
     }
+}
+
+/** A short tap on the clock opens the alarm clock (or the app chosen in settings). */
+private fun openClock(ctx: Context, packageName: String?) {
+    val intent = packageName?.let { ctx.packageManager.getLaunchIntentForPackage(it) }
+        ?: Intent(AlarmClock.ACTION_SHOW_ALARMS)
+    runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 @Composable
@@ -223,5 +238,26 @@ fun OfflineBanner(strings: Strings) {
         Icon(Icons.Filled.WifiOff, null, tint = Color.White, modifier = Modifier.size(32.dp))
         Spacer(Modifier.width(10.dp))
         Text(strings.offline, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Big orange bar when the battery is low and not charging. */
+@Composable
+fun LowBatteryBanner(strings: Strings, limit: Int) {
+    val status = rememberPhoneStatus()
+    if (limit <= 0 || status.batteryPercent < 0 || status.charging || status.batteryPercent > limit) return
+    Row(
+        Modifier.fillMaxWidth().background(Color(0xFFEF6C00)).padding(12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.BatteryAlert, null, tint = Color.White, modifier = Modifier.size(36.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            "${strings.lowBattery} (${status.batteryPercent}%)",
+            color = Color.White,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }

@@ -65,6 +65,15 @@ import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.config.TileType
 import com.robertosclee.seniorlauncher.i18n.Strings
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.PhoneMissed
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
+import com.robertosclee.seniorlauncher.calls.BadgeCounts
+import com.robertosclee.seniorlauncher.calls.Badges
 
 val DarkBackground = Color(0xFF101010)
 val DarkCard = Color(0xFF1E1E1E)
@@ -85,8 +94,21 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
     }
 
     Column(Modifier.fillMaxSize().background(DarkBackground)) {
-        StatusHeader(strings, onHeld = { askPin = true })
+        StatusHeader(strings, config, onHeld = { askPin = true })
         OfflineBanner(strings)
+        LowBatteryBanner(strings, config.lowBatteryPercent)
+
+        val context = LocalContext.current
+        val unread by Badges.whatsapp.collectAsState()
+        var badgeTick by remember { mutableStateOf(0) }
+        val badges by produceState(emptyMap<String, BadgeCounts>(), config.tiles, unread, badgeTick) {
+            while (true) {
+                value = withContext(Dispatchers.IO) {
+                    runCatching { Badges.countsFor(context, config.tiles, unread) }.getOrDefault(value)
+                }
+                delay(15_000)
+            }
+        }
 
         val columns = config.columns.coerceIn(1, 4)
         Column(
@@ -94,7 +116,8 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (config.showWeather) WeatherPanel(config, strings)
-            if (config.photoFolders.isNotEmpty()) {
+            val photoInGrid = config.photoFolders.isNotEmpty() && config.photoWidth in 1 until columns + 1
+            if (config.photoFolders.isNotEmpty() && !photoInGrid) {
                 PhotoSlideshow(config, strings, Modifier.fillMaxWidth().height(240.dp))
             }
             if (config.tiles.isEmpty()) {
@@ -106,28 +129,42 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
                     modifier = Modifier.fillMaxWidth().padding(32.dp),
                 )
             }
-            TileGrid(config.tiles, columns, gap = 4.dp) { tile, cellWidth ->
-                TileButton(
-                    tile = tile,
-                    strings = strings,
-                    compact = cellWidth < 110.dp && tile.width == 1,
-                    showLabel = config.showTileLabels,
-                    armed = armedTileId == tile.id,
-                    onTap = {
-                        if (armedTileId == tile.id) {
-                            armedTileId = null
-                            true // confirmed: launch
-                        } else {
-                            armedTileId = tile.id
-                            false
-                        }
-                    },
-                )
+            val entries = buildList {
+                if (photoInGrid) add(GridEntry(PHOTO_KEY, config.photoWidth, config.photoHeight.coerceIn(1, 4), null))
+                config.tiles.forEach { add(GridEntry(it.id, it.width, it.height, it)) }
+            }
+            TileGrid(entries, columns, gap = 4.dp) { entry, cellWidth ->
+                val tile = entry.tile
+                if (tile == null) {
+                    PhotoSlideshow(config, strings, Modifier.fillMaxSize())
+                } else {
+                    TileButton(
+                        tile = tile,
+                        strings = strings,
+                        compact = cellWidth < 110.dp && tile.width == 1,
+                        showLabel = config.showTileLabels,
+                        armed = armedTileId == tile.id,
+                        badge = badges[tile.id] ?: BadgeCounts(),
+                        onTap = {
+                            if (armedTileId == tile.id) {
+                                armedTileId = null
+                                Badges.markSeen(context, tile.id)
+                                badgeTick++
+                                true // confirmed: launch
+                            } else {
+                                armedTileId = tile.id
+                                false
+                            }
+                        },
+                    )
+                }
             }
             if (config.showBottomButtons) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     HalfButton(Icons.Filled.Settings, strings.settings, Modifier.weight(1f)) { askPin = true }
-                    HalfButton(Icons.Filled.Apps, strings.allApps, Modifier.weight(1f)) { showAllApps = true }
+                    if (!config.kioskMode) {
+                        HalfButton(Icons.Filled.Apps, strings.allApps, Modifier.weight(1f)) { showAllApps = true }
+                    }
                 }
             }
         }
@@ -171,10 +208,10 @@ private fun HalfButton(icon: ImageVector, label: String, modifier: Modifier, onC
  */
 @Composable
 private fun TileGrid(
-    tiles: List<Tile>,
+    tiles: List<GridEntry>,
     columns: Int,
     gap: Dp,
-    content: @Composable (Tile, Dp) -> Unit,
+    content: @Composable (GridEntry, Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val cell = (maxWidth - gap * (columns - 1)) / columns
@@ -183,7 +220,7 @@ private fun TileGrid(
         val totalHeight = if (rows == 0) 0.dp else cell * rows + gap * (rows - 1)
         Box(Modifier.fillMaxWidth().height(totalHeight)) {
             for (p in placements) {
-                key(p.tile.id) {
+                key(p.tile.key) {
                     Box(
                         Modifier
                             .offset(x = (cell + gap) * p.col, y = (cell + gap) * p.row)
@@ -195,9 +232,14 @@ private fun TileGrid(
     }
 }
 
-private data class Placement(val tile: Tile, val row: Int, val col: Int, val w: Int, val h: Int)
+private const val PHOTO_KEY = "__photos__"
 
-private fun packTiles(tiles: List<Tile>, columns: Int): List<Placement> {
+/** Something in the grid: a tile, or (tile == null) the photo slideshow. */
+private data class GridEntry(val key: String, val width: Int, val height: Int, val tile: Tile?)
+
+private data class Placement(val tile: GridEntry, val row: Int, val col: Int, val w: Int, val h: Int)
+
+private fun packTiles(tiles: List<GridEntry>, columns: Int): List<Placement> {
     val taken = mutableListOf<BooleanArray>()
     fun free(r: Int, c: Int, w: Int, h: Int): Boolean {
         for (rr in r until r + h) {
@@ -228,14 +270,22 @@ private fun packTiles(tiles: List<Tile>, columns: Int): List<Placement> {
  * tile around to show what will happen; a second tap (within 10 s) does it.
  */
 @Composable
-private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, showLabel: Boolean, armed: Boolean, onTap: () -> Boolean) {
+private fun TileButton(
+    tile: Tile,
+    strings: Strings,
+    compact: Boolean,
+    showLabel: Boolean,
+    armed: Boolean,
+    badge: BadgeCounts,
+    onTap: () -> Boolean,
+) {
     val context = LocalContext.current
     val iconPx = with(LocalDensity.current) { 96.dp.roundToPx() }
     val image: ImageBitmap? = remember(tile.packageName, tile.contactId) {
         when (tile.type) {
             TileType.APP -> tile.packageName?.let { DeviceQueries.appIcon(context, it, iconPx) }
             TileType.CONTACT -> tile.contactId?.let { DeviceQueries.contactPhoto(context, it) }
-            TileType.WEB -> null
+            TileType.WEB, TileType.SOS -> null
         }
     }
     val rotation by animateFloatAsState(if (armed) 180f else 0f, animationSpec = tween(400), label = "flip")
@@ -260,7 +310,15 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, showLabel
     ) {
         if (rotation <= 90f) {
             // ---- front ----
-            if (image != null && tile.type == TileType.CONTACT) {
+            if (tile.type == TileType.SOS) {
+                Text(
+                    "SOS",
+                    color = Color.White,
+                    fontSize = if (compact) 34.sp else 52.sp,
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            } else if (image != null && tile.type == TileType.CONTACT) {
                 Image(
                     bitmap = image,
                     contentDescription = null,
@@ -278,7 +336,7 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, showLabel
                     when (tile.type) {
                         TileType.CONTACT -> Icons.Filled.Person
                         TileType.WEB -> Icons.Filled.Info
-                        TileType.APP -> Icons.Filled.Apps
+                        TileType.APP, TileType.SOS -> Icons.Filled.Apps
                     },
                     contentDescription = null,
                     tint = Color.White,
@@ -287,6 +345,10 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, showLabel
             }
             if (tile.type == TileType.CONTACT) {
                 Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { ActionBadge(tile.action) }
+            }
+            Column(Modifier.align(Alignment.TopStart).padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (badge.missedCalls > 0) CountBadge(badge.missedCalls, Icons.Filled.PhoneMissed, Color(0xFFD50000))
+                if (badge.unreadWhatsapp > 0) CountBadge(badge.unreadWhatsapp, Icons.AutoMirrored.Filled.Chat, Color(0xFF25D366))
             }
             if (showLabel) Text(
                 tile.label,
@@ -308,8 +370,10 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, showLabel
                 TileType.CONTACT -> actionIcon(tile.action).first
                 TileType.WEB -> Icons.Filled.Info
                 TileType.APP -> Icons.Filled.Apps
+                TileType.SOS -> Icons.Filled.Warning
             }
             val hint = when {
+                tile.type == TileType.SOS -> strings.sosHint
                 tile.type != TileType.CONTACT -> strings.tapAgainOpen
                 tile.action == ContactAction.WHATSAPP_MESSAGE -> strings.tapAgainMessage
                 else -> strings.tapAgainCall
@@ -341,6 +405,23 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, showLabel
                 )
             }
         }
+    }
+}
+
+/** Missed calls / unread messages: coloured pill with an icon and the number. */
+@Composable
+private fun CountBadge(count: Int, icon: ImageVector, color: Color) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(17.dp))
+            .background(color)
+            .border(2.dp, Color.White, RoundedCornerShape(17.dp))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(3.dp))
+        Text(if (count > 99) "99+" else count.toString(), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }
 

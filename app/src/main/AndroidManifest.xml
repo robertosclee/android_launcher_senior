@@ -65,6 +65,16 @@
             android:turnScreenOn="true" />
 
         <activity
+            android:name=".ui.AlertActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=".alert"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+
+        <activity
             android:name=".ui.WebPageActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
