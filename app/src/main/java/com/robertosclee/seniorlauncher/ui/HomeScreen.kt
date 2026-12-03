@@ -2,6 +2,16 @@ package com.robertosclee.seniorlauncher.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.key
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
@@ -10,23 +20,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -40,7 +41,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,7 +49,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -66,9 +65,15 @@ import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.config.TileType
 import com.robertosclee.seniorlauncher.i18n.Strings
 import kotlinx.coroutines.delay
-import java.text.DateFormat
-import java.text.SimpleDateFormat
-import java.util.Date
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.PhoneMissed
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
+import com.robertosclee.seniorlauncher.calls.BadgeCounts
+import com.robertosclee.seniorlauncher.calls.Badges
 
 val DarkBackground = Color(0xFF101010)
 val DarkCard = Color(0xFF1E1E1E)
@@ -77,8 +82,12 @@ private const val FLIP_TIMEOUT_MS = 10_000L
 @Composable
 fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> Unit) {
     var askPin by remember { mutableStateOf(false) }
+    var showAllApps by remember { mutableStateOf(false) }
     /** The tile that was tapped once and now waits for a confirming second tap. */
     var armedTileId by remember { mutableStateOf<String?>(null) }
+
+    /** Same turn-then-confirm behaviour for the clock, weather, rain and photo cards. */
+    val flip = remember { FlipState({ armedTileId }, { armedTileId = it }) }
 
     LaunchedEffect(armedTileId) {
         if (armedTileId != null) {
@@ -88,55 +97,92 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
     }
 
     Column(Modifier.fillMaxSize().background(DarkBackground)) {
-        ClockHeader(strings, onHeld = { askPin = true })
+        StatusHeader(strings, config)
+        OfflineBanner(strings)
+        LowBatteryBanner(strings, config.lowBatteryPercent)
+
+        val context = LocalContext.current
+        val unread by Badges.whatsapp.collectAsState()
+        var badgeTick by remember { mutableStateOf(0) }
+        val badges by produceState(emptyMap<String, BadgeCounts>(), config.tiles, unread, badgeTick) {
+            while (true) {
+                value = withContext(Dispatchers.IO) {
+                    runCatching { Badges.countsFor(context, config.tiles, unread) }.getOrDefault(value)
+                }
+                delay(15_000)
+            }
+        }
 
         val columns = config.columns.coerceIn(1, 4)
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
-            contentPadding = PaddingValues(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.fillMaxSize(),
         ) {
-            if (config.showWeather) {
-                item(key = "weather", span = { GridItemSpan(maxLineSpan) }) {
-                    WeatherPanel(config, strings)
-                }
-            }
-            if (config.photoFolders.isNotEmpty()) {
-                item(key = "photos", span = { GridItemSpan(maxLineSpan) }) {
-                    PhotoSlideshow(config, strings, Modifier.fillMaxWidth().height(240.dp))
-                }
+            WeatherPanel(config, strings, flip, onClockHeld = { askPin = true })
+            val photoInGrid = config.photoFolders.isNotEmpty() && config.photoWidth in 1 until columns + 1
+            if (config.photoFolders.isNotEmpty() && !photoInGrid) {
+                PhotoSlideshow(config, strings, flip, Modifier.fillMaxWidth().height(240.dp))
             }
             if (config.tiles.isEmpty()) {
-                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        strings.noTilesYet,
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                        fontSize = 24.sp,
-                        modifier = Modifier.padding(32.dp),
+                Text(
+                    strings.noTilesYet,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    fontSize = 24.sp,
+                    modifier = Modifier.fillMaxWidth().padding(32.dp),
+                )
+            }
+            val entries = buildList {
+                if (photoInGrid) add(GridEntry(PHOTO_KEY, config.photoWidth, config.photoHeight.coerceIn(1, 4), null))
+                config.tiles.forEach { add(GridEntry(it.id, it.width, it.height, it)) }
+            }
+            TileGrid(entries, columns, gap = 4.dp) { entry, cellWidth ->
+                val tile = entry.tile
+                if (tile == null) {
+                    PhotoSlideshow(config, strings, flip, Modifier.fillMaxSize())
+                } else {
+                    TileButton(
+                        tile = tile,
+                        strings = strings,
+                        compact = cellWidth < 110.dp && tile.width == 1,
+                        showLabel = config.showTileLabels,
+                        armed = armedTileId == tile.id,
+                        badge = badges[tile.id] ?: BadgeCounts(),
+                        onTap = {
+                            if (armedTileId == tile.id) {
+                                armedTileId = null
+                                Badges.markSeen(context, tile.id)
+                                badgeTick++
+                                true // confirmed: launch
+                            } else {
+                                armedTileId = tile.id
+                                false
+                            }
+                        },
                     )
                 }
             }
-            items(config.tiles, key = { it.id }) { tile ->
-                TileButton(
-                    tile = tile,
-                    strings = strings,
-                    compact = columns >= 4,
-                    armed = armedTileId == tile.id,
-                    onTap = {
-                        if (armedTileId == tile.id) {
-                            armedTileId = null
-                            true // confirmed: launch
-                        } else {
-                            armedTileId = tile.id
-                            false
+            if (config.showBottomButtons) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HalfButton(Icons.Filled.Settings, strings.settings, Modifier.weight(1f)) {
+                        // The phone's own settings; the launcher settings are under "hold the clock 3 s".
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_SETTINGS)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
                         }
-                    },
-                )
+                    }
+                    if (!config.kioskMode) {
+                        HalfButton(Icons.Filled.Apps, strings.allApps, Modifier.weight(1f)) { showAllApps = true }
+                    }
+                }
             }
         }
+    }
+
+    if (showAllApps) {
+        AllAppsScreen(strings, onClose = { showAllApps = false })
     }
 
     if (askPin) {
@@ -149,35 +195,85 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
     }
 }
 
-/** Big clock and date. Holding it for 3 seconds opens the (PIN-protected) settings. */
+/** Half-height wide button under the tiles (Settings / All apps). */
 @Composable
-private fun ClockHeader(strings: Strings, onHeld: () -> Unit) {
-    val now by produceState(Date()) {
-        while (true) {
-            value = Date()
-            delay(1_000)
-        }
+private fun HalfButton(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .height(64.dp)
+            .background(DarkCard)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(32.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(label, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
-    val timeFormat = remember(strings.locale) { SimpleDateFormat("HH:mm", strings.locale) }
-    val dateFormat = remember(strings.locale) { DateFormat.getDateInstance(DateFormat.FULL, strings.locale) }
+}
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.Black)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown()
-                    val released = withTimeoutOrNull(3_000) { waitForUpOrCancellation() }
-                    if (released == null) onHeld()
+/**
+ * Masonry-style grid: each tile takes width x height cells and is put in the first free spot
+ * (scanning left-to-right, top-to-bottom), so smaller tiles fill the gaps next to big ones.
+ */
+@Composable
+private fun TileGrid(
+    tiles: List<GridEntry>,
+    columns: Int,
+    gap: Dp,
+    content: @Composable (GridEntry, Dp) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cell = (maxWidth - gap * (columns - 1)) / columns
+        val placements = remember(tiles, columns) { packTiles(tiles, columns) }
+        val rows = placements.maxOfOrNull { it.row + it.h } ?: 0
+        val totalHeight = if (rows == 0) 0.dp else cell * rows + gap * (rows - 1)
+        Box(Modifier.fillMaxWidth().height(totalHeight)) {
+            for (p in placements) {
+                key(p.tile.key) {
+                    Box(
+                        Modifier
+                            .offset(x = (cell + gap) * p.col, y = (cell + gap) * p.row)
+                            .size(width = cell * p.w + gap * (p.w - 1), height = cell * p.h + gap * (p.h - 1)),
+                    ) { content(p.tile, cell) }
                 }
             }
-            .padding(vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(timeFormat.format(now), color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Bold)
-        Text(dateFormat.format(now), color = Color.White, fontSize = 24.sp)
+        }
     }
+}
+
+private const val PHOTO_KEY = "__photos__"
+
+/** Something in the grid: a tile, or (tile == null) the photo slideshow. */
+private data class GridEntry(val key: String, val width: Int, val height: Int, val tile: Tile?)
+
+private data class Placement(val tile: GridEntry, val row: Int, val col: Int, val w: Int, val h: Int)
+
+private fun packTiles(tiles: List<GridEntry>, columns: Int): List<Placement> {
+    val taken = mutableListOf<BooleanArray>()
+    fun free(r: Int, c: Int, w: Int, h: Int): Boolean {
+        for (rr in r until r + h) {
+            if (rr >= taken.size) continue
+            for (cc in c until c + w) if (taken[rr][cc]) return false
+        }
+        return true
+    }
+    val result = mutableListOf<Placement>()
+    for (t in tiles) {
+        val w = t.width.coerceIn(1, columns)
+        val h = t.height.coerceIn(1, 4)
+        var row = 0
+        var col = -1
+        while (col < 0) {
+            col = (0..columns - w).firstOrNull { free(row, it, w, h) } ?: -1
+            if (col < 0) row++
+        }
+        while (taken.size < row + h) taken += BooleanArray(columns)
+        for (rr in row until row + h) for (cc in col until col + w) taken[rr][cc] = true
+        result += Placement(t, row, col, w, h)
+    }
+    return result
 }
 
 /**
@@ -185,13 +281,22 @@ private fun ClockHeader(strings: Strings, onHeld: () -> Unit) {
  * tile around to show what will happen; a second tap (within 10 s) does it.
  */
 @Composable
-private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Boolean, onTap: () -> Boolean) {
+private fun TileButton(
+    tile: Tile,
+    strings: Strings,
+    compact: Boolean,
+    showLabel: Boolean,
+    armed: Boolean,
+    badge: BadgeCounts,
+    onTap: () -> Boolean,
+) {
     val context = LocalContext.current
     val iconPx = with(LocalDensity.current) { 96.dp.roundToPx() }
     val image: ImageBitmap? = remember(tile.packageName, tile.contactId) {
         when (tile.type) {
             TileType.APP -> tile.packageName?.let { DeviceQueries.appIcon(context, it, iconPx) }
             TileType.CONTACT -> tile.contactId?.let { DeviceQueries.contactPhoto(context, it) }
+            TileType.WEB, TileType.SOS -> null
         }
     }
     val rotation by animateFloatAsState(if (armed) 180f else 0f, animationSpec = tween(400), label = "flip")
@@ -200,7 +305,7 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Bo
 
     Box(
         modifier = Modifier
-            .aspectRatio(1f)
+            .fillMaxSize()
             .graphicsLayer {
                 rotationY = rotation
                 cameraDistance = 12f * density
@@ -216,7 +321,15 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Bo
     ) {
         if (rotation <= 90f) {
             // ---- front ----
-            if (image != null && tile.type == TileType.CONTACT) {
+            if (tile.type == TileType.SOS) {
+                Text(
+                    "SOS",
+                    color = Color.White,
+                    fontSize = if (compact) 34.sp else 52.sp,
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            } else if (image != null && tile.type == TileType.CONTACT) {
                 Image(
                     bitmap = image,
                     contentDescription = null,
@@ -231,7 +344,11 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Bo
                 )
             } else {
                 Icon(
-                    if (tile.type == TileType.CONTACT) Icons.Filled.Person else Icons.Filled.Apps,
+                    when (tile.type) {
+                        TileType.CONTACT -> Icons.Filled.Person
+                        TileType.WEB -> Icons.Filled.Info
+                        TileType.APP, TileType.SOS -> Icons.Filled.Apps
+                    },
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.fillMaxSize(0.55f).align(Alignment.Center).offset(y = (-10).dp),
@@ -240,7 +357,11 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Bo
             if (tile.type == TileType.CONTACT) {
                 Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { ActionBadge(tile.action) }
             }
-            Text(
+            Column(Modifier.align(Alignment.TopStart).padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (badge.missedCalls > 0) CountBadge(badge.missedCalls, Icons.AutoMirrored.Filled.PhoneMissed, Color(0xFFD50000))
+                if (badge.unreadWhatsapp > 0) CountBadge(badge.unreadWhatsapp, Icons.AutoMirrored.Filled.Chat, Color(0xFF25D366))
+            }
+            if (showLabel) Text(
                 tile.label,
                 color = Color.White,
                 fontSize = labelSize,
@@ -256,9 +377,15 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Bo
             )
         } else {
             // ---- back: mirrored so it reads correctly after the 180° turn ----
-            val (icon, _) = if (tile.type == TileType.CONTACT) actionIcon(tile.action) else (Icons.Filled.Apps to Color.White)
+            val icon = when (tile.type) {
+                TileType.CONTACT -> actionIcon(tile.action).first
+                TileType.WEB -> Icons.Filled.Info
+                TileType.APP -> Icons.Filled.Apps
+                TileType.SOS -> Icons.Filled.Warning
+            }
             val hint = when {
-                tile.type == TileType.APP -> strings.tapAgainOpen
+                tile.type == TileType.SOS -> strings.sosHint
+                tile.type != TileType.CONTACT -> strings.tapAgainOpen
                 tile.action == ContactAction.WHATSAPP_MESSAGE -> strings.tapAgainMessage
                 else -> strings.tapAgainCall
             }
@@ -289,6 +416,23 @@ private fun TileButton(tile: Tile, strings: Strings, compact: Boolean, armed: Bo
                 )
             }
         }
+    }
+}
+
+/** Missed calls / unread messages: coloured pill with an icon and the number. */
+@Composable
+private fun CountBadge(count: Int, icon: ImageVector, color: Color) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(17.dp))
+            .background(color)
+            .border(2.dp, Color.White, RoundedCornerShape(17.dp))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(3.dp))
+        Text(if (count > 99) "99+" else count.toString(), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }
 

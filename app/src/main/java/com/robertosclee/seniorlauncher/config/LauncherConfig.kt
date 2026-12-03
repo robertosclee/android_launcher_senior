@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 enum class Language { EN, NL, ZH_HANS, ZH_HANT }
 
 @Serializable
-enum class TileType { APP, CONTACT }
+enum class TileType { APP, CONTACT, WEB, SOS }
 
 /** What happens when a contact tile is tapped. */
 @Serializable
@@ -22,11 +22,16 @@ data class Tile(
     val packageName: String? = null,
     /** CONTACT: Android contact id (used for photo + WhatsApp lookup). */
     val contactId: Long? = null,
-    /** CONTACT: phone number, ideally international (+31...). */
+    /** CONTACT / SOS: phone number, ideally international (+31...). */
     val phoneNumber: String? = null,
     val action: ContactAction = ContactAction.PHONE_CALL,
     /** ARGB tile colour. */
     val color: Long = 0xFF2E7D32,
+    /** WEB: page opened full-screen inside the launcher (e.g. instructions). */
+    val url: String? = null,
+    /** Size in grid cells (1..4). */
+    val width: Int = 1,
+    val height: Int = 1,
 )
 
 /** Where the status report goes: URL plus optional headers (Cloudflare Access, Authorization, ...). */
@@ -36,6 +41,18 @@ data class HttpTarget(
     val headers: Map<String, String> = emptyMap(),
 )
 
+/** A daily (or some-days) pop-up, e.g. "Take your blue pill". */
+@Serializable
+data class Reminder(
+    val id: String,
+    /** "HH:mm" */
+    val time: String,
+    val text: String,
+    /** 1 = Monday .. 7 = Sunday. Empty = every day. */
+    val days: List<Int> = emptyList(),
+    val enabled: Boolean = true,
+)
+
 @Serializable
 data class LauncherConfig(
     val language: Language = Language.ZH_HANT,
@@ -43,6 +60,18 @@ data class LauncherConfig(
     /** PIN that guards the settings screen. */
     val pin: String = "1234",
     val tiles: List<Tile> = emptyList(),
+    /** Show the name bar at the bottom of each tile. */
+    val showTileLabels: Boolean = false,
+    /** Half-height "Settings" and "All apps" buttons under the tiles. */
+    val showBottomButtons: Boolean = true,
+    /** Colour of the Wi-Fi / mobile icons when connected (red when not). */
+    val onlineColor: Long = 0xFF00E5FF,
+    /** App opened when the clock is tapped. Null = the phone's alarm clock. */
+    val clockAppPackage: String? = null,
+    /** Battery percentage below which a big "please charge" bar is shown and reported. */
+    val lowBatteryPercent: Int = 20,
+    /** Device owner only: the launcher cannot be left except to the apps on the tiles. */
+    val kioskMode: Boolean = false,
     // --- photos ---
     /** Storage Access Framework tree URIs of the photo folders. */
     val photoFolders: List<String> = emptyList(),
@@ -51,6 +80,10 @@ data class LauncherConfig(
     /** App opened when the slideshow is tapped. Null = Google Photos if installed. */
     val photoAppPackage: String? = null,
     val photoIntervalSeconds: Int = 10,
+    /** Slideshow width in tiles; 0 = full width above the tiles. Tiles fill the space to its right. */
+    val photoWidth: Int = 0,
+    /** Slideshow height in tiles (only used when [photoWidth] > 0). */
+    val photoHeight: Int = 2,
     // --- weather ---
     val showWeather: Boolean = true,
     /** true: use the phone's location; false (or no fix yet): use latitude/longitude below. */
@@ -81,6 +114,19 @@ data class LauncherConfig(
     val bigCallButtons: Boolean = true,
     /** Only works when the app is device owner: block airplane mode / mobile-network / Wi-Fi changes. */
     val lockConnectivity: Boolean = true,
+    // --- reminders ---
+    val reminders: List<Reminder> = emptyList(),
+    // --- remote control ---
+    /** Polled with GET; the answer is a command (ring, message:..., volume, report, reload_config). */
+    val commands: HttpTarget? = null,
+    val commandPollMinutes: Int = 1,
+    /** Polled with GET; the answer is a full settings JSON (same as "Copy settings"). */
+    val remoteConfig: HttpTarget? = null,
+    val remoteConfigMinutes: Int = 60,
+    // --- app updates ---
+    /** Latest GitHub release (API URL + token header) or a small JSON file; see Updater. */
+    val updates: HttpTarget? = null,
+    val updateCheckHours: Int = 6,
 ) {
     /** Applies one-off migrations from older config files. */
     fun migrated(): LauncherConfig {

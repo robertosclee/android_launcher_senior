@@ -1,7 +1,11 @@
 package com.robertosclee.seniorlauncher
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.Intent
+import androidx.compose.runtime.LaunchedEffect
+import com.robertosclee.seniorlauncher.background.DeviceOwner
+import com.robertosclee.seniorlauncher.config.LauncherConfig
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -39,12 +43,15 @@ class MainActivity : ComponentActivity() {
                 Manifest.permission.READ_PHONE_STATE,
                 Manifest.permission.READ_CALL_LOG,
                 Manifest.permission.ANSWER_PHONE_CALLS,
+                Manifest.permission.READ_EXTERNAL_STORAGE,
+                "android.permission.ACCESS_MEDIA_LOCATION",
             )
         )
 
         setContent {
             val config by repo.config.collectAsStateWithLifecycle()
             val strings = Strings.forLanguage(config.language)
+            LaunchedEffect(config.kioskMode, config.tiles) { applyKiosk(config) }
             SeniorTheme {
                 if (showSettings) {
                     BackHandler { showSettings = false }
@@ -76,6 +83,18 @@ class MainActivity : ComponentActivity() {
         Maintenance.applyVolume(this, config)
         Maintenance.ensureWifiOn(this)
         GuardianService.start(this)
+        applyKiosk(config)
+    }
+
+    /** Kiosk mode (device owner only): pin the launcher so Home/Back/recents can't leave it. */
+    private fun applyKiosk(config: LauncherConfig) {
+        val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+        val locked = am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
+        if (config.kioskMode && runCatching { DeviceOwner.allowKioskApps(this, config) }.getOrDefault(false)) {
+            if (!locked) runCatching { startLockTask() }
+        } else if (locked) {
+            runCatching { stopLockTask() }
+        }
     }
 
     /** Pressing the Home button while in settings returns to the home screen. */

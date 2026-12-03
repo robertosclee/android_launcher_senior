@@ -46,6 +46,14 @@ class ConfigRepository(context: Context) {
 
     fun exportJson(): String = json.encodeToString(LauncherConfig.serializer(), _config.value)
 
+    /** Parses a settings JSON, or returns null when it is not valid. */
+    fun parse(text: String): LauncherConfig? = try {
+        json.decodeFromString(LauncherConfig.serializer(), text).migrated()
+    } catch (e: Exception) {
+        Log.w(TAG, "Not a valid config", e)
+        null
+    }
+
     /** Returns false when the text is not a valid config. */
     fun importJson(text: String): Boolean = try {
         val parsed = json.decodeFromString(LauncherConfig.serializer(), text).migrated()

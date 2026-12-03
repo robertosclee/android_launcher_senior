@@ -32,6 +32,12 @@ object Permissions {
     fun openBatterySettings(ctx: Context) =
         open(ctx, Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
 
+    /** "Install unknown apps" for this app (needed for self-updates unless device owner). */
+    fun canInstallUpdates(ctx: Context): Boolean = ctx.packageManager.canRequestPackageInstalls()
+
+    fun openInstallSettings(ctx: Context) =
+        open(ctx, Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}")))
+
     private fun open(ctx: Context, intent: Intent) {
         runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
