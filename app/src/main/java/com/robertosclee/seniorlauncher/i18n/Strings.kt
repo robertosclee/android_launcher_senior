@@ -115,6 +115,8 @@ data class Strings(
     val offline: String,
     val wifiLabel: String,
     val mobileLabel: String,
+    val allApps: String,
+    val showBottomButtons: String,
 ) {
     /** WMO weather code (as used by Open-Meteo) to a short description. */
     fun weatherText(code: Int): String = when (code) {
@@ -260,6 +262,8 @@ private val EN = Strings(
     offline = "Not online – tap here",
     wifiLabel = "Wi-Fi",
     mobileLabel = "Mobile data",
+    allApps = "All apps",
+    showBottomButtons = "Show Settings and All apps buttons",
 )
 
 private val NL = EN.copy(
@@ -367,6 +371,8 @@ private val NL = EN.copy(
     offline = "Niet online – tik hier",
     wifiLabel = "Wifi",
     mobileLabel = "Mobiele data",
+    allApps = "Alle apps",
+    showBottomButtons = "Knoppen Instellingen en Alle apps tonen",
 )
 
 private val ZH_HANT = EN.copy(
@@ -475,6 +481,8 @@ private val ZH_HANT = EN.copy(
     offline = "未連線 – 按這裡",
     wifiLabel = "Wi-Fi",
     mobileLabel = "流動數據",
+    allApps = "所有應用程式",
+    showBottomButtons = "顯示「設定」及「所有應用程式」按鈕",
 )
 
 private val ZH_HANS = EN.copy(
@@ -583,4 +591,6 @@ private val ZH_HANS = EN.copy(
     offline = "未联网 – 点这里",
     wifiLabel = "Wi-Fi",
     mobileLabel = "移动数据",
+    allApps = "所有应用",
+    showBottomButtons = "显示“设置”和“所有应用”按钮",
 )

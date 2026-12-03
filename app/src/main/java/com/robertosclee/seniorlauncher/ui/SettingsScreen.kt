@@ -169,6 +169,9 @@ fun SettingsScreen(
         item {
             LabeledSwitch(strings.showTileLabels, config.showTileLabels) { on -> repo.update { it.copy(showTileLabels = on) } }
         }
+        item {
+            LabeledSwitch(strings.showBottomButtons, config.showBottomButtons) { on -> repo.update { it.copy(showBottomButtons = on) } }
+        }
 
         // ---- Tiles ----
         item { SectionTitle(strings.tiles) }

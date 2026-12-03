@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.key
 import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.animateFloatAsState
@@ -69,6 +73,7 @@ private const val FLIP_TIMEOUT_MS = 10_000L
 @Composable
 fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> Unit) {
     var askPin by remember { mutableStateOf(false) }
+    var showAllApps by remember { mutableStateOf(false) }
     /** The tile that was tapped once and now waits for a confirming second tap. */
     var armedTileId by remember { mutableStateOf<String?>(null) }
 
@@ -119,7 +124,17 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
                     },
                 )
             }
+            if (config.showBottomButtons) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HalfButton(Icons.Filled.Settings, strings.settings, Modifier.weight(1f)) { askPin = true }
+                    HalfButton(Icons.Filled.Apps, strings.allApps, Modifier.weight(1f)) { showAllApps = true }
+                }
+            }
         }
+    }
+
+    if (showAllApps) {
+        AllAppsScreen(strings, onClose = { showAllApps = false })
     }
 
     if (askPin) {
@@ -129,6 +144,24 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
             onSuccess = { askPin = false; onOpenSettings() },
             onDismiss = { askPin = false },
         )
+    }
+}
+
+/** Half-height wide button under the tiles (Settings / All apps). */
+@Composable
+private fun HalfButton(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .height(64.dp)
+            .background(DarkCard)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(32.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(label, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

@@ -50,6 +50,8 @@ data class LauncherConfig(
     val tiles: List<Tile> = emptyList(),
     /** Show the name bar at the bottom of each tile. */
     val showTileLabels: Boolean = false,
+    /** Half-height "Settings" and "All apps" buttons under the tiles. */
+    val showBottomButtons: Boolean = true,
     // --- photos ---
     /** Storage Access Framework tree URIs of the photo folders. */
     val photoFolders: List<String> = emptyList(),

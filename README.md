@@ -109,3 +109,4 @@ Some brands (Xiaomi, some Huawei) add extra blocks to `dpm`; Samsung and Pixel w
   possible (or for mobile data) the system internet panel opens. A red "Not online" bar appears when
   there is no working internet.
 - Weather settings: "Use current location" fills in latitude/longitude.
+- Optional half-height **Settings** (PIN) and **All apps** buttons under the tiles (Settings → switch).
