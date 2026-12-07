@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.util.Log
 import com.robertosclee.seniorlauncher.BuildConfig
 import com.robertosclee.seniorlauncher.config.HttpTarget
+import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -60,7 +61,8 @@ object Maintenance {
     }
 
     /** Returns a short problem description, or null when everything was set. */
-    fun applyVolume(ctx: Context, config: LauncherConfig): String? {
+    fun applyVolume(ctx: Context, config: LauncherConfig, force: Boolean = false): String? {
+        if (!config.autoVolume && !force) return null
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val problems = mutableListOf<String>()
@@ -103,7 +105,9 @@ object Maintenance {
 
     /** Switches Wi-Fi on unless airplane mode is on. Works because targetSdk is 28. */
     @Suppress("DEPRECATION")
-    fun ensureWifiOn(ctx: Context): String? {
+    fun ensureWifiOn(ctx: Context, force: Boolean = false): String? {
+        val auto = runCatching { (ctx.applicationContext as SeniorLauncherApp).configRepository.config.value.autoWifi }.getOrDefault(true)
+        if (!auto && !force) return null
         if (isAirplaneMode(ctx)) return null
         val wm = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         if (wm.isWifiEnabled || wm.wifiState == WifiManager.WIFI_STATE_ENABLING) return null
