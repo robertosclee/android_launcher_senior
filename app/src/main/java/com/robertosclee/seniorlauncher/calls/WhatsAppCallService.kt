@@ -49,28 +49,35 @@ class WhatsAppCallService : AccessibilityService() {
         val p = pending ?: return
         val now = SystemClock.elapsedRealtime()
         if (now > p.until) {
-            Log.w(TAG, "Gave up: call button not found")
-            dump()
+            if (p.pressedAt == 0L) {
+                Log.w(TAG, "Gave up: call button not found")
+                dump()
+            }
             pending = null
             return
         }
         val root = rootInActiveWindow ?: return
         if (root.packageName?.toString() !in WHATSAPP) return
 
+        // The call screen is up: done. Never touch anything else (e.g. the "Call" sheet after hanging up).
+        if (IN_CALL_IDS.any { id -> WHATSAPP.any { pkg -> root.findAccessibilityNodeInfosByViewId("$pkg:id/$id").isNotEmpty() } }) {
+            Log.i(TAG, "Call screen showing")
+            pending = null
+            return
+        }
+
         if (p.pressedAt == 0L) {
             val button = findCallButton(root, p.kind) ?: return
             if (click(button)) {
                 Log.i(TAG, "Pressed ${p.kind} call button")
-                // Keep watching a little longer for a confirmation dialog.
-                pending = p.copy(until = now + 5_000, pressedAt = now)
+                // Only a short window for a "Start call?" confirmation dialog.
+                pending = p.copy(until = now + 3_000, pressedAt = now)
             }
         } else {
             val confirm = root.findAccessibilityNodeInfosByViewId("android:id/button1").firstOrNull()
                 ?: findByText(root, CONFIRM_WORDS)
-            if (confirm != null && click(confirm)) {
-                Log.i(TAG, "Confirmed call")
-                pending = null
-            }
+            pending = null // one confirmation at most
+            if (confirm != null && click(confirm)) Log.i(TAG, "Confirmed call")
         }
     }
 
@@ -134,6 +141,7 @@ class WhatsAppCallService : AccessibilityService() {
             "video call", "video-oproep", "videogesprek", "videobellen",
             "視像通話", "視訊通話", "视频通话", "視訊電話", "视频电话",
         )
+        private val IN_CALL_IDS = listOf("end_call_button", "minimize_btn", "audio_route_button", "mute_button")
         private val CONFIRM_WORDS = listOf("call", "bellen", "start", "通話", "呼叫", "撥打", "拨打")
 
         @Volatile private var instance: WhatsAppCallService? = null
