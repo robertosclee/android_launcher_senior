@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import com.robertosclee.seniorlauncher.calls.CallNotificationListener
+import com.robertosclee.seniorlauncher.calls.WhatsAppCallService
 
 /** Special permissions that can only be granted on a system settings screen. */
 object Permissions {
@@ -37,6 +38,10 @@ object Permissions {
 
     fun openInstallSettings(ctx: Context) =
         open(ctx, Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}")))
+
+    fun hasCallHelper(ctx: Context): Boolean = WhatsAppCallService.isEnabled(ctx)
+
+    fun openAccessibilitySettings(ctx: Context) = open(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
 
     private fun open(ctx: Context, intent: Intent) {
         runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

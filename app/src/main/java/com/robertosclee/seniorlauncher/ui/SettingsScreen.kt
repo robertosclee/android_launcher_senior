@@ -531,6 +531,9 @@ fun SettingsScreen(
                 PermissionButton(strings.permNotifications, Permissions.hasNotificationAccess(context)) {
                     Permissions.openNotificationAccess(context)
                 }
+                PermissionButton(strings.permCallHelper, Permissions.hasCallHelper(context)) {
+                    Permissions.openAccessibilitySettings(context)
+                }
                 PermissionButton(strings.permOverlay, Permissions.canDrawOverlays(context)) {
                     Permissions.openOverlaySettings(context)
                 }
