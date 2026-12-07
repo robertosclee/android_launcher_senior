@@ -1,0 +1,276 @@
+package com.robertosclee.seniorlauncher.i18n
+
+import java.util.Locale
+
+/** One-line explanations shown under each setting. Order per entry: English, Dutch, Traditional, Simplified Chinese. */
+object SettingsHelp {
+
+    fun text(locale: Locale, key: String): String? {
+        val list = HELP[key] ?: return null
+        return list[index(locale)]
+    }
+
+    /** Names of the settings tabs, in order: screen, sound & calls, remote, system. */
+    fun tabs(locale: Locale): List<String> = when (index(locale)) {
+        1 -> listOf("Scherm", "Geluid", "Op afstand", "Systeem")
+        2 -> listOf("畫面", "聲音", "遙距", "系統")
+        3 -> listOf("屏幕", "声音", "远程", "系统")
+        else -> listOf("Screen", "Sound", "Remote", "System")
+    }
+
+    private fun index(locale: Locale) = when {
+        locale.language == "nl" -> 1
+        locale == Locale.TRADITIONAL_CHINESE || locale.country == "TW" || locale.country == "HK" -> 2
+        locale.language == "zh" -> 3
+        else -> 0
+    }
+
+    private val HELP: Map<String, List<String>> = mapOf(
+        "language" to listOf(
+            "Language of all texts in the launcher. The phone's own language does not change.",
+            "Taal van alle teksten in de launcher. De taal van de telefoon zelf verandert niet.",
+            "啟動器所有文字的語言。手機本身的語言不會改變。",
+            "启动器所有文字的语言。手机本身的语言不会改变。",
+        ),
+        "columns" to listOf(
+            "How many tiles fit next to each other. Fewer columns = bigger tiles.",
+            "Hoeveel tegels naast elkaar passen. Minder kolommen = grotere tegels.",
+            "每行並排幾個圖塊。欄數越少，圖塊越大。",
+            "每行并排几个图块。列数越少，图块越大。",
+        ),
+        "showTileLabels" to listOf(
+            "Show the name under the icon on each tile.",
+            "Toon de naam onder het pictogram op elke tegel.",
+            "在每個圖塊的圖示下方顯示名稱。",
+            "在每个图块的图标下方显示名称。",
+        ),
+        "showBottomButtons" to listOf(
+            "The small Settings and All apps buttons at the bottom of the home screen.",
+            "De kleine knoppen Instellingen en Alle apps onderaan het startscherm.",
+            "主畫面底部的「設定」和「所有應用程式」小按鈕。",
+            "主屏幕底部的“设置”和“所有应用”小按钮。",
+        ),
+        "onlineColor" to listOf(
+            "Colour of the Wi-Fi and mobile icons when connected. Red always means no connection.",
+            "Kleur van de wifi- en mobiel-pictogrammen als er verbinding is. Rood betekent altijd geen verbinding.",
+            "已連線時 Wi-Fi 和流動數據圖示的顏色。紅色一律表示沒有連線。",
+            "已连接时 Wi-Fi 和移动数据图标的颜色。红色始终表示没有连接。",
+        ),
+        "clockApp" to listOf(
+            "App that opens when the clock card is tapped twice (alarm or clock app).",
+            "App die opent als de klok twee keer wordt aangetikt (wekker- of klok-app).",
+            "輕按時鐘卡兩次時開啟的應用程式（鬧鐘或時鐘）。",
+            "轻按时钟卡两次时打开的应用（闹钟或时钟）。",
+        ),
+        "lowBatteryLevel" to listOf(
+            "Below this percentage an orange warning shows and the family gets a message. – = off.",
+            "Onder dit percentage verschijnt een oranje waarschuwing en krijgt de familie een bericht. – = uit.",
+            "電量低於此百分比時顯示橙色警告並通知家人。– = 關閉。",
+            "电量低于此百分比时显示橙色警告并通知家人。– = 关闭。",
+        ),
+        "tiles" to listOf(
+            "The big buttons on the home screen. Use the arrows to change the order, the pencil to edit.",
+            "De grote knoppen op het startscherm. Met de pijlen verander je de volgorde, met het potlood bewerk je.",
+            "主畫面上的大按鈕。用箭頭調整順序，用鉛筆編輯。",
+            "主屏幕上的大按钮。用箭头调整顺序，用铅笔编辑。",
+        ),
+        "photos" to listOf(
+            "Folders the slideshow picks random photos from.",
+            "Mappen waaruit de diavoorstelling willekeurige foto's kiest.",
+            "幻燈片從這些資料夾隨機挑選相片。",
+            "幻灯片从这些文件夹随机挑选照片。",
+        ),
+        "photoApp" to listOf(
+            "App that opens the photo when the slideshow is tapped twice.",
+            "App die de foto opent als de diavoorstelling twee keer wordt aangetikt.",
+            "輕按幻燈片兩次時用來開啟相片的應用程式。",
+            "轻按幻灯片两次时用来打开照片的应用。",
+        ),
+        "photoSize" to listOf(
+            "Full width puts the slideshow above the tiles; a number of columns puts tiles to its right.",
+            "Volle breedte zet de diavoorstelling boven de tegels; een aantal kolommen zet tegels ernaast.",
+            "全寬時幻燈片在圖塊上方；選擇欄數時圖塊會排在右邊。",
+            "全宽时幻灯片在图块上方；选择列数时图块会排在右边。",
+        ),
+        "photoInterval" to listOf(
+            "Seconds before the next photo shows.",
+            "Seconden voordat de volgende foto verschijnt.",
+            "每張相片顯示的秒數。",
+            "每张照片显示的秒数。",
+        ),
+        "weather" to listOf(
+            "Weather and rain cards next to the clock.",
+            "Weer- en regenkaart naast de klok.",
+            "時鐘旁邊的天氣和降雨卡。",
+            "时钟旁边的天气和降雨卡。",
+        ),
+        "useDeviceLocation" to listOf(
+            "On: weather for where the phone is. Off: weather for the place entered below.",
+            "Aan: weer op de plek van de telefoon. Uit: weer voor de plek hieronder.",
+            "開啟：顯示手機所在地天氣。關閉：顯示下面輸入地點的天氣。",
+            "开启：显示手机所在地天气。关闭：显示下面输入地点的天气。",
+        ),
+        "weatherApp" to listOf(
+            "App that opens when the weather card is tapped twice.",
+            "App die opent als de weerkaart twee keer wordt aangetikt.",
+            "輕按天氣卡兩次時開啟的應用程式。",
+            "轻按天气卡两次时打开的应用。",
+        ),
+        "rainApp" to listOf(
+            "App that opens when the rain card is tapped twice.",
+            "App die opent als de regenkaart twee keer wordt aangetikt.",
+            "輕按降雨卡兩次時開啟的應用程式。",
+            "轻按降雨卡两次时打开的应用。",
+        ),
+        "volume" to listOf(
+            "Ring, media and call volume during the day.",
+            "Volume van beltoon, media en gesprekken overdag.",
+            "日間的鈴聲、媒體和通話音量。",
+            "白天的铃声、媒体和通话音量。",
+        ),
+        "autoVolume" to listOf(
+            "Puts the volume back to the levels above every 15 minutes and switches between day and night.",
+            "Zet het volume elke 15 minuten terug naar de waarden hierboven en wisselt tussen dag en nacht.",
+            "每 15 分鐘把音量調回上面的設定，並自動切換日間/晚上。",
+            "每 15 分钟把音量调回上面的设置，并自动切换白天/晚上。",
+        ),
+        "autoWifi" to listOf(
+            "Switches Wi-Fi back on when it is turned off (not in airplane mode).",
+            "Zet wifi weer aan als het is uitgezet (niet in vliegtuigmodus).",
+            "Wi-Fi 被關閉時自動重新開啟（飛航模式除外）。",
+            "Wi-Fi 被关闭时自动重新开启（飞行模式除外）。",
+        ),
+        "nightVolume" to listOf(
+            "Quieter ringing between the sleep and wake times below.",
+            "Zachter bellen tussen de slaap- en wektijd hieronder.",
+            "在下面的睡覺和起床時間之間鈴聲較小。",
+            "在下面的睡觉和起床时间之间铃声较小。",
+        ),
+        "statusRequest" to listOf(
+            "Sends battery, location and connection to a web address (e.g. Home Assistant) so the family can check in.",
+            "Stuurt batterij, locatie en verbinding naar een webadres (bijv. Home Assistant) zodat de familie kan meekijken.",
+            "把電量、位置和連線狀態傳送到網址（例如 Home Assistant），方便家人查看。",
+            "把电量、位置和连接状态发送到网址（例如 Home Assistant），方便家人查看。",
+        ),
+        "movingInterval" to listOf(
+            "How often a report is sent while he is on the move.",
+            "Hoe vaak een melding wordt gestuurd terwijl hij onderweg is.",
+            "外出移動時多久傳送一次報告。",
+            "外出移动时多久发送一次报告。",
+        ),
+        "stillInterval" to listOf(
+            "How often a report is sent while the phone stays in one place.",
+            "Hoe vaak een melding wordt gestuurd als de telefoon stil ligt.",
+            "手機停在同一地點時多久傳送一次報告。",
+            "手机停在同一地点时多久发送一次报告。",
+        ),
+        "reminders" to listOf(
+            "A full-screen reminder with one big OK button, e.g. for medicine.",
+            "Een herinnering over het hele scherm met één grote OK-knop, bijv. voor medicijnen.",
+            "全螢幕提醒，只有一個大大的確定按鈕，例如提醒吃藥。",
+            "全屏提醒，只有一个大大的确定按钮，例如提醒吃药。",
+        ),
+        "remote" to listOf(
+            "Let the family ring the phone, show a message or reload settings from Home Assistant.",
+            "Laat de familie de telefoon laten rinkelen, een bericht tonen of instellingen herladen vanuit Home Assistant.",
+            "讓家人透過 Home Assistant 令手機響鈴、顯示訊息或重新載入設定。",
+            "让家人通过 Home Assistant 让手机响铃、显示消息或重新加载设置。",
+        ),
+        "commandsUrl" to listOf(
+            "Address the phone checks for commands (ring, message, stop, report).",
+            "Adres dat de telefoon controleert op opdrachten (rinkelen, bericht, stop, melding).",
+            "手機定時查看指令的網址（響鈴、訊息、停止、報告）。",
+            "手机定时查看指令的网址（响铃、消息、停止、报告）。",
+        ),
+        "pollMinutes" to listOf(
+            "How often the phone checks the address above, in minutes.",
+            "Hoe vaak de telefoon het adres hierboven controleert, in minuten.",
+            "手機多久查看一次上面的網址（分鐘）。",
+            "手机多久查看一次上面的网址（分钟）。",
+        ),
+        "remoteConfigUrl" to listOf(
+            "Address of a settings file; when it changes, the phone takes over the new settings.",
+            "Adres van een instellingenbestand; als het verandert, neemt de telefoon de nieuwe instellingen over.",
+            "設定檔的網址；檔案改變時手機會套用新設定。",
+            "设置文件的网址；文件改变时手机会应用新设置。",
+        ),
+        "appUpdates" to listOf(
+            "Where the launcher looks for a newer version. It checks every few hours and installs it.",
+            "Waar de launcher naar een nieuwere versie zoekt. Hij kijkt elke paar uur en installeert die.",
+            "啟動器尋找新版本的位置。每隔幾小時檢查並自動安裝。",
+            "启动器查找新版本的位置。每隔几小时检查并自动安装。",
+        ),
+        "permInstall" to listOf(
+            "Needed so the launcher can install its own updates.",
+            "Nodig zodat de launcher zijn eigen updates kan installeren.",
+            "啟動器安裝自己的更新時需要此權限。",
+            "启动器安装自己的更新时需要此权限。",
+        ),
+        "calls" to listOf(
+            "How incoming calls look, and the permissions calls need. ✓ = allowed, ✗ = tap to allow.",
+            "Hoe inkomende gesprekken eruitzien en welke rechten bellen nodig heeft. ✓ = toegestaan, ✗ = tik om toe te staan.",
+            "來電的顯示方式及通話所需權限。✓ = 已允許，✗ = 輕按以允許。",
+            "来电的显示方式及通话所需权限。✓ = 已允许，✗ = 轻按以允许。",
+        ),
+        "bigCallButtons" to listOf(
+            "Very large Answer and Decline buttons for incoming phone and WhatsApp calls.",
+            "Heel grote knoppen Opnemen en Weigeren bij inkomende telefoon- en WhatsApp-gesprekken.",
+            "電話和 WhatsApp 來電時顯示超大的接聽和拒絕按鈕。",
+            "电话和 WhatsApp 来电时显示超大的接听和拒绝按钮。",
+        ),
+        "permNotifications" to listOf(
+            "Lets the launcher see WhatsApp calls and unread messages (for the big buttons and the red numbers).",
+            "Laat de launcher WhatsApp-gesprekken en ongelezen berichten zien (voor de grote knoppen en rode getallen).",
+            "讓啟動器看到 WhatsApp 來電和未讀訊息（用於大按鈕和紅色數字）。",
+            "让启动器看到 WhatsApp 来电和未读消息（用于大按钮和红色数字）。",
+        ),
+        "permCallHelper" to listOf(
+            "Lets the WhatsApp call and video tiles press WhatsApp's call button for him.",
+            "Laat de WhatsApp-bel- en videotegels voor hem op de belknop van WhatsApp drukken.",
+            "讓 WhatsApp 通話和視像圖塊替他按下 WhatsApp 的通話按鈕。",
+            "让 WhatsApp 通话和视频图块替他按下 WhatsApp 的通话按钮。",
+        ),
+        "permOverlay" to listOf(
+            "Lets the big call buttons show on top of other apps.",
+            "Laat de grote belknoppen boven andere apps verschijnen.",
+            "讓大型來電按鈕顯示在其他應用程式上層。",
+            "让大型来电按钮显示在其他应用上层。",
+        ),
+        "permBattery" to listOf(
+            "Stops Android from pausing the launcher in the background (reports, reminders, commands).",
+            "Voorkomt dat Android de launcher op de achtergrond pauzeert (meldingen, herinneringen, opdrachten).",
+            "防止 Android 在背景暫停啟動器（報告、提醒、指令）。",
+            "防止 Android 在后台暂停启动器（报告、提醒、指令）。",
+        ),
+        "deviceOwner" to listOf(
+            "Extra control over the phone, set once with a computer (see README).",
+            "Extra controle over de telefoon, eenmalig in te stellen met een computer (zie README).",
+            "對手機的額外控制，需用電腦設定一次（見 README）。",
+            "对手机的额外控制，需用电脑设置一次（见 README）。",
+        ),
+        "kioskMode" to listOf(
+            "Only the launcher and its tile apps can be used; Home always returns here.",
+            "Alleen de launcher en de apps op de tegels zijn te gebruiken; Home gaat altijd hierheen terug.",
+            "只能使用啟動器和圖塊上的應用程式；按主頁鍵一律回到這裡。",
+            "只能使用启动器和图块上的应用；按主页键始终回到这里。",
+        ),
+        "lockConnectivity" to listOf(
+            "Stops Wi-Fi, mobile data and airplane mode from being changed.",
+            "Voorkomt dat wifi, mobiele data en vliegtuigmodus worden veranderd.",
+            "防止更改 Wi-Fi、流動數據和飛航模式。",
+            "防止更改 Wi-Fi、移动数据和飞行模式。",
+        ),
+        "pin" to listOf(
+            "Code asked when opening these settings (hold the clock 3 seconds). At least 4 digits.",
+            "Code die gevraagd wordt bij het openen van deze instellingen (klok 3 seconden vasthouden). Minstens 4 cijfers.",
+            "開啟此設定時需要的密碼（長按時鐘 3 秒）。至少 4 位數字。",
+            "打开此设置时需要的密码（长按时钟 3 秒）。至少 4 位数字。",
+        ),
+        "backup" to listOf(
+            "Make this the phone's home screen, or copy all settings to the clipboard as a backup.",
+            "Maak dit het startscherm van de telefoon, of kopieer alle instellingen naar het klembord als back-up.",
+            "設為手機的主畫面，或把所有設定複製到剪貼簿作備份。",
+            "设为手机的主屏幕，或把所有设置复制到剪贴板作备份。",
+        ),
+    )
+}
