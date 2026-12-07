@@ -96,7 +96,7 @@ object RemoteCommands {
             "ring", "find" -> AlertActivity.show(ctx, AlertActivity.Kind.RING, cmd.text, cmd.id)
             "message", "msg", "say" -> AlertActivity.show(ctx, AlertActivity.Kind.MESSAGE, cmd.text ?: "", cmd.id)
             "stop" -> AlertActivity.stopAll()
-            "volume" -> Maintenance.applyVolume(ctx, ctx.cfg())
+            "volume" -> Maintenance.applyVolume(ctx, ctx.cfg(), force = true)
             "report" -> Events.send(ctx, "report_requested", retries = 0)
             "reload_config", "reload" -> CoroutineScope(Dispatchers.IO).launch { RemoteConfigSync.fetch(ctx) }
             "update" -> CoroutineScope(Dispatchers.IO).launch { Updater.check(ctx) }

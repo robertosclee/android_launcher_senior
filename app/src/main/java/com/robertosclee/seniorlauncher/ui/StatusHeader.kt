@@ -113,7 +113,7 @@ fun openInternetPanel(ctx: Context) {
 
 /** Switch Wi-Fi on ourselves if possible; otherwise (or for mobile data) open the switches. */
 private fun reconnect(ctx: Context, status: PhoneStatus, mobile: Boolean) {
-    if (!mobile && !status.wifiEnabled && Maintenance.ensureWifiOn(ctx) == null &&
+    if (!mobile && !status.wifiEnabled && Maintenance.ensureWifiOn(ctx, force = true) == null &&
         !Maintenance.isAirplaneMode(ctx)
     ) return
     openInternetPanel(ctx)

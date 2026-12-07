@@ -95,6 +95,10 @@ data class LauncherConfig(
     /** App opened when the rain card is tapped. Null = Buienradar app, else buienradar.nl. */
     val rainAppPackage: String? = null,
     // --- volume ---
+    /** false = the launcher never changes the volume by itself. */
+    val autoVolume: Boolean = true,
+    /** false = the launcher never switches Wi-Fi back on by itself. */
+    val autoWifi: Boolean = true,
     /** Daytime volume for ring, notifications, media and calls. */
     val volumePercent: Int = 80,
     /** Ring + notification volume while he sleeps (between sleepTime and wakeTime). */

@@ -351,6 +351,8 @@ fun SettingsScreen(
         item { SectionTitle(strings.volume) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LabeledSwitch(strings.autoVolume, config.autoVolume) { on -> repo.update { it.copy(autoVolume = on) } }
+                LabeledSwitch(strings.autoWifi, config.autoWifi) { on -> repo.update { it.copy(autoWifi = on) } }
                 ChipRow(
                     options = listOf(40, 60, 80, 100),
                     selected = config.volumePercent,
