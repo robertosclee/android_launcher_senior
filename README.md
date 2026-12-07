@@ -187,3 +187,9 @@ One-time setup:
    `{"url": "https://api.github.com/repos/robertosclee/android_launcher_senior/releases/latest", "headers": {"Authorization": "Bearer <token>"}}`,
    Save, tap *Allow installing updates*, then *Check for update now*.
 Events sent to the status URL: `update_started`, `updated`, `update_failed`.
+
+### Install on a new phone
+Open this link in Chrome on the phone and allow "Install unknown apps" for Chrome when asked:
+https://github.com/robertosclee/android_launcher_senior/releases/latest/download/senior-launcher.apk
+(The repository is public; without a token the updater URL is just
+`{"url": "https://api.github.com/repos/robertosclee/android_launcher_senior/releases/latest"}`.)

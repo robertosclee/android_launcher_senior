@@ -61,7 +61,10 @@ jobs:
           APK="senior-launcher-v$CODE.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           SHA=$(sha256sum "$APK" | cut -d' ' -f1)
-          gh release create "v$CODE" "$APK" \
+          # Same file under a fixed name, so this link always gives the newest version:
+          # https://github.com/<owner>/<repo>/releases/latest/download/senior-launcher.apk
+          cp "$APK" senior-launcher.apk
+          gh release create "v$CODE" "$APK" senior-launcher.apk \
             --title "Senior Launcher v$CODE" \
             --notes "$(git log -1 --pretty=%s)
 
