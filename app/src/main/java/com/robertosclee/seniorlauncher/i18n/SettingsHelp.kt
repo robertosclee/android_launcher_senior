@@ -12,10 +12,10 @@ object SettingsHelp {
 
     /** Names of the settings tabs, in order: screen, sound & calls, remote, system. */
     fun tabs(locale: Locale): List<String> = when (index(locale)) {
-        1 -> listOf("Scherm", "Geluid & bellen", "Op afstand", "Systeem")
-        2 -> listOf("畫面", "聲音與通話", "遙距", "系統")
-        3 -> listOf("屏幕", "声音与通话", "远程", "系统")
-        else -> listOf("Screen", "Sound & calls", "Remote", "System")
+        1 -> listOf("Scherm", "Geluid", "Op afstand", "Systeem")
+        2 -> listOf("畫面", "聲音", "遙距", "系統")
+        3 -> listOf("屏幕", "声音", "远程", "系统")
+        else -> listOf("Screen", "Sound", "Remote", "System")
     }
 
     private fun index(locale: Locale) = when {
@@ -129,10 +129,10 @@ object SettingsHelp {
             "白天的铃声、媒体和通话音量。",
         ),
         "autoVolume" to listOf(
-            "Puts the volume back to the levels below every 15 minutes and switches between day and night.",
-            "Zet het volume elke 15 minuten terug naar de waarden hieronder en wisselt tussen dag en nacht.",
-            "每 15 分鐘把音量調回下面的設定，並自動切換日間/晚上。",
-            "每 15 分钟把音量调回下面的设置，并自动切换白天/晚上。",
+            "Puts the volume back to the levels above every 15 minutes and switches between day and night.",
+            "Zet het volume elke 15 minuten terug naar de waarden hierboven en wisselt tussen dag en nacht.",
+            "每 15 分鐘把音量調回上面的設定，並自動切換日間/晚上。",
+            "每 15 分钟把音量调回上面的设置，并自动切换白天/晚上。",
         ),
         "autoWifi" to listOf(
             "Switches Wi-Fi back on when it is turned off (not in airplane mode).",

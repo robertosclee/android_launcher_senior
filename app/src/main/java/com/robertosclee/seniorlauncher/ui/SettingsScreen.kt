@@ -171,7 +171,10 @@ fun SettingsScreen(
             )
         }
     }
+    // Each tab opens at its top.
+    val listState = remember(tab) { androidx.compose.foundation.lazy.LazyListState() }
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxWidth().weight(1f),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -281,23 +284,23 @@ fun SettingsScreen(
         if (tab == 0) {
             // ---- Photos ----
             item { SectionTitle(strings.photos, h("photos")) }
-            items(config.photoFolders, key = { it }) { folder ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        Uri.parse(folder).lastPathSegment ?: folder,
-                        fontSize = 16.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = {
-                        runCatching {
-                            context.contentResolver.releasePersistableUriPermission(Uri.parse(folder), Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        repo.update { c -> c.copy(photoFolders = c.photoFolders - folder) }
-                    }) { Icon(Icons.Filled.Delete, strings.delete) }
-                }
-            }
             item {
                 SettingsCard {
+                    config.photoFolders.forEach { folder ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                Uri.parse(folder).lastPathSegment ?: folder,
+                                fontSize = 16.sp,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = {
+                                runCatching {
+                                    context.contentResolver.releasePersistableUriPermission(Uri.parse(folder), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                repo.update { c -> c.copy(photoFolders = c.photoFolders - folder) }
+                            }) { Icon(Icons.Filled.Delete, strings.delete) }
+                        }
+                    }
                     OutlinedButton(onClick = { pickFolder.launch(null) }) { Text(strings.addPhotoFolder) }
                     AppSetting(strings.photoApp, h("photoApp"), config.photoAppPackage ?: "com.google.android.apps.photos") { appPickTarget = "photo" }
                     Label(strings.photoWidthLabel, h("photoSize"))
