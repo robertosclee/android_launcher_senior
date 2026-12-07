@@ -351,6 +351,8 @@ fun SettingsScreen(
         item { SectionTitle(strings.volume) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LabeledSwitch(strings.autoVolume, config.autoVolume) { on -> repo.update { it.copy(autoVolume = on) } }
+                LabeledSwitch(strings.autoWifi, config.autoWifi) { on -> repo.update { it.copy(autoWifi = on) } }
                 ChipRow(
                     options = listOf(40, 60, 80, 100),
                     selected = config.volumePercent,
@@ -530,6 +532,9 @@ fun SettingsScreen(
                 Text(strings.permissions, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 PermissionButton(strings.permNotifications, Permissions.hasNotificationAccess(context)) {
                     Permissions.openNotificationAccess(context)
+                }
+                PermissionButton(strings.permCallHelper, Permissions.hasCallHelper(context)) {
+                    Permissions.openAccessibilitySettings(context)
                 }
                 PermissionButton(strings.permOverlay, Permissions.canDrawOverlays(context)) {
                     Permissions.openOverlaySettings(context)

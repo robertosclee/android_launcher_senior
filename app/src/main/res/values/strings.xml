@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Senior Launcher</string>
+    <string name="wa_call_helper">Senior Launcher WhatsApp call helper</string>
+    <string name="wa_call_helper_description">Lets the WhatsApp call and video tiles start the call: after a tile opens the chat, it presses the call button. It only acts inside WhatsApp, for a few seconds after a tile was tapped.</string>
 </resources>
