@@ -18,11 +18,11 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0 # version code = commit count
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -32,12 +32,20 @@ jobs:
       - name: Decode signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
             echo "::error::Secret SIGNING_KEYSTORE_BASE64 is missing (see README, App updates)."
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          # Keep only base64 characters (a copy from PowerShell may carry CR/LF, spaces or a BOM).
+          printf '%s' "$KEYSTORE_BASE64" | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "Keystore: $(stat -c %s "$RUNNER_TEMP/release.keystore") bytes"
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.keystore" \
+                 -storepass "${SIGNING_STORE_PASSWORD:-android}" > /dev/null 2>&1; then
+            echo "::error::The SIGNING_KEYSTORE_BASE64 secret does not decode to a readable keystore. Re-create it (see README, App updates)."
+            exit 1
+          fi
 
       - name: Build release APK
         env:
@@ -51,6 +59,9 @@ jobs:
           [ -z "$SIGNING_KEY_ALIAS" ] && unset SIGNING_KEY_ALIAS
           [ -z "$SIGNING_KEY_PASSWORD" ] && unset SIGNING_KEY_PASSWORD
           chmod +x gradlew
+          # The PC's daemon setting asks for a JetBrains JDK that can't be downloaded here;
+          # use the JDK 21 installed above instead.
+          rm -f gradle/gradle-daemon-jvm.properties
           ./gradlew --no-configuration-cache assembleRelease
 
       - name: Publish release
@@ -61,7 +72,10 @@ jobs:
           APK="senior-launcher-v$CODE.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           SHA=$(sha256sum "$APK" | cut -d' ' -f1)
-          gh release create "v$CODE" "$APK" \
+          # Same file under a fixed name, so this link always gives the newest version:
+          # https://github.com/<owner>/<repo>/releases/latest/download/senior-launcher.apk
+          cp "$APK" senior-launcher.apk
+          gh release create "v$CODE" "$APK" senior-launcher.apk \
             --title "Senior Launcher v$CODE" \
             --notes "$(git log -1 --pretty=%s)
 
