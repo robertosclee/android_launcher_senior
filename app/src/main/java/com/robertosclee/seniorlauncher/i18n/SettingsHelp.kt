@@ -182,6 +182,12 @@ object SettingsHelp {
             "手機定時查看指令的網址（響鈴、訊息、停止、報告）。",
             "手机定时查看指令的网址（响铃、消息、停止、报告）。",
         ),
+        "pollMinutes" to listOf(
+            "How often the phone checks the address above, in minutes.",
+            "Hoe vaak de telefoon het adres hierboven controleert, in minuten.",
+            "手機多久查看一次上面的網址（分鐘）。",
+            "手机多久查看一次上面的网址（分钟）。",
+        ),
         "remoteConfigUrl" to listOf(
             "Address of a settings file; when it changes, the phone takes over the new settings.",
             "Adres van een instellingenbestand; als het verandert, neemt de telefoon de nieuwe instellingen over.",

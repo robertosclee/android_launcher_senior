@@ -49,9 +49,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -146,30 +146,36 @@ fun SettingsScreen(
         )
     }
 
+    Column(Modifier.fillMaxSize().background(Color.White)) {
+    // Title and tabs stay at the top; only the tab's content scrolls.
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, top = 12.dp, end = 16.dp)) {
+        IconButton(onClick = onClose) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
+        }
+        Text(strings.settings, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+    }
+    TabRow(selectedTabIndex = tab, containerColor = Color.White) {
+        SettingsHelp.tabs(strings.locale).forEachIndexed { i, name ->
+            Tab(
+                selected = tab == i,
+                onClick = { tab = i },
+                text = {
+                    Text(
+                        name,
+                        fontSize = 16.sp,
+                        lineHeight = 18.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal,
+                    )
+                },
+            )
+        }
+    }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Color.White),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 48.dp),
+        modifier = Modifier.fillMaxWidth().weight(1f),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
-                }
-                Text(strings.settings, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        item {
-            ScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp, containerColor = Color.White) {
-                SettingsHelp.tabs(strings.locale).forEachIndexed { i, name ->
-                    Tab(
-                        selected = tab == i,
-                        onClick = { tab = i },
-                        text = { Text(name, fontSize = 17.sp, fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal) },
-                    )
-                }
-            }
-        }
 
         if (tab == 0) {
             // ---- Language ----
@@ -294,8 +300,7 @@ fun SettingsScreen(
                 SettingsCard {
                     OutlinedButton(onClick = { pickFolder.launch(null) }) { Text(strings.addPhotoFolder) }
                     AppSetting(strings.photoApp, h("photoApp"), config.photoAppPackage ?: "com.google.android.apps.photos") { appPickTarget = "photo" }
-                    Label(strings.photoSize, h("photoSize"))
-                    Label(strings.photoWidthLabel, h("photoWidthLabel"))
+                    Label(strings.photoWidthLabel, h("photoSize"))
                     ChipRow(
                         options = (0 until config.columns.coerceIn(1, 4)).toList(),
                         selected = config.photoWidth.takeIf { it < config.columns } ?: 0,
@@ -379,8 +384,6 @@ fun SettingsScreen(
             item { SectionTitle(strings.volume, h("volume")) }
             item {
                 SettingsCard {
-                    LabeledSwitch(strings.autoVolume, h("autoVolume"), config.autoVolume) { on -> repo.update { it.copy(autoVolume = on) } }
-                    LabeledSwitch(strings.autoWifi, h("autoWifi"), config.autoWifi) { on -> repo.update { it.copy(autoWifi = on) } }
                     ChipRow(
                         options = listOf(40, 60, 80, 100),
                         selected = config.volumePercent,
@@ -389,7 +392,7 @@ fun SettingsScreen(
                     )
                     Label(strings.nightVolume, h("nightVolume"))
                     ChipRow(
-                        options = listOf(0, 20, 40, 60),
+                        options = listOf(0, 20, 30, 40, 60),
                         selected = config.nightVolumePercent,
                         label = { it.toString() },
                         onSelect = { n -> repo.update { it.copy(nightVolumePercent = n) } },
@@ -415,6 +418,9 @@ fun SettingsScreen(
                             (wakeText != config.wakeTime || sleepText != config.sleepTime),
                         onClick = { repo.update { it.copy(wakeTime = wakeText.trim(), sleepTime = sleepText.trim()) } },
                     ) { Text(strings.save) }
+                    HorizontalDivider()
+                    LabeledSwitch(strings.autoVolume, h("autoVolume"), config.autoVolume) { on -> repo.update { it.copy(autoVolume = on) } }
+                    LabeledSwitch(strings.autoWifi, h("autoWifi"), config.autoWifi) { on -> repo.update { it.copy(autoWifi = on) } }
                 }
             }
         }
@@ -503,9 +509,9 @@ fun SettingsScreen(
                 }
             }
             item {
-                OutlinedButton(onClick = {
+                Button(onClick = {
                     editingReminder = Reminder(id = UUID.randomUUID().toString(), time = "09:00", text = "")
-                }) { Text(strings.addReminder) }
+                }, modifier = Modifier.fillMaxWidth()) { Text(strings.addReminder, fontSize = 16.sp) }
             }
         }
 
@@ -612,7 +618,7 @@ fun SettingsScreen(
         if (tab == 3) {
             // ---- PIN ----
             item { SectionTitle(strings.pin, h("pin")) }
-            item {
+            item { SettingsCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = pinText,
@@ -627,31 +633,30 @@ fun SettingsScreen(
                         onClick = { repo.update { it.copy(pin = pinText) } },
                     ) { Text(strings.save) }
                 }
-            }
+            } }
         }
 
         if (tab == 3) {
             // ---- Phone setup & backup ----
             item { SectionTitle(strings.setAsHome, h("backup")) }
-            item {
+            item { SettingsCard {
                 OutlinedButton(onClick = {
                     context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }) { Text(strings.setAsHome) }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = {
+                }, modifier = Modifier.fillMaxWidth()) { Text(strings.setAsHome, fontSize = 16.sp) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
                         copyToClipboard(context, repo.exportJson())
                         Toast.makeText(context, strings.configCopied, Toast.LENGTH_SHORT).show()
                     }) { Text(strings.copyConfig, fontSize = 16.sp) }
-                    OutlinedButton(onClick = {
+                    OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
                         val ok = readClipboard(context)?.let(repo::importJson) == true
                         Toast.makeText(context, if (ok) strings.configImported else strings.configInvalid, Toast.LENGTH_LONG).show()
                     }) { Text(strings.pasteConfig, fontSize = 16.sp) }
                 }
-            }
+            } }
         }
 
+    }
     }
 
     if (pickingApp) {
@@ -913,8 +918,9 @@ private fun SectionTitle(text: String, help: String? = null) {
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 private fun <T> ChipRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
             FilterChip(
                 selected = option == selected,
