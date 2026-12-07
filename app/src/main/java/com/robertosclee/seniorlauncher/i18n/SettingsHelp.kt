@@ -7,13 +7,22 @@ object SettingsHelp {
 
     fun text(locale: Locale, key: String): String? {
         val list = HELP[key] ?: return null
-        val i = when {
-            locale.language == "nl" -> 1
-            locale == Locale.TRADITIONAL_CHINESE || locale.country == "TW" || locale.country == "HK" -> 2
-            locale.language == "zh" -> 3
-            else -> 0
-        }
-        return list[i]
+        return list[index(locale)]
+    }
+
+    /** Names of the settings tabs, in order: screen, sound & calls, remote, system. */
+    fun tabs(locale: Locale): List<String> = when (index(locale)) {
+        1 -> listOf("Scherm", "Geluid & bellen", "Op afstand", "Systeem")
+        2 -> listOf("畫面", "聲音與通話", "遙距", "系統")
+        3 -> listOf("屏幕", "声音与通话", "远程", "系统")
+        else -> listOf("Screen", "Sound & calls", "Remote", "System")
+    }
+
+    private fun index(locale: Locale) = when {
+        locale.language == "nl" -> 1
+        locale == Locale.TRADITIONAL_CHINESE || locale.country == "TW" || locale.country == "HK" -> 2
+        locale.language == "zh" -> 3
+        else -> 0
     }
 
     private val HELP: Map<String, List<String>> = mapOf(
