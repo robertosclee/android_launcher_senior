@@ -83,6 +83,7 @@ private const val FLIP_TIMEOUT_MS = 10_000L
 fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> Unit) {
     var askPin by remember { mutableStateOf(false) }
     var showAllApps by remember { mutableStateOf(false) }
+    var showAgenda by remember { mutableStateOf(false) }
     /** The tile that was tapped once and now waits for a confirming second tap. */
     var armedTileId by remember { mutableStateOf<String?>(null) }
 
@@ -123,7 +124,11 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
             if (config.photoFolders.isNotEmpty() && !photoInGrid) {
                 PhotoSlideshow(config, strings, flip, Modifier.fillMaxWidth().height(240.dp))
             }
-            if (config.tiles.isEmpty()) {
+            // Favourites come right after the slideshow: here, or after the grid when the slideshow is inside it.
+            if (config.showFavorites && !photoInGrid) {
+                FavoritesSection(config, strings, armedTileId) { armedTileId = it }
+            }
+            if (config.tiles.isEmpty() && !config.showFavorites) {
                 Text(
                     strings.noTilesYet,
                     color = Color.White,
@@ -140,6 +145,8 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
                 val tile = entry.tile
                 if (tile == null) {
                     PhotoSlideshow(config, strings, flip, Modifier.fillMaxSize())
+                } else if (tile.type == TileType.CALENDAR) {
+                    CalendarTile(tile, config, strings, compact = cellWidth < 110.dp, onOpen = { showAgenda = true })
                 } else {
                     TileButton(
                         tile = tile,
@@ -162,6 +169,9 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
                     )
                 }
             }
+            if (config.showFavorites && photoInGrid) {
+                FavoritesSection(config, strings, armedTileId) { armedTileId = it }
+            }
             if (config.showBottomButtons) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     HalfButton(Icons.Filled.Settings, strings.settings, Modifier.weight(1f)) {
@@ -182,7 +192,11 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
     }
 
     if (showAllApps) {
-        AllAppsScreen(strings, onClose = { showAllApps = false })
+        AllAppsScreen(config, strings, onClose = { showAllApps = false })
+    }
+
+    if (showAgenda) {
+        AgendaScreen(config, strings, onClose = { showAgenda = false })
     }
 
     if (askPin) {
@@ -296,7 +310,7 @@ private fun TileButton(
         when (tile.type) {
             TileType.APP -> tile.packageName?.let { DeviceQueries.appIcon(context, it, iconPx) }
             TileType.CONTACT -> tile.contactId?.let { DeviceQueries.contactPhoto(context, it) }
-            TileType.WEB, TileType.SOS -> null
+            TileType.WEB, TileType.SOS, TileType.CALENDAR -> null
         }
     }
     val rotation by animateFloatAsState(if (armed) 180f else 0f, animationSpec = tween(400), label = "flip")
@@ -347,7 +361,7 @@ private fun TileButton(
                     when (tile.type) {
                         TileType.CONTACT -> Icons.Filled.Person
                         TileType.WEB -> Icons.Filled.Info
-                        TileType.APP, TileType.SOS -> Icons.Filled.Apps
+                        TileType.APP, TileType.SOS, TileType.CALENDAR -> Icons.Filled.Apps
                     },
                     contentDescription = null,
                     tint = Color.White,
@@ -380,7 +394,7 @@ private fun TileButton(
             val icon = when (tile.type) {
                 TileType.CONTACT -> actionIcon(tile.action).first
                 TileType.WEB -> Icons.Filled.Info
-                TileType.APP -> Icons.Filled.Apps
+                TileType.APP, TileType.CALENDAR -> Icons.Filled.Apps
                 TileType.SOS -> Icons.Filled.Warning
             }
             val hint = when {

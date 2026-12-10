@@ -107,6 +107,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     var editing by remember { mutableStateOf<Tile?>(null) }
     var pickingApp by remember { mutableStateOf(false) }
+    var choosingAllApps by remember { mutableStateOf(false) }
     /** Which setting the app picker fills in: "photo", "weather" or "rain". */
     var appPickTarget by remember { mutableStateOf<String?>(null) }
     var latText by remember(config.latitude) { mutableStateOf(config.latitude?.toString() ?: "") }
@@ -208,6 +209,14 @@ fun SettingsScreen(
                     )
                     LabeledSwitch(strings.showTileLabels, h("showTileLabels"), config.showTileLabels) { on -> repo.update { it.copy(showTileLabels = on) } }
                     LabeledSwitch(strings.showBottomButtons, h("showBottomButtons"), config.showBottomButtons) { on -> repo.update { it.copy(showBottomButtons = on) } }
+                    LabeledSwitch(strings.allAppsOnlySelected, h("allAppsOnlySelected"), config.allAppsOnlySelected) { on ->
+                        repo.update { it.copy(allAppsOnlySelected = on) }
+                    }
+                    if (config.allAppsOnlySelected) {
+                        OutlinedButton(onClick = { choosingAllApps = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("${strings.chooseAllApps} (${config.allAppsSelected.size})", fontSize = 16.sp)
+                        }
+                    }
                 }
             }
             item {
@@ -255,6 +264,16 @@ fun SettingsScreen(
                             color = TileColors[config.tiles.size % TileColors.size],
                         )
                     }) { Text(strings.addWebPage) }
+                    Button(onClick = {
+                        editing = Tile(
+                            id = UUID.randomUUID().toString(),
+                            type = TileType.CALENDAR,
+                            label = strings.calendar,
+                            color = 0xFF1565C0,
+                            width = 2,
+                            height = 1,
+                        )
+                    }) { Text(strings.addCalendar) }
                     Button(
                         onClick = {
                             editing = Tile(
@@ -326,6 +345,84 @@ fun SettingsScreen(
                         label = { it.toString() },
                         onSelect = { n -> repo.update { it.copy(photoIntervalSeconds = n) } },
                     )
+                }
+            }
+        }
+
+        if (tab == 0) {
+            // ---- Favourite contacts ----
+            item { SectionTitle(strings.favorites, h("favorites")) }
+            item {
+                SettingsCard {
+                    LabeledSwitch(strings.showFavorites, null, config.showFavorites) { on -> repo.update { it.copy(showFavorites = on) } }
+                    if (config.showFavorites) {
+                        Column {
+                            Label(strings.favoriteMethods, h("favoriteMethods"))
+                            ContactAction.entries.forEach { action ->
+                                val (icon, bg) = actionIcon(action)
+                                val checked = action in config.favoriteActions
+                                val toggle = {
+                                    repo.update { c ->
+                                        val next = if (checked) c.favoriteActions - action else c.favoriteActions + action
+                                        // Keep the fixed order (phone, WhatsApp call, video, message) on screen.
+                                        c.copy(favoriteActions = ContactAction.entries.filter { it in next })
+                                    }
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth().clickable(onClick = toggle),
+                                ) {
+                                    androidx.compose.material3.Checkbox(checked = checked, onCheckedChange = { toggle() })
+                                    Icon(icon, null, tint = bg)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(strings.action(action), fontSize = 18.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (tab == 0) {
+            // ---- Calendar ----
+            item { SectionTitle(strings.calendar, h("calendar")) }
+            item {
+                val calendars = remember(tab) { com.robertosclee.seniorlauncher.calendar.CalendarSource.calendars(context) }
+                SettingsCard {
+                    Label(strings.calendarDays, null)
+                    ChipRow(
+                        options = listOf(3, 7, 14, 21, 31),
+                        selected = config.calendarDays,
+                        label = { it.toString() },
+                        onSelect = { n -> repo.update { it.copy(calendarDays = n) } },
+                    )
+                    Column {
+                        Label(strings.calendarsToShow, null)
+                        if (calendars.isEmpty()) HelpText(strings.calendarNoAccess)
+                        calendars.forEach { cal ->
+                            val checked = cal.id !in config.calendarHidden
+                            val toggle = {
+                                repo.update { c ->
+                                    c.copy(calendarHidden = if (checked) c.calendarHidden + cal.id else c.calendarHidden - cal.id)
+                                }
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().clickable(onClick = toggle),
+                            ) {
+                                androidx.compose.material3.Checkbox(checked = checked, onCheckedChange = { toggle() })
+                                Spacer(Modifier.size(16.dp).clip(CircleShape).background(Color(cal.color or 0xFF000000.toInt())))
+                                Spacer(Modifier.width(8.dp))
+                                Column {
+                                    Text(cal.name, fontSize = 18.sp)
+                                    if (cal.account.isNotBlank() && cal.account != cal.name) {
+                                        Text(cal.account, fontSize = 14.sp, color = Color(0xFF616161))
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -679,6 +776,18 @@ fun SettingsScreen(
         )
     }
 
+    if (choosingAllApps) {
+        MultiAppPickerDialog(
+            strings = strings,
+            initial = config.allAppsSelected.toSet(),
+            onSave = { chosen ->
+                choosingAllApps = false
+                repo.update { it.copy(allAppsSelected = chosen.toList()) }
+            },
+            onDismiss = { choosingAllApps = false },
+        )
+    }
+
     appPickTarget?.let { target ->
         AppPickerDialog(
             strings = strings,
@@ -961,6 +1070,7 @@ private fun TileRow(
                     TileType.CONTACT -> strings.action(tile.action)
                     TileType.WEB -> tile.url ?: ""
                     TileType.SOS -> tile.phoneNumber ?: ""
+                    TileType.CALENDAR -> strings.calendar
                     TileType.APP -> tile.packageName ?: ""
                 } + "  ·  ${tile.width}×${tile.height}",
                 fontSize = 14.sp,
@@ -998,6 +1108,48 @@ private fun AppPickerDialog(strings: Strings, onPick: (InstalledApp) -> Unit, on
                     }
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(strings.cancel) }
+            }
+        }
+    }
+}
+
+/** Every installed app with a checkbox; used for "show only chosen apps". */
+@Composable
+private fun MultiAppPickerDialog(
+    strings: Strings,
+    initial: Set<String>,
+    onSave: (Set<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val apps = remember { DeviceQueries.installedApps(context) }
+    val iconPx = with(LocalDensity.current) { 40.dp.roundToPx() }
+    var chosen by remember { mutableStateOf(initial) }
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = RoundedCornerShape(24.dp), color = Color.White) {
+            Column(Modifier.padding(20.dp)) {
+                Text(strings.chooseAllApps, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.size(8.dp))
+                LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 480.dp)) {
+                    items(apps, key = { it.packageName }) { app ->
+                        val icon = remember(app.packageName) { DeviceQueries.appIcon(context, app.packageName, iconPx) }
+                        val checked = app.packageName in chosen
+                        val toggle = { chosen = if (checked) chosen - app.packageName else chosen + app.packageName }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clickable(onClick = toggle).padding(vertical = 4.dp),
+                        ) {
+                            androidx.compose.material3.Checkbox(checked = checked, onCheckedChange = { toggle() })
+                            if (icon != null) Image(icon, null, Modifier.size(40.dp)) else Spacer(Modifier.size(40.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text(app.label, fontSize = 18.sp)
+                        }
+                    }
+                }
+                Row(Modifier.align(Alignment.End)) {
+                    TextButton(onClick = onDismiss) { Text(strings.cancel) }
+                    TextButton(onClick = { onSave(chosen) }) { Text(strings.save) }
+                }
             }
         }
     }

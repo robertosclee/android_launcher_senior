@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 enum class Language { EN, NL, ZH_HANS, ZH_HANT }
 
 @Serializable
-enum class TileType { APP, CONTACT, WEB, SOS }
+enum class TileType { APP, CONTACT, WEB, SOS, CALENDAR }
 
 /** What happens when a contact tile is tapped. */
 @Serializable
@@ -64,6 +64,19 @@ data class LauncherConfig(
     val showTileLabels: Boolean = false,
     /** Half-height "Settings" and "All apps" buttons under the tiles. */
     val showBottomButtons: Boolean = true,
+    /** "All apps" lists only [allAppsSelected] instead of every installed app. */
+    val allAppsOnlySelected: Boolean = false,
+    val allAppsSelected: List<String> = emptyList(),
+    // --- favourite contacts ---
+    /** Show the phone's starred contacts under the photo slideshow. */
+    val showFavorites: Boolean = false,
+    /** One button per method on each favourite, in this order. */
+    val favoriteActions: List<ContactAction> = listOf(ContactAction.PHONE_CALL),
+    // --- calendar ---
+    /** How many days (today included) the agenda behind the calendar tile shows. */
+    val calendarDays: Int = 14,
+    /** Calendars that are not shown. New calendars show up automatically. */
+    val calendarHidden: List<Long> = emptyList(),
     /** Colour of the Wi-Fi / mobile icons when connected (red when not). */
     val onlineColor: Long = 0xFF00E5FF,
     /** App opened when the clock is tapped. Null = the phone's alarm clock. */

@@ -26,6 +26,30 @@ object SettingsHelp {
     }
 
     private val HELP: Map<String, List<String>> = mapOf(
+        "allAppsOnlySelected" to listOf(
+            "The All apps button then shows only the apps you tick, instead of every app on the phone.",
+            "De knop Alle apps toont dan alleen de apps die je aanvinkt, in plaats van alle apps op de telefoon.",
+            "「所有應用程式」按鈕只會顯示你勾選的應用程式，而不是手機上的全部應用程式。",
+            "“所有应用”按钮只显示你勾选的应用，而不是手机上的全部应用。",
+        ),
+        "favorites" to listOf(
+            "Contacts with a star in the phone's Contacts app appear under the photos. Star or unstar a contact there to change the list.",
+            "Contacten met een ster in de Contacten-app van de telefoon verschijnen onder de foto's. Geef daar een ster of haal hem weg om de lijst te veranderen.",
+            "在手機「通訊錄」中加了星號的聯絡人會顯示在相片下方。在通訊錄中加上或移除星號即可更改列表。",
+            "在手机“通讯录”中加了星标的联系人会显示在照片下方。在通讯录中加上或移除星标即可更改列表。",
+        ),
+        "favoriteMethods" to listOf(
+            "One big button per ticked way. WhatsApp buttons only appear for contacts who are on WhatsApp.",
+            "Eén grote knop per aangevinkte manier. WhatsApp-knoppen verschijnen alleen bij contacten die WhatsApp hebben.",
+            "每個勾選的方式會顯示一個大按鈕。WhatsApp 按鈕只會在有 WhatsApp 的聯絡人上顯示。",
+            "每个勾选的方式会显示一个大按钮。WhatsApp 按钮只会在有 WhatsApp 的联系人上显示。",
+        ),
+        "calendar" to listOf(
+            "Add a calendar under Buttons (2 wide, 1 high). It shows today's appointments; tapping it shows the coming days.",
+            "Voeg onder Knoppen een agenda toe (2 breed, 1 hoog). Die toont de afspraken van vandaag; tikken toont de komende dagen.",
+            "在「按鈕」中加入日曆 (2 闊 1 高)。它會顯示今天的約會；點一下會顯示未來幾天。",
+            "在“按钮”中添加日历 (2 宽 1 高)。它会显示今天的约会；点一下会显示未来几天。",
+        ),
         "language" to listOf(
             "Language of all texts in the launcher. The phone's own language does not change.",
             "Taal van alle teksten in de launcher. De taal van de telefoon zelf verandert niet.",

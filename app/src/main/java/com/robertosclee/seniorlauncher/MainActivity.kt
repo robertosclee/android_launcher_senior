@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
             arrayOf(
                 Manifest.permission.CALL_PHONE,
                 Manifest.permission.READ_CONTACTS,
+                Manifest.permission.READ_CALENDAR,
                 Manifest.permission.ACCESS_COARSE_LOCATION,
                 Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.READ_PHONE_STATE,

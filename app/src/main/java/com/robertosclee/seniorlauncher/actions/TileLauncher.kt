@@ -28,6 +28,7 @@ object TileLauncher {
             val url = tile.url?.trim()?.takeIf { it.isNotEmpty() }
             if (url == null) s.appMissing else start(context, WebPageActivity.intent(context, url, tile.label), s.appMissing)
         }
+        TileType.CALENDAR -> null // opens the agenda inside the launcher (HomeScreen)
         TileType.SOS -> {
             // Tell the family first (with location), then call the help number.
             Events.send(context, "sos", mapOf("label" to tile.label), retries = 5)

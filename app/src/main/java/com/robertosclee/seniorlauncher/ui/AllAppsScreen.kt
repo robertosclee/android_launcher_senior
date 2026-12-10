@@ -37,13 +37,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.robertosclee.seniorlauncher.actions.DeviceQueries
 import com.robertosclee.seniorlauncher.actions.TileLauncher
+import com.robertosclee.seniorlauncher.config.LauncherConfig
 import com.robertosclee.seniorlauncher.i18n.Strings
 
 /** Simple full-screen list of every installed app, 4 per row, with a big Back bar. */
 @Composable
-fun AllAppsScreen(strings: Strings, onClose: () -> Unit) {
+fun AllAppsScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit) {
     val context = LocalContext.current
-    val apps = remember { DeviceQueries.installedApps(context) }
+    val apps = remember(config.allAppsOnlySelected, config.allAppsSelected) {
+        val all = DeviceQueries.installedApps(context)
+        if (config.allAppsOnlySelected) all.filter { it.packageName in config.allAppsSelected } else all
+    }
     val iconPx = with(LocalDensity.current) { 56.dp.roundToPx() }
     BackHandler(onBack = onClose)
 
@@ -55,6 +59,15 @@ fun AllAppsScreen(strings: Strings, onClose: () -> Unit) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Color.White, modifier = Modifier.size(40.dp))
             Spacer(Modifier.width(12.dp))
             Text(strings.back + "   ·   " + strings.allApps, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        }
+        if (apps.isEmpty()) {
+            Text(
+                strings.noAppsChosen,
+                color = Color.White,
+                fontSize = 24.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(32.dp),
+            )
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
