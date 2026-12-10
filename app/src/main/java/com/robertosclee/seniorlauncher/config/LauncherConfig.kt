@@ -70,8 +70,10 @@ data class LauncherConfig(
     // --- favourite contacts ---
     /** Show the phone's starred contacts under the photo slideshow. */
     val showFavorites: Boolean = false,
-    /** One button per method on each favourite, in this order. */
+    /** Methods for starred contacts that have no own choice in [favoriteActionsByContact]. */
     val favoriteActions: List<ContactAction> = listOf(ContactAction.PHONE_CALL),
+    /** Per starred contact (key = contact id): one tile per method, in this order. */
+    val favoriteActionsByContact: Map<String, List<ContactAction>> = emptyMap(),
     // --- calendar ---
     /** How many days (today included) the agenda behind the calendar tile shows. */
     val calendarDays: Int = 14,
@@ -146,6 +148,10 @@ data class LauncherConfig(
     val updateCheckHours: Int = 6,
 ) {
     /** Applies one-off migrations from older config files. */
+    /** Ways of contacting chosen for a starred contact (empty = the contact is not shown). */
+    fun favoriteActionsFor(contactId: Long): List<ContactAction> =
+        favoriteActionsByContact[contactId.toString()] ?: favoriteActions
+
     fun migrated(): LauncherConfig {
         var c = this
         if (c.photoFolder != null) {

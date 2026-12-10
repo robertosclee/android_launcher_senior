@@ -33,16 +33,16 @@ object SettingsHelp {
             "“所有应用”按钮只显示你勾选的应用，而不是手机上的全部应用。",
         ),
         "favorites" to listOf(
-            "Contacts with a star in the phone's Contacts app appear under the photos. Star or unstar a contact there to change the list.",
-            "Contacten met een ster in de Contacten-app van de telefoon verschijnen onder de foto's. Geef daar een ster of haal hem weg om de lijst te veranderen.",
+            "Contacts with a star in the phone's Contacts app appear as tiles right after the photos. Star or unstar a contact there to change the list.",
+            "Contacten met een ster in de Contacten-app van de telefoon verschijnen als tegels direct na de foto's. Geef daar een ster of haal hem weg om de lijst te veranderen.",
             "在手機「通訊錄」中加了星號的聯絡人會顯示在相片下方。在通訊錄中加上或移除星號即可更改列表。",
             "在手机“通讯录”中加了星标的联系人会显示在照片下方。在通讯录中加上或移除星标即可更改列表。",
         ),
         "favoriteMethods" to listOf(
-            "One big button per ticked way. WhatsApp buttons only appear for contacts who are on WhatsApp.",
-            "Eén grote knop per aangevinkte manier. WhatsApp-knoppen verschijnen alleen bij contacten die WhatsApp hebben.",
-            "每個勾選的方式會顯示一個大按鈕。WhatsApp 按鈕只會在有 WhatsApp 的聯絡人上顯示。",
-            "每个勾选的方式会显示一个大按钮。WhatsApp 按钮只会在有 WhatsApp 的联系人上显示。",
+            "Each chosen way becomes its own tile with a small icon (phone, WhatsApp call, video, message). WhatsApp only shows for contacts on WhatsApp. Choose nothing to hide a contact.",
+            "Elke gekozen manier wordt een eigen tegel met een klein icoontje (bellen, WhatsApp-bellen, video, bericht). WhatsApp alleen bij contacten met WhatsApp. Kies niets om een contact te verbergen.",
+            "每個選擇的方式會成為一個獨立按鈕，並有小圖示 (電話、WhatsApp 通話、視像、訊息)。WhatsApp 只會在有 WhatsApp 的聯絡人上顯示。全部不選即可隱藏該聯絡人。",
+            "每个选择的方式会成为一个独立按钮，并有小图标 (电话、WhatsApp 通话、视频、消息)。WhatsApp 只会在有 WhatsApp 的联系人上显示。全部不选即可隐藏该联系人。",
         ),
         "calendar" to listOf(
             "Add a calendar under Buttons (2 wide, 1 high). It shows today's appointments; tapping it shows the coming days.",

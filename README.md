@@ -194,11 +194,11 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
 (The repository is public; without a token the updater URL is just
 `{"url": "https://api.github.com/repos/robertosclee/android_launcher_senior/releases/latest"}`.)
 
-## Round 6
+## Round 8
 - **All apps**: Settings → Screen → "Show only chosen apps in All apps", then tick the apps.
-- **Favourite contacts**: the phone's starred contacts appear under the photo slideshow (or under the grid
-  when the slideshow is inside it). Tick which buttons each contact gets: phone call, WhatsApp call,
-  WhatsApp video, WhatsApp message. WhatsApp buttons only show for contacts on WhatsApp. Tap twice, like tiles.
+- **Favourite contacts**: the phone's starred contacts appear as normal tiles at the start of the grid, right after the photos.
+  Per contact choose the ways of contacting (phone, WhatsApp call, video, message): each becomes its own
+  tile with a small icon of the method. Choose none to hide a contact. Tap twice, like other tiles.
 - **Calendar**: Buttons → "Add calendar" adds a 2×1 tile with today's date and appointments. Tapping it opens
   a list of the coming 14 days (Settings → Calendar: 3–31 days, and which calendars to show).
   Needs the calendar permission (asked at start).

@@ -105,10 +105,12 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
         val context = LocalContext.current
         val unread by Badges.whatsapp.collectAsState()
         var badgeTick by remember { mutableStateOf(0) }
-        val badges by produceState(emptyMap<String, BadgeCounts>(), config.tiles, unread, badgeTick) {
+        val favorites by rememberFavorites(config.showFavorites)
+        val favTiles = remember(favorites, config) { favoriteTiles(favorites, config) }
+        val badges by produceState(emptyMap<String, BadgeCounts>(), config.tiles, favTiles, unread, badgeTick) {
             while (true) {
                 value = withContext(Dispatchers.IO) {
-                    runCatching { Badges.countsFor(context, config.tiles, unread) }.getOrDefault(value)
+                    runCatching { Badges.countsFor(context, favTiles + config.tiles, unread) }.getOrDefault(value)
                 }
                 delay(15_000)
             }
@@ -124,11 +126,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
             if (config.photoFolders.isNotEmpty() && !photoInGrid) {
                 PhotoSlideshow(config, strings, flip, Modifier.fillMaxWidth().height(240.dp))
             }
-            // Favourites come right after the slideshow: here, or after the grid when the slideshow is inside it.
-            if (config.showFavorites && !photoInGrid) {
-                FavoritesSection(config, strings, armedTileId) { armedTileId = it }
-            }
-            if (config.tiles.isEmpty() && !config.showFavorites) {
+            if (config.tiles.isEmpty() && favTiles.isEmpty()) {
                 Text(
                     strings.noTilesYet,
                     color = Color.White,
@@ -139,6 +137,8 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
             }
             val entries = buildList {
                 if (photoInGrid) add(GridEntry(PHOTO_KEY, config.photoWidth, config.photoHeight.coerceIn(1, 4), null))
+                // Favourite contacts come first, right after the slideshow.
+                favTiles.forEach { add(GridEntry(it.id, it.width, it.height, it)) }
                 config.tiles.forEach { add(GridEntry(it.id, it.width, it.height, it)) }
             }
             TileGrid(entries, columns, gap = 4.dp) { entry, cellWidth ->
@@ -168,9 +168,6 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
                         },
                     )
                 }
-            }
-            if (config.showFavorites && photoInGrid) {
-                FavoritesSection(config, strings, armedTileId) { armedTileId = it }
             }
             if (config.showBottomButtons) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

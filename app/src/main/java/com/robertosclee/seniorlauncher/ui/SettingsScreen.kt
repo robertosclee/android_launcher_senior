@@ -356,27 +356,27 @@ fun SettingsScreen(
                 SettingsCard {
                     LabeledSwitch(strings.showFavorites, null, config.showFavorites) { on -> repo.update { it.copy(showFavorites = on) } }
                     if (config.showFavorites) {
-                        Column {
-                            Label(strings.favoriteMethods, h("favoriteMethods"))
-                            ContactAction.entries.forEach { action ->
-                                val (icon, bg) = actionIcon(action)
-                                val checked = action in config.favoriteActions
-                                val toggle = {
+                        val favorites by rememberFavorites(true)
+                        Label(strings.favoriteMethods, h("favoriteMethods"))
+                        if (favorites.isEmpty()) HelpText(strings.noFavorites)
+                        favorites.forEach { fav ->
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(fav.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                                ActionChips(
+                                    options = ContactAction.entries.filter { fav.supports(it) },
+                                    selected = config.favoriteActionsFor(fav.contactId),
+                                    strings = strings,
+                                ) { chosen ->
                                     repo.update { c ->
-                                        val next = if (checked) c.favoriteActions - action else c.favoriteActions + action
-                                        // Keep the fixed order (phone, WhatsApp call, video, message) on screen.
-                                        c.copy(favoriteActions = ContactAction.entries.filter { it in next })
+                                        c.copy(favoriteActionsByContact = c.favoriteActionsByContact + (fav.contactId.toString() to chosen))
                                     }
                                 }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth().clickable(onClick = toggle),
-                                ) {
-                                    androidx.compose.material3.Checkbox(checked = checked, onCheckedChange = { toggle() })
-                                    Icon(icon, null, tint = bg)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(strings.action(action), fontSize = 18.sp)
-                                }
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Label(strings.favoriteDefault, null)
+                            ActionChips(ContactAction.entries, config.favoriteActions, strings) { chosen ->
+                                repo.update { it.copy(favoriteActions = chosen) }
                             }
                         }
                     }
@@ -1109,6 +1109,32 @@ private fun AppPickerDialog(strings: Strings, onPick: (InstalledApp) -> Unit, on
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(strings.cancel) }
             }
+        }
+    }
+}
+
+/** On/off chips (icon + name) for ways of contacting; [onChange] gets the new list in fixed order. */
+@Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun ActionChips(
+    options: List<ContactAction>,
+    selected: List<ContactAction>,
+    strings: Strings,
+    onChange: (List<ContactAction>) -> Unit,
+) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { action ->
+            val on = action in selected
+            val (icon, bg) = actionIcon(action)
+            FilterChip(
+                selected = on,
+                onClick = {
+                    val next = if (on) selected - action else selected + action
+                    onChange(ContactAction.entries.filter { it in next })
+                },
+                leadingIcon = { Icon(icon, null, tint = bg) },
+                label = { Text(strings.action(action), fontSize = 16.sp) },
+            )
         }
     }
 }
