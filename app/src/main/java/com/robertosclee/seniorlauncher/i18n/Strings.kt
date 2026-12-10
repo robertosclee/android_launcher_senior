@@ -190,6 +190,8 @@ data class Strings(
     val testing: String,
     val copy: String,
     val copied: String,
+    val insertFormExample: String,
+    val statusBodyHelp: String,
     val dayNames: List<String>,
 ) {
     /** WMO weather code (as used by Open-Meteo) to a short description. */
@@ -417,6 +419,8 @@ private val EN = Strings(
     testing = "Testing…",
     copy = "Copy",
     copied = "Copied",
+    insertFormExample = "Form example (Tasker)",
+    statusBodyHelp = "Optional \"body\": what is sent instead of the full JSON report, like a Tasker HTTP Post. Starts with { = sent as JSON, otherwise as a form. Placeholders:",
     dayNames = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
 )
 
@@ -598,6 +602,8 @@ private val NL = EN.copy(
     testing = "Bezig met testen…",
     copy = "Kopiëren",
     copied = "Gekopieerd",
+    insertFormExample = "Formulier-voorbeeld (Tasker)",
+    statusBodyHelp = "Optioneel \"body\": wat er wordt verstuurd in plaats van het volledige JSON-rapport, zoals een Tasker HTTP Post. Begint met { = als JSON, anders als formulier. Plaatshouders:",
     dayNames = listOf("ma", "di", "wo", "do", "vr", "za", "zo"),
 )
 
@@ -780,6 +786,8 @@ private val ZH_HANT = EN.copy(
     testing = "測試中…",
     copy = "複製",
     copied = "已複製",
+    insertFormExample = "表單範例 (Tasker)",
+    statusBodyHelp = "可選的 \"body\"：代替完整 JSON 報告發送的內容，就像 Tasker 的 HTTP Post。以 { 開頭會以 JSON 發送，否則以表單發送。可用的佔位符：",
     dayNames = listOf("一", "二", "三", "四", "五", "六", "日"),
 )
 
@@ -962,5 +970,7 @@ private val ZH_HANS = EN.copy(
     testing = "测试中…",
     copy = "复制",
     copied = "已复制",
+    insertFormExample = "表单示例 (Tasker)",
+    statusBodyHelp = "可选的 \"body\"：代替完整 JSON 报告发送的内容，就像 Tasker 的 HTTP Post。以 { 开头会以 JSON 发送，否则以表单发送。可用的占位符：",
     dayNames = listOf("一", "二", "三", "四", "五", "六", "日"),
 )

@@ -222,3 +222,12 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
   page / forbidden, with what to check), whether the server behind it refused (401/403), whether the answer is
   valid JSON (with the parse error if not), and what it means (command, valid settings file, latest version).
   Redirects are not followed by the test, so a Cloudflare login redirect is visible.
+
+## Round 11
+- **Status report body template** (like a Tasker HTTP Post): add `"body"` to the status-report JSON, e.g.
+  `"body": "dev_id=senior_phone&latitude=%gl_latitude&longitude=%gl_longitude&accuracy=%gl_coordinates_accuracy&battery=%BATT"`.
+  Sent as a form (values URL-encoded), or as JSON when the body starts with `{`. Placeholders: `%gl_latitude`,
+  `%gl_longitude`, `%gl_coordinates_accuracy`, `%gl_altitude`, `%gl_speed`, `%BATT`, `%event`, and every field of
+  the JSON report as `%name` (`%charging`, `%network`, `%ring_volume_percent`, `%time`, ...). Without location: empty.
+  In Home Assistant, form fields are in `trigger.data` (not `trigger.json`).
+- Pasted JSON is cleaned (smart quotes, invisible spaces), errors name the exact problem.

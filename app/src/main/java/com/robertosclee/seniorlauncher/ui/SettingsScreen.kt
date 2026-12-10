@@ -591,7 +591,9 @@ fun SettingsScreen(
                         }) { Text(strings.save) }
                         TestButton(strings, { httpText }) { runTest(TestKind.STATUS, it) }
                         OutlinedButton(onClick = { httpText = HTTP_EXAMPLE }) { Text(strings.insertExample, fontSize = 16.sp) }
+                        OutlinedButton(onClick = { httpText = HTTP_FORM_EXAMPLE }) { Text(strings.insertFormExample, fontSize = 16.sp) }
                     }
+                    HelpText(strings.statusBodyHelp + "\n" + STATUS_PLACEHOLDERS)
                     Label(strings.movingInterval, h("movingInterval"))
                     ChipRow(
                         options = listOf(2, 5, 10, 15),
@@ -880,7 +882,8 @@ fun SettingsScreen(
     }
 }
 
-private val HttpJson = kotlinx.serialization.json.Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true; isLenient = true }
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+private val HttpJson = kotlinx.serialization.json.Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true; isLenient = true; explicitNulls = false }
 
 /** Bright colours for the Wi-Fi / mobile icons when online (red means offline). */
 private val OnlineColors = listOf(0xFF00E5FF, 0xFF00E676, 0xFF2979FF, 0xFFFFEA00, 0xFFFFFFFF)
@@ -1391,3 +1394,19 @@ private fun readClipboard(context: Context): String? {
 
 /** No autocorrect / smart quotes in the JSON boxes. */
 private val JsonKeyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii)
+
+/** Status report as a form, like a Tasker HTTP Post (placeholders are filled in when sending). */
+private const val HTTP_FORM_EXAMPLE = """{
+  "url": "https://homeassistant.example.com/api/webhook/senior-phone-CHANGE-ME",
+  "headers": {
+    "CF-Access-Client-Id": "xxxxxxxx.access",
+    "CF-Access-Client-Secret": "xxxxxxxxxxxxxxxx"
+  },
+  "body": "dev_id=senior_phone&latitude=%gl_latitude&longitude=%gl_longitude&accuracy=%gl_coordinates_accuracy&battery=%BATT&event=%event"
+}"""
+
+/** Placeholders a status "body" template may use. */
+private const val STATUS_PLACEHOLDERS =
+    "%gl_latitude  %gl_longitude  %gl_coordinates_accuracy  %gl_altitude  %gl_speed  %BATT  %event  " +
+        "%charging  %network  %wifi_enabled  %ring_volume_percent  %ringer_mode  %moving  %time  %device  " +
+        "%app_version  %last_seen  %problems"

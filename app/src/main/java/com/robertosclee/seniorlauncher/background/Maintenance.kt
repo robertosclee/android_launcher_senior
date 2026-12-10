@@ -140,8 +140,8 @@ object Maintenance {
         extra: Map<String, String> = emptyMap(),
     ): Boolean = postLock.withLock {
         val target = config.heartbeat?.takeIf { it.url.isNotBlank() } ?: return@withLock false
-        val body = buildStatus(ctx, config, reason, location, moving, problems, extra)
-        val ok = runCatching { send(target, body) }
+        val request = statusRequest(ctx, config, target, reason, location, moving, problems, extra)
+        val ok = runCatching { send(target, request) }
             .onFailure { Log.w(TAG, "POST failed", it) }
             .getOrDefault(false)
         if (ok) {
@@ -152,6 +152,63 @@ object Maintenance {
             if (problems.isEmpty()) "" else " – ${problems.joinToString()}")
         EventLog.add(ctx, if (ok) LogKind.REPORT else LogKind.PROBLEM, (if (ok) "Status report sent" else "Status report failed") + " ($reason)")
         ok
+    }
+
+    /** Body and content type of one status POST. */
+    class StatusRequest(val contentType: String, val body: String)
+
+    /**
+     * The full JSON report, or, when the target has a [HttpTarget.body] template, that template
+     * with its placeholders filled in. Placeholders: every field of the JSON report as %name
+     * (%battery_percent, %reason, %charging, %network, ...) plus Tasker-style names:
+     * %gl_latitude, %gl_longitude, %gl_coordinates_accuracy, %gl_altitude, %gl_speed, %BATT,
+     * %event. A template starting with { or [ is sent as JSON (values inserted as they are);
+     * anything else as a form (values URL-encoded). Unknown location = empty value.
+     */
+    fun statusRequest(
+        ctx: Context,
+        config: LauncherConfig,
+        target: HttpTarget,
+        reason: String,
+        location: Location?,
+        moving: Boolean,
+        problems: List<String>,
+        extra: Map<String, String>,
+    ): StatusRequest {
+        val json = buildStatus(ctx, config, reason, location, moving, problems, extra)
+        val template = target.body?.takeIf { it.isNotBlank() }
+            ?: return StatusRequest("application/json; charset=utf-8", json)
+        val asJson = template.trimStart().let { it.startsWith("{") || it.startsWith("[") }
+        val values = statusValues(json, location)
+        // Longest names first, so %gl_speed does not eat the start of a longer name.
+        val body = values.keys.sortedByDescending { it.length }.fold(template) { text, name ->
+            val v = values[name].orEmpty()
+            text.replace("%$name", if (asJson) v else java.net.URLEncoder.encode(v, "UTF-8"))
+        }
+        return StatusRequest(
+            if (asJson) "application/json; charset=utf-8" else "application/x-www-form-urlencoded; charset=utf-8",
+            body,
+        )
+    }
+
+    /** Placeholder name (without %) to value, for [statusRequest]. */
+    private fun statusValues(json: String, location: Location?): Map<String, String> {
+        val obj = kotlinx.serialization.json.Json.parseToJsonElement(json) as kotlinx.serialization.json.JsonObject
+        val values = obj.mapValues { (_, v) ->
+            when (v) {
+                is kotlinx.serialization.json.JsonPrimitive -> v.content.takeIf { v !is kotlinx.serialization.json.JsonNull }.orEmpty()
+                is kotlinx.serialization.json.JsonArray -> v.joinToString("; ") { (it as? JsonPrimitive)?.content ?: it.toString() }
+                else -> v.toString()
+            }
+        }.toMutableMap()
+        values["BATT"] = values["battery_percent"].orEmpty()
+        values["event"] = values["event"] ?: values["reason"].orEmpty()
+        values["gl_latitude"] = location?.latitude?.toString().orEmpty()
+        values["gl_longitude"] = location?.longitude?.toString().orEmpty()
+        values["gl_coordinates_accuracy"] = location?.accuracy?.toString().orEmpty()
+        values["gl_altitude"] = location?.takeIf { it.hasAltitude() }?.altitude?.toString().orEmpty()
+        values["gl_speed"] = location?.takeIf { it.hasSpeed() }?.speed?.toString().orEmpty()
+        return values
     }
 
     fun buildStatus(
@@ -235,16 +292,16 @@ object Maintenance {
         }
     }
 
-    private suspend fun send(target: HttpTarget, body: String): Boolean = withContext(Dispatchers.IO) {
+    private suspend fun send(target: HttpTarget, request: StatusRequest): Boolean = withContext(Dispatchers.IO) {
         val conn = URL(target.url.trim()).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"
             conn.connectTimeout = 15_000
             conn.readTimeout = 15_000
             conn.doOutput = true
-            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            conn.setRequestProperty("Content-Type", request.contentType)
             target.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
-            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            conn.outputStream.use { it.write(request.body.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             if (code !in 200..299) Log.w(TAG, "POST returned HTTP $code")
             code in 200..299

@@ -43,6 +43,11 @@ data class Tile(
 data class HttpTarget(
     val url: String,
     val headers: Map<String, String> = emptyMap(),
+    /**
+     * Status report only: body to POST instead of the full JSON, with placeholders such as
+     * %gl_latitude or %BATT (see Maintenance.statusRequest). Null = the full JSON report.
+     */
+    val body: String? = null,
 )
 
 /** A daily (or some-days) pop-up, e.g. "Take your blue pill". */

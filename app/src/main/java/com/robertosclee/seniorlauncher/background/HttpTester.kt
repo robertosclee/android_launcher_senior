@@ -29,18 +29,20 @@ object HttpTester {
     suspend fun run(ctx: Context, kind: TestKind, target: HttpTarget): String = withContext(Dispatchers.IO) {
         val app = ctx.applicationContext as SeniorLauncherApp
         val config = app.configRepository.config.value
-        val headers = when (kind) {
-            TestKind.UPDATES -> target.headers + ("Accept" to "application/vnd.github+json")
-            TestKind.STATUS -> target.headers + ("Content-Type" to "application/json; charset=utf-8")
-            else -> mapOf("Accept" to "application/json, text/plain") + target.headers
-        }
-        val body = if (kind == TestKind.STATUS) {
-            Maintenance.buildStatus(
-                app, config, "test", GuardianService.lastLocation, GuardianService.movingNow, emptyList(), mapOf("event" to "test"),
+        // Same body as the real report (full JSON, or the body template filled in).
+        val status = if (kind == TestKind.STATUS) {
+            Maintenance.statusRequest(
+                app, config, target, "test", GuardianService.lastLocation, GuardianService.movingNow, emptyList(), mapOf("event" to "test"),
             )
         } else {
             null
         }
+        val headers = when (kind) {
+            TestKind.UPDATES -> target.headers + ("Accept" to "application/vnd.github+json")
+            TestKind.STATUS -> mapOf("Content-Type" to status!!.contentType) + target.headers
+            else -> mapOf("Accept" to "application/json, text/plain") + target.headers
+        }
+        val body = status?.body
         val method = if (body != null) "POST" else "GET"
 
         val started = System.currentTimeMillis()
