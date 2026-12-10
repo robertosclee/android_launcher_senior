@@ -48,7 +48,7 @@ class ConfigRepository(context: Context) {
 
     /** Parses a settings JSON, or returns null when it is not valid. */
     fun parse(text: String): LauncherConfig? = try {
-        json.decodeFromString(LauncherConfig.serializer(), text).migrated()
+        json.decodeFromString(LauncherConfig.serializer(), cleanJsonText(text)).migrated()
     } catch (e: Exception) {
         Log.w(TAG, "Not a valid config", e)
         null
@@ -56,7 +56,7 @@ class ConfigRepository(context: Context) {
 
     /** Why [text] is not a valid settings file, or null when it is valid. */
     fun parseError(text: String): String? = try {
-        json.decodeFromString(LauncherConfig.serializer(), text)
+        json.decodeFromString(LauncherConfig.serializer(), cleanJsonText(text))
         null
     } catch (e: Exception) {
         e.message?.lineSequence()?.firstOrNull { it.isNotBlank() } ?: e.javaClass.simpleName
@@ -64,7 +64,7 @@ class ConfigRepository(context: Context) {
 
     /** Returns false when the text is not a valid config. */
     fun importJson(text: String): Boolean = try {
-        val parsed = json.decodeFromString(LauncherConfig.serializer(), text).migrated()
+        val parsed = json.decodeFromString(LauncherConfig.serializer(), cleanJsonText(text)).migrated()
         update { parsed }
         true
     } catch (e: Exception) {

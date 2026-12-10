@@ -578,6 +578,7 @@ fun SettingsScreen(
                         onValueChange = { httpText = it },
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
                         minLines = 6,
+                        keyboardOptions = JsonKeyboard,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -879,7 +880,7 @@ fun SettingsScreen(
     }
 }
 
-private val HttpJson = kotlinx.serialization.json.Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
+private val HttpJson = kotlinx.serialization.json.Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true; isLenient = true }
 
 /** Bright colours for the Wi-Fi / mobile icons when online (red means offline). */
 private val OnlineColors = listOf(0xFF00E5FF, 0xFF00E676, 0xFF2979FF, 0xFFFFEA00, 0xFFFFFFFF)
@@ -905,12 +906,17 @@ private const val REMOTE_CONFIG_EXAMPLE = """{
 
 /** The URL + headers JSON typed in a box, or null (with a message) when it is not valid. */
 private fun parseTarget(context: Context, text: String, strings: Strings): HttpTarget? {
-    val parsed = runCatching { HttpJson.decodeFromString(HttpTarget.serializer(), text) }.getOrNull()
+    val cleaned = com.robertosclee.seniorlauncher.config.cleanJsonText(text)
+    // Just a URL (no headers) is fine too.
+    if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) return HttpTarget(cleaned)
+    val result = runCatching { HttpJson.decodeFromString(HttpTarget.serializer(), cleaned) }
+    val parsed = result.getOrNull()
     if (parsed == null || parsed.url.isBlank()) {
-        Toast.makeText(context, strings.invalidJson, Toast.LENGTH_LONG).show()
+        val why = result.exceptionOrNull()?.let { com.robertosclee.seniorlauncher.config.jsonErrorText(it) } ?: "\"url\" is empty"
+        Toast.makeText(context, "${strings.invalidJson}\n$why", Toast.LENGTH_LONG).show()
         return null
     }
-    return parsed
+    return parsed.copy(url = parsed.url.trim(), headers = parsed.headers.mapKeys { it.key.trim() }.mapValues { it.value.trim() })
 }
 
 /** "Test" button: sends the request in the box (saved or not) and shows the full result. */
@@ -969,6 +975,7 @@ private fun HttpTargetEditor(
         onValueChange = { text = it },
         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
         minLines = 4,
+        keyboardOptions = JsonKeyboard,
         modifier = Modifier.fillMaxWidth(),
     )
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1381,3 +1388,6 @@ private fun readClipboard(context: Context): String? {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     return cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
 }
+
+/** No autocorrect / smart quotes in the JSON boxes. */
+private val JsonKeyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii)
