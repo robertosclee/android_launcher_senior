@@ -61,6 +61,7 @@ object Updater {
             "installing v${found.versionCode}…"
         }.getOrElse { Log.w(TAG, "Update failed", it); "error: ${it.javaClass.simpleName} ${it.message.orEmpty()}" }
         save(ctx, result)
+        EventLog.add(ctx, if (result.startsWith("error") || result.contains("failed")) LogKind.PROBLEM else LogKind.UPDATE, "Update check: $result")
         result
     }
 

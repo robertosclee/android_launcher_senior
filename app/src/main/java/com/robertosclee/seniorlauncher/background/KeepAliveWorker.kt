@@ -29,6 +29,7 @@ class KeepAliveWorker(context: Context, params: WorkerParameters) : CoroutineWor
             return if (ok) Result.success() else Result.retry()
         }
         LastRun.save(ctx, if (problems.isEmpty()) "OK" else problems.joinToString())
+        EventLog.add(ctx, if (problems.isEmpty()) LogKind.REPORT else LogKind.PROBLEM, "Hourly check: " + (if (problems.isEmpty()) "OK" else problems.joinToString()))
         return Result.success()
     }
 }

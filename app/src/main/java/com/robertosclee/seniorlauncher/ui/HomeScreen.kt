@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.robertosclee.seniorlauncher.actions.DeviceQueries
 import com.robertosclee.seniorlauncher.actions.TileLauncher
 import com.robertosclee.seniorlauncher.config.ContactAction
+import com.robertosclee.seniorlauncher.config.HomeSection
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.config.TileType
@@ -84,6 +85,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
     var askPin by remember { mutableStateOf(false) }
     var showAllApps by remember { mutableStateOf(false) }
     var showAgenda by remember { mutableStateOf(false) }
+    var showLog by remember { mutableStateOf(false) }
     /** The tile that was tapped once and now waits for a confirming second tap. */
     var armedTileId by remember { mutableStateOf<String?>(null) }
 
@@ -103,6 +105,9 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
         LowBatteryBanner(strings, config.lowBatteryPercent)
 
         val context = LocalContext.current
+        // Load the app list and icons in the background now, so the Apps screen opens at once.
+        val appIconPx = with(LocalDensity.current) { APP_ICON_SIZE.roundToPx() }
+        LaunchedEffect(Unit) { com.robertosclee.seniorlauncher.actions.AppCache.refresh(context, appIconPx) }
         val unread by Badges.whatsapp.collectAsState()
         var badgeTick by remember { mutableStateOf(0) }
         val favorites by rememberFavorites(config.showFavorites)
@@ -121,32 +126,16 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            WeatherPanel(config, strings, flip, onClockHeld = { askPin = true })
             val photoInGrid = config.photoFolders.isNotEmpty() && config.photoWidth in 1 until columns + 1
-            if (config.photoFolders.isNotEmpty() && !photoInGrid) {
-                PhotoSlideshow(config, strings, flip, Modifier.fillMaxWidth().height(240.dp))
-            }
-            if (config.tiles.isEmpty() && favTiles.isEmpty()) {
-                Text(
-                    strings.noTilesYet,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                    fontSize = 24.sp,
-                    modifier = Modifier.fillMaxWidth().padding(32.dp),
-                )
-            }
-            val entries = buildList {
-                if (photoInGrid) add(GridEntry(PHOTO_KEY, config.photoWidth, config.photoHeight.coerceIn(1, 4), null))
-                // Favourite contacts come first, right after the slideshow.
-                favTiles.forEach { add(GridEntry(it.id, it.width, it.height, it)) }
-                config.tiles.forEach { add(GridEntry(it.id, it.width, it.height, it)) }
-            }
-            TileGrid(entries, columns, gap = 4.dp) { entry, cellWidth ->
+            val photoEntry = GridEntry(PHOTO_KEY, config.photoWidth, config.photoHeight.coerceIn(1, 4), null)
+            val tileContent: @Composable (GridEntry, Dp) -> Unit = { entry, cellWidth ->
                 val tile = entry.tile
                 if (tile == null) {
                     PhotoSlideshow(config, strings, flip, Modifier.fillMaxSize())
                 } else if (tile.type == TileType.CALENDAR) {
                     CalendarTile(tile, config, strings, compact = cellWidth < 110.dp, onOpen = { showAgenda = true })
+                } else if (tile.type == TileType.LOG) {
+                    LogTile(tile, strings, compact = cellWidth < 110.dp, onOpen = { showLog = true })
                 } else {
                     TileButton(
                         tile = tile,
@@ -169,22 +158,46 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
                     )
                 }
             }
-            if (config.showBottomButtons) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    HalfButton(Icons.Filled.Settings, strings.settings, Modifier.weight(1f)) {
-                        // The phone's own settings; the launcher settings are under "hold the clock 3 s".
-                        runCatching {
-                            context.startActivity(
-                                android.content.Intent(android.provider.Settings.ACTION_SETTINGS)
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            // A slideshow narrower than the screen joins the first tile grid that follows it.
+            var photoWaiting = false
+            fun gridEntries(tiles: List<Tile>): List<GridEntry> = buildList {
+                if (photoWaiting) add(photoEntry)
+                photoWaiting = false
+                tiles.forEach { add(GridEntry(it.id, it.width, it.height, it)) }
+            }
+
+            for (section in config.sections()) {
+                when (section) {
+                    HomeSection.CLOCK_WEATHER -> WeatherPanel(config, strings, flip, onClockHeld = { askPin = true })
+                    HomeSection.PHOTOS -> if (photoInGrid) {
+                        photoWaiting = true
+                    } else if (config.photoFolders.isNotEmpty()) {
+                        PhotoSlideshow(config, strings, flip, Modifier.fillMaxWidth().height(240.dp))
+                    }
+                    HomeSection.FAVORITES -> {
+                        val entries = gridEntries(favTiles)
+                        if (entries.isNotEmpty()) TileGrid(entries, columns, gap = 4.dp, content = tileContent)
+                    }
+                    HomeSection.TILES -> {
+                        if (config.tiles.isEmpty() && favTiles.isEmpty()) {
+                            Text(
+                                strings.noTilesYet,
+                                color = Color.White,
+                                textAlign = TextAlign.Center,
+                                fontSize = 24.sp,
+                                modifier = Modifier.fillMaxWidth().padding(32.dp),
                             )
                         }
+                        val entries = gridEntries(config.tiles)
+                        if (entries.isNotEmpty()) TileGrid(entries, columns, gap = 4.dp, content = tileContent)
                     }
-                    if (!config.kioskMode) {
-                        HalfButton(Icons.Filled.Apps, strings.allApps, Modifier.weight(1f)) { showAllApps = true }
+                    HomeSection.BUTTONS -> if (config.showBottomButtons && !config.kioskMode) {
+                        HalfButton(Icons.Filled.Apps, strings.allApps, Modifier.fillMaxWidth()) { showAllApps = true }
                     }
                 }
             }
+            // Slideshow placed last, with no tile grid after it.
+            if (photoWaiting) TileGrid(listOf(photoEntry), columns, gap = 4.dp, content = tileContent)
         }
     }
 
@@ -194,6 +207,10 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
 
     if (showAgenda) {
         AgendaScreen(config, strings, onClose = { showAgenda = false })
+    }
+
+    if (showLog) {
+        LogScreen(strings, onClose = { showLog = false })
     }
 
     if (askPin) {
@@ -307,7 +324,7 @@ private fun TileButton(
         when (tile.type) {
             TileType.APP -> tile.packageName?.let { DeviceQueries.appIcon(context, it, iconPx) }
             TileType.CONTACT -> tile.contactId?.let { DeviceQueries.contactPhoto(context, it) }
-            TileType.WEB, TileType.SOS, TileType.CALENDAR -> null
+            TileType.WEB, TileType.SOS, TileType.CALENDAR, TileType.LOG -> null
         }
     }
     val rotation by animateFloatAsState(if (armed) 180f else 0f, animationSpec = tween(400), label = "flip")
@@ -358,7 +375,7 @@ private fun TileButton(
                     when (tile.type) {
                         TileType.CONTACT -> Icons.Filled.Person
                         TileType.WEB -> Icons.Filled.Info
-                        TileType.APP, TileType.SOS, TileType.CALENDAR -> Icons.Filled.Apps
+                        TileType.APP, TileType.SOS, TileType.CALENDAR, TileType.LOG -> Icons.Filled.Apps
                     },
                     contentDescription = null,
                     tint = Color.White,
@@ -391,7 +408,7 @@ private fun TileButton(
             val icon = when (tile.type) {
                 TileType.CONTACT -> actionIcon(tile.action).first
                 TileType.WEB -> Icons.Filled.Info
-                TileType.APP, TileType.CALENDAR -> Icons.Filled.Apps
+                TileType.APP, TileType.CALENDAR, TileType.LOG -> Icons.Filled.Apps
                 TileType.SOS -> Icons.Filled.Warning
             }
             val hint = when {

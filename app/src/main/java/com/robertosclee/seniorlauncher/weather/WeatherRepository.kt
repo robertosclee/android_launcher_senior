@@ -1,5 +1,7 @@
 package com.robertosclee.seniorlauncher.weather
 
+import com.robertosclee.seniorlauncher.background.EventLog
+import com.robertosclee.seniorlauncher.background.LogKind
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -124,6 +126,15 @@ object WeatherRepository {
         val moved = cached != null && (Math.abs(cached.lat - at.lat) > 0.05 || Math.abs(cached.lon - at.lon) > 0.05)
         if (cached != null && !moved && now - cached.updatedAtMillis < CACHE_MS) return cached
         val fresh = fetch(at)
+        EventLog.add(
+            context,
+            if (fresh.current == null && fresh.rain == null) LogKind.PROBLEM else LogKind.WEATHER,
+            when {
+                fresh.current == null && fresh.rain == null -> "Weather update failed"
+                fresh.rain == null -> "Weather updated (no rain forecast)"
+                else -> "Weather and rain forecast updated"
+            },
+        )
         // Keep the old data if this fetch failed completely.
         if (fresh.current == null && fresh.rain == null && cached != null) return cached
         writeCache(context, fresh)

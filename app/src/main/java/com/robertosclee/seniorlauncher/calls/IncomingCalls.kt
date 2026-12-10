@@ -1,5 +1,7 @@
 package com.robertosclee.seniorlauncher.calls
 
+import com.robertosclee.seniorlauncher.background.EventLog
+import com.robertosclee.seniorlauncher.background.LogKind
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.ActivityOptions
@@ -100,6 +102,7 @@ object IncomingCalls {
 
     private fun show(ctx: Context, call: IncomingCall) {
         _current.value = call
+        EventLog.add(ctx, LogKind.CALL, "Incoming ${call.source.name.lowercase()} call: ${call.name}")
         val intent = Intent(ctx, CallActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         runCatching { ctx.startActivity(intent) }.onFailure { Log.w(TAG, "Cannot show call screen", it) }

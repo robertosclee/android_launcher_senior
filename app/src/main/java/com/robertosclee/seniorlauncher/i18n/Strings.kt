@@ -1,6 +1,7 @@
 package com.robertosclee.seniorlauncher.i18n
 
 import com.robertosclee.seniorlauncher.config.ContactAction
+import com.robertosclee.seniorlauncher.config.HomeSection
 import com.robertosclee.seniorlauncher.config.Language
 import java.util.Locale
 
@@ -178,6 +179,12 @@ data class Strings(
     val calendarNoAccess: String,
     val calendarDays: String,
     val calendarsToShow: String,
+    val log: String,
+    val addLog: String,
+    val logEmpty: String,
+    val homeOrder: String,
+    val secClockWeather: String,
+    val secAppsButton: String,
     val dayNames: List<String>,
 ) {
     /** WMO weather code (as used by Open-Meteo) to a short description. */
@@ -192,6 +199,14 @@ data class Strings(
         in 80..82 -> wShowers
         in 95..99 -> wThunder
         else -> wCloudy
+    }
+
+    fun section(s: HomeSection): String = when (s) {
+        HomeSection.CLOCK_WEATHER -> secClockWeather
+        HomeSection.PHOTOS -> photos
+        HomeSection.FAVORITES -> favorites
+        HomeSection.TILES -> tiles
+        HomeSection.BUTTONS -> secAppsButton
     }
 
     fun action(a: ContactAction): String = when (a) {
@@ -328,8 +343,8 @@ private val EN = Strings(
     offline = "Not online – tap here",
     wifiLabel = "Wi-Fi",
     mobileLabel = "Mobile data",
-    allApps = "All apps",
-    showBottomButtons = "Show Settings and All apps buttons",
+    allApps = "Apps",
+    showBottomButtons = "Show the Apps button",
     photoSize = "Photo slideshow size",
     photoFullWidth = "Full width",
     photoWidthLabel = "Photo width (tiles, buttons go to the right)",
@@ -368,7 +383,7 @@ private val EN = Strings(
     checkUpdate = "Check for update now",
     currentVersion = "Installed version",
     permInstall = "Allow installing updates",
-    allAppsOnlySelected = "Show only chosen apps in All apps",
+    allAppsOnlySelected = "Show only chosen apps under Apps",
     chooseAllApps = "Choose apps",
     noAppsChosen = "No apps chosen yet",
     favorites = "Favourite contacts",
@@ -386,6 +401,12 @@ private val EN = Strings(
     calendarNoAccess = "No access to the calendar yet: allow it in the phone's app settings",
     calendarDays = "Days shown in the list",
     calendarsToShow = "Calendars to show",
+    log = "Log",
+    addLog = "Add log",
+    logEmpty = "Nothing logged yet",
+    homeOrder = "Order on the home screen",
+    secClockWeather = "Clock and weather",
+    secAppsButton = "Apps button",
     dayNames = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
 )
 
@@ -498,8 +519,8 @@ private val NL = EN.copy(
     offline = "Niet online – tik hier",
     wifiLabel = "Wifi",
     mobileLabel = "Mobiele data",
-    allApps = "Alle apps",
-    showBottomButtons = "Knoppen Instellingen en Alle apps tonen",
+    allApps = "Apps",
+    showBottomButtons = "Knop Apps tonen",
     photoSize = "Grootte fotodiavoorstelling",
     photoFullWidth = "Volle breedte",
     photoWidthLabel = "Fotobreedte (tegels, knoppen ernaast)",
@@ -538,7 +559,7 @@ private val NL = EN.copy(
     checkUpdate = "Nu op update controleren",
     currentVersion = "Geïnstalleerde versie",
     permInstall = "Updates installeren toestaan",
-    allAppsOnlySelected = "Alleen gekozen apps tonen bij Alle apps",
+    allAppsOnlySelected = "Alleen gekozen apps tonen bij Apps",
     chooseAllApps = "Apps kiezen",
     noAppsChosen = "Nog geen apps gekozen",
     favorites = "Favoriete contacten",
@@ -556,6 +577,12 @@ private val NL = EN.copy(
     calendarNoAccess = "Nog geen toegang tot de agenda: sta het toe in de app-instellingen van de telefoon",
     calendarDays = "Aantal dagen in de lijst",
     calendarsToShow = "Agenda's tonen",
+    log = "Logboek",
+    addLog = "Logboek toevoegen",
+    logEmpty = "Nog niets gelogd",
+    homeOrder = "Volgorde op het startscherm",
+    secClockWeather = "Klok en weer",
+    secAppsButton = "Knop Apps",
     dayNames = listOf("ma", "di", "wo", "do", "vr", "za", "zo"),
 )
 
@@ -669,8 +696,8 @@ private val ZH_HANT = EN.copy(
     offline = "未連線 – 按這裡",
     wifiLabel = "Wi-Fi",
     mobileLabel = "流動數據",
-    allApps = "所有應用程式",
-    showBottomButtons = "顯示「設定」及「所有應用程式」按鈕",
+    allApps = "應用程式",
+    showBottomButtons = "顯示「應用程式」按鈕",
     photoSize = "相片播放大小",
     photoFullWidth = "全闊",
     photoWidthLabel = "相片闊度 (格，按鈕放右邊)",
@@ -709,7 +736,7 @@ private val ZH_HANT = EN.copy(
     checkUpdate = "立即檢查更新",
     currentVersion = "已安裝版本",
     permInstall = "允許安裝更新",
-    allAppsOnlySelected = "「所有應用程式」只顯示已選的應用程式",
+    allAppsOnlySelected = "「應用程式」只顯示已選的應用程式",
     chooseAllApps = "選擇應用程式",
     noAppsChosen = "尚未選擇應用程式",
     favorites = "常用聯絡人",
@@ -727,6 +754,12 @@ private val ZH_HANT = EN.copy(
     calendarNoAccess = "尚未取得日曆權限：請在手機的應用程式設定中允許",
     calendarDays = "列表顯示的天數",
     calendarsToShow = "顯示的日曆",
+    log = "記錄",
+    addLog = "加入記錄",
+    logEmpty = "暫時沒有記錄",
+    homeOrder = "主畫面的次序",
+    secClockWeather = "時鐘及天氣",
+    secAppsButton = "「應用程式」按鈕",
     dayNames = listOf("一", "二", "三", "四", "五", "六", "日"),
 )
 
@@ -840,8 +873,8 @@ private val ZH_HANS = EN.copy(
     offline = "未联网 – 点这里",
     wifiLabel = "Wi-Fi",
     mobileLabel = "移动数据",
-    allApps = "所有应用",
-    showBottomButtons = "显示“设置”和“所有应用”按钮",
+    allApps = "应用",
+    showBottomButtons = "显示“应用”按钮",
     photoSize = "照片播放大小",
     photoFullWidth = "全宽",
     photoWidthLabel = "照片宽度 (格，按钮放右边)",
@@ -880,7 +913,7 @@ private val ZH_HANS = EN.copy(
     checkUpdate = "立即检查更新",
     currentVersion = "已安装版本",
     permInstall = "允许安装更新",
-    allAppsOnlySelected = "“所有应用”只显示已选的应用",
+    allAppsOnlySelected = "“应用”只显示已选的应用",
     chooseAllApps = "选择应用",
     noAppsChosen = "尚未选择应用",
     favorites = "常用联系人",
@@ -898,5 +931,11 @@ private val ZH_HANS = EN.copy(
     calendarNoAccess = "尚未获得日历权限：请在手机的应用设置中允许",
     calendarDays = "列表显示的天数",
     calendarsToShow = "显示的日历",
+    log = "记录",
+    addLog = "添加记录",
+    logEmpty = "暂时没有记录",
+    homeOrder = "主屏幕的顺序",
+    secClockWeather = "时钟和天气",
+    secAppsButton = "“应用”按钮",
     dayNames = listOf("一", "二", "三", "四", "五", "六", "日"),
 )

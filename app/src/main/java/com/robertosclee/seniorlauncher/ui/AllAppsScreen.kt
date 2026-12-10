@@ -25,6 +25,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.Dp
+import com.robertosclee.seniorlauncher.actions.AppCache
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,11 +51,14 @@ import com.robertosclee.seniorlauncher.i18n.Strings
 @Composable
 fun AllAppsScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit) {
     val context = LocalContext.current
-    val apps = remember(config.allAppsOnlySelected, config.allAppsSelected) {
-        val all = DeviceQueries.installedApps(context)
-        if (config.allAppsOnlySelected) all.filter { it.packageName in config.allAppsSelected } else all
+    val iconPx = with(LocalDensity.current) { APP_ICON_SIZE.roundToPx() }
+    // Show the cached list at once; re-read in the background for newly installed / removed apps.
+    LaunchedEffect(Unit) { AppCache.refresh(context, iconPx) }
+    val all by AppCache.apps.collectAsState()
+    val apps = remember(all, config.allAppsOnlySelected, config.allAppsSelected) {
+        val list = all.orEmpty()
+        if (config.allAppsOnlySelected) list.filter { it.packageName in config.allAppsSelected } else list
     }
-    val iconPx = with(LocalDensity.current) { 56.dp.roundToPx() }
     BackHandler(onBack = onClose)
 
     Column(Modifier.fillMaxSize().background(DarkBackground)) {
@@ -60,7 +70,7 @@ fun AllAppsScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit)
             Spacer(Modifier.width(12.dp))
             Text(strings.back + "   ·   " + strings.allApps, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
-        if (apps.isEmpty()) {
+        if (all != null && apps.isEmpty()) {
             Text(
                 strings.noAppsChosen,
                 color = Color.White,
@@ -76,7 +86,7 @@ fun AllAppsScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit)
             modifier = Modifier.fillMaxSize(),
         ) {
             items(apps, key = { it.packageName }) { app ->
-                val icon = remember(app.packageName) { DeviceQueries.appIcon(context, app.packageName, iconPx) }
+                val icon = rememberAppIcon(app.packageName, iconPx)
                 Column(
                     Modifier
                         .clickable {
@@ -102,4 +112,17 @@ fun AllAppsScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit)
             }
         }
     }
+}
+
+/** Size the app icons are drawn at (and cached for). */
+val APP_ICON_SIZE: Dp = 56.dp
+
+/** App icon from [AppCache]; drawn on a background thread when not cached yet. */
+@Composable
+fun rememberAppIcon(packageName: String, iconPx: Int): ImageBitmap? {
+    val context = LocalContext.current
+    val icon by produceState(AppCache.cachedIcon(packageName), packageName, iconPx) {
+        if (value == null) value = AppCache.icon(context, packageName, iconPx)
+    }
+    return icon
 }

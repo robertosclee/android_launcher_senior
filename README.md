@@ -202,3 +202,12 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
 - **Calendar**: Buttons → "Add calendar" adds a 2×1 tile with today's date and appointments. Tapping it opens
   a list of the coming 14 days (Settings → Calendar: 3–31 days, and which calendars to show).
   Needs the calendar permission (asked at start).
+
+## Round 9
+- **Order**: Settings → Screen → "Order on the home screen": move clock & weather, photos, favourites,
+  tiles and the Apps button up or down. A slideshow narrower than the screen joins the first tile group after it.
+- **Calendar**: a colon after the time ("10:00: Dentist").
+- "All apps" is now **Apps**; the bottom Settings button (phone settings) is gone, the Apps button is full width.
+- **Log tile** (Buttons → "Add log", 2×2): the latest background events; tap for the full list (last 300).
+  Logged: update checks, weather/rain updates, status reports and events sent (or failed), remote commands,
+  remote settings, reminders shown, volume and Wi-Fi changes, incoming calls, hourly checks.

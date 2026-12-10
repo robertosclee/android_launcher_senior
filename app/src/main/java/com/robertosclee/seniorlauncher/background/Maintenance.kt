@@ -86,12 +86,17 @@ object Maintenance {
             AudioManager.STREAM_MUSIC to config.volumePercent,
             AudioManager.STREAM_VOICE_CALL to config.volumePercent,
         )
+        val changed = mutableListOf<Int>()
         for ((stream, percent) in targets) {
             val max = am.getStreamMaxVolume(stream)
             val target = (max * percent.coerceIn(0, 100) / 100.0).roundToInt().coerceAtLeast(1)
+            val before = am.getStreamVolume(stream)
             runCatching { am.setStreamVolume(stream, target, 0) }
                 .onFailure { problems += "stream $stream: ${it.javaClass.simpleName}" }
+            if (before != target && am.getStreamVolume(stream) == target) changed += stream
         }
+        if (AudioManager.STREAM_RING in changed) EventLog.add(ctx, LogKind.VOLUME, "Ring volume set to $ringPercent%")
+        else if (changed.isNotEmpty()) EventLog.add(ctx, LogKind.VOLUME, "Volume set to ${config.volumePercent}%")
         val ringNow = am.getStreamVolume(AudioManager.STREAM_RING)
         val ringWanted = (am.getStreamMaxVolume(AudioManager.STREAM_RING) * ringPercent / 100.0).roundToInt().coerceAtLeast(1)
         if (ringNow != ringWanted) problems += "ring volume is $ringNow, wanted $ringWanted"
@@ -112,6 +117,7 @@ object Maintenance {
         val wm = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         if (wm.isWifiEnabled || wm.wifiState == WifiManager.WIFI_STATE_ENABLING) return null
         val ok = runCatching { wm.setWifiEnabled(true) }.getOrDefault(false)
+        EventLog.add(ctx, if (ok) LogKind.WIFI else LogKind.PROBLEM, if (ok) "Wi-Fi switched on" else "Could not switch Wi-Fi on")
         return if (ok) null else "could not switch Wi-Fi on"
     }
 
@@ -144,6 +150,7 @@ object Maintenance {
         }
         LastRun.save(ctx, (if (ok) "POST OK" else "POST failed") + " ($reason)" +
             if (problems.isEmpty()) "" else " – ${problems.joinToString()}")
+        EventLog.add(ctx, if (ok) LogKind.REPORT else LogKind.PROBLEM, (if (ok) "Status report sent" else "Status report failed") + " ($reason)")
         ok
     }
 

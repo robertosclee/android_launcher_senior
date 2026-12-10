@@ -6,7 +6,11 @@ import kotlinx.serialization.Serializable
 enum class Language { EN, NL, ZH_HANS, ZH_HANT }
 
 @Serializable
-enum class TileType { APP, CONTACT, WEB, SOS, CALENDAR }
+enum class TileType { APP, CONTACT, WEB, SOS, CALENDAR, LOG }
+
+/** Parts of the home screen, shown top to bottom in [LauncherConfig.homeOrder]. */
+@Serializable
+enum class HomeSection { CLOCK_WEATHER, PHOTOS, FAVORITES, TILES, BUTTONS }
 
 /** What happens when a contact tile is tapped. */
 @Serializable
@@ -64,6 +68,8 @@ data class LauncherConfig(
     val showTileLabels: Boolean = false,
     /** Half-height "Settings" and "All apps" buttons under the tiles. */
     val showBottomButtons: Boolean = true,
+    /** Order of the home-screen parts; parts missing here are added at the end. */
+    val homeOrder: List<HomeSection> = HomeSection.entries.toList(),
     /** "All apps" lists only [allAppsSelected] instead of every installed app. */
     val allAppsOnlySelected: Boolean = false,
     val allAppsSelected: List<String> = emptyList(),
@@ -149,6 +155,9 @@ data class LauncherConfig(
 ) {
     /** Applies one-off migrations from older config files. */
     /** Ways of contacting chosen for a starred contact (empty = the contact is not shown). */
+    /** [homeOrder] with every part exactly once. */
+    fun sections(): List<HomeSection> = (homeOrder + HomeSection.entries).distinct()
+
     fun favoriteActionsFor(contactId: Long): List<ContactAction> =
         favoriteActionsByContact[contactId.toString()] ?: favoriteActions
 

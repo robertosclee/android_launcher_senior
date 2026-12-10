@@ -92,6 +92,7 @@ object RemoteCommands {
 
     fun run(ctx: Context, cmd: Command) {
         Log.i(TAG, "Command ${cmd.name}")
+        EventLog.add(ctx, LogKind.COMMAND, "Command received: ${cmd.name}" + (cmd.text?.let { " ($it)" } ?: ""))
         when (cmd.name) {
             "ring", "find" -> AlertActivity.show(ctx, AlertActivity.Kind.RING, cmd.text, cmd.id)
             "message", "msg", "say" -> AlertActivity.show(ctx, AlertActivity.Kind.MESSAGE, cmd.text ?: "", cmd.id)
@@ -133,6 +134,7 @@ object RemoteConfigSync {
 
     private fun save(ctx: Context, text: String): String {
         val line = "${Instant.now()} $text"
+        EventLog.add(ctx, if (text.startsWith("OK")) LogKind.SETTINGS else LogKind.PROBLEM, "Remote settings: $text")
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("last_config", line).apply()
         return line
     }
@@ -162,6 +164,7 @@ object ReminderClock {
             if (prefs.getString(key, null) == today.toString()) continue
             prefs.edit().putString(key, today.toString()).apply()
             AlertActivity.show(ctx, AlertActivity.Kind.REMINDER, r.text, r.id)
+            EventLog.add(ctx, LogKind.REMINDER, "Reminder shown: ${r.text}")
             Events.send(ctx, "reminder_shown", mapOf("reminder" to r.text, "reminder_time" to r.time), retries = 0)
         }
     }

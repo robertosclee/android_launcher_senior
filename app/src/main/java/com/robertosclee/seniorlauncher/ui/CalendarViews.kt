@@ -108,7 +108,7 @@ fun CalendarTile(tile: Tile, config: LauncherConfig, strings: Strings, compact: 
                     todays.forEach { e ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                timeText(e, strings),
+                                timeText(e, strings) + ":",
                                 color = Color.White,
                                 fontSize = if (compact) 14.sp else 18.sp,
                                 fontWeight = FontWeight.Bold,
@@ -194,7 +194,7 @@ private fun AgendaRow(e: CalendarEvent, strings: Strings) {
         Box(Modifier.width(8.dp).fillMaxHeight().background(Color(e.color or 0xFF000000.toInt())))
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
             Text(
-                timeText(e, strings),
+                timeText(e, strings) + ":",
                 color = Color.White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,

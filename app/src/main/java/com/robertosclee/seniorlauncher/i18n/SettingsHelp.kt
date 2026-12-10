@@ -26,11 +26,17 @@ object SettingsHelp {
     }
 
     private val HELP: Map<String, List<String>> = mapOf(
+        "homeOrder" to listOf(
+            "Move the parts of the home screen up or down. A photo slideshow narrower than the screen sits inside the first group of tiles after it.",
+            "Zet de onderdelen van het startscherm hoger of lager. Een fotoshow smaller dan het scherm staat in de eerste groep tegels erna.",
+            "把主畫面的各部分向上或向下移動。比螢幕窄的相片幻燈片會放在它後面的第一組按鈕之中。",
+            "把主屏幕的各部分向上或向下移动。比屏幕窄的照片幻灯片会放在它后面的第一组按钮之中。",
+        ),
         "allAppsOnlySelected" to listOf(
-            "The All apps button then shows only the apps you tick, instead of every app on the phone.",
-            "De knop Alle apps toont dan alleen de apps die je aanvinkt, in plaats van alle apps op de telefoon.",
-            "「所有應用程式」按鈕只會顯示你勾選的應用程式，而不是手機上的全部應用程式。",
-            "“所有应用”按钮只显示你勾选的应用，而不是手机上的全部应用。",
+            "The Apps button then shows only the apps you tick, instead of every app on the phone.",
+            "De knop Apps toont dan alleen de apps die je aanvinkt, in plaats van alle apps op de telefoon.",
+            "「應用程式」按鈕只會顯示你勾選的應用程式，而不是手機上的全部應用程式。",
+            "“应用”按钮只显示你勾选的应用，而不是手机上的全部应用。",
         ),
         "favorites" to listOf(
             "Contacts with a star in the phone's Contacts app appear as tiles right after the photos. Star or unstar a contact there to change the list.",
@@ -69,10 +75,10 @@ object SettingsHelp {
             "在每个图块的图标下方显示名称。",
         ),
         "showBottomButtons" to listOf(
-            "The small Settings and All apps buttons at the bottom of the home screen.",
-            "De kleine knoppen Instellingen en Alle apps onderaan het startscherm.",
-            "主畫面底部的「設定」和「所有應用程式」小按鈕。",
-            "主屏幕底部的“设置”和“所有应用”小按钮。",
+            "The wide Apps button on the home screen (opens the list of apps).",
+            "De brede knop Apps op het startscherm (opent de lijst met apps).",
+            "主畫面上闊的「應用程式」按鈕 (打開應用程式列表)。",
+            "主屏幕上宽的“应用”按钮 (打开应用列表)。",
         ),
         "onlineColor" to listOf(
             "Colour of the Wi-Fi and mobile icons when connected. Red always means no connection.",

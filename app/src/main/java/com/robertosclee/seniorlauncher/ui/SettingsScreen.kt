@@ -56,6 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -197,6 +198,29 @@ fun SettingsScreen(
         }
 
         if (tab == 0) {
+            // ---- Order of the home screen ----
+            item { SectionTitle(strings.homeOrder, h("homeOrder")) }
+            item {
+                SettingsCard {
+                    val order = config.sections()
+                    Column {
+                        order.forEachIndexed { i, section ->
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Text("${i + 1}.  " + strings.section(section), fontSize = 18.sp, modifier = Modifier.weight(1f))
+                                IconButton(enabled = i > 0, onClick = { repo.update { it.copy(homeOrder = order.move(i, i - 1)) } }) {
+                                    Icon(Icons.Filled.ArrowUpward, null)
+                                }
+                                IconButton(enabled = i < order.lastIndex, onClick = { repo.update { it.copy(homeOrder = order.move(i, i + 1)) } }) {
+                                    Icon(Icons.Filled.ArrowDownward, null)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (tab == 0) {
             // ---- Columns ----
             item { SectionTitle(strings.columns, h("columns")) }
             item {
@@ -274,6 +298,16 @@ fun SettingsScreen(
                             height = 1,
                         )
                     }) { Text(strings.addCalendar) }
+                    Button(onClick = {
+                        editing = Tile(
+                            id = UUID.randomUUID().toString(),
+                            type = TileType.LOG,
+                            label = strings.log,
+                            color = 0xFF37474F,
+                            width = 2,
+                            height = 2,
+                        )
+                    }) { Text(strings.addLog) }
                     Button(
                         onClick = {
                             editing = Tile(
@@ -1071,6 +1105,7 @@ private fun TileRow(
                     TileType.WEB -> tile.url ?: ""
                     TileType.SOS -> tile.phoneNumber ?: ""
                     TileType.CALENDAR -> strings.calendar
+                    TileType.LOG -> strings.log
                     TileType.APP -> tile.packageName ?: ""
                 } + "  ·  ${tile.width}×${tile.height}",
                 fontSize = 14.sp,
@@ -1087,8 +1122,9 @@ private fun TileRow(
 @Composable
 private fun AppPickerDialog(strings: Strings, onPick: (InstalledApp) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val apps = remember { DeviceQueries.installedApps(context) }
-    val iconPx = with(LocalDensity.current) { 40.dp.roundToPx() }
+    val iconPx = with(LocalDensity.current) { APP_ICON_SIZE.roundToPx() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.robertosclee.seniorlauncher.actions.AppCache.refresh(context, iconPx) }
+    val apps = com.robertosclee.seniorlauncher.actions.AppCache.apps.collectAsState().value.orEmpty()
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(24.dp), color = Color.White) {
             Column(Modifier.padding(20.dp)) {
@@ -1096,7 +1132,7 @@ private fun AppPickerDialog(strings: Strings, onPick: (InstalledApp) -> Unit, on
                 Spacer(Modifier.size(8.dp))
                 LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 480.dp)) {
                     items(apps, key = { it.packageName }) { app ->
-                        val icon = remember(app.packageName) { DeviceQueries.appIcon(context, app.packageName, iconPx) }
+                        val icon = rememberAppIcon(app.packageName, iconPx)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth().clickable { onPick(app) }.padding(vertical = 8.dp),
@@ -1148,8 +1184,9 @@ private fun MultiAppPickerDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val apps = remember { DeviceQueries.installedApps(context) }
-    val iconPx = with(LocalDensity.current) { 40.dp.roundToPx() }
+    val iconPx = with(LocalDensity.current) { APP_ICON_SIZE.roundToPx() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.robertosclee.seniorlauncher.actions.AppCache.refresh(context, iconPx) }
+    val apps = com.robertosclee.seniorlauncher.actions.AppCache.apps.collectAsState().value.orEmpty()
     var chosen by remember { mutableStateOf(initial) }
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(24.dp), color = Color.White) {
@@ -1158,7 +1195,7 @@ private fun MultiAppPickerDialog(
                 Spacer(Modifier.size(8.dp))
                 LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 480.dp)) {
                     items(apps, key = { it.packageName }) { app ->
-                        val icon = remember(app.packageName) { DeviceQueries.appIcon(context, app.packageName, iconPx) }
+                        val icon = rememberAppIcon(app.packageName, iconPx)
                         val checked = app.packageName in chosen
                         val toggle = { chosen = if (checked) chosen - app.packageName else chosen + app.packageName }
                         Row(
