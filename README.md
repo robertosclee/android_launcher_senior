@@ -211,3 +211,14 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
 - **Log tile** (Buttons → "Add log", 2×2): the latest background events; tap for the full list (last 300).
   Logged: update checks, weather/rain updates, status reports and events sent (or failed), remote commands,
   remote settings, reminders shown, volume and Wi-Fi changes, incoming calls, hourly checks.
+
+## Round 10
+- **Test buttons** in Settings → Remote (status report, commands, remote settings, app updates): sends the
+  request in the box (saved or not) and shows the full result: request (secrets masked), HTTP status, time,
+  response headers and body (JSON pretty-printed), and what the launcher makes of it ("command ring",
+  "valid settings file", "latest v36, would update"). Nothing is applied; only the status test really posts
+  (event `test`). Copy button for sharing the result; each test is also written to the log.
+- The Test result starts with a short verdict: Cloudflare Access (service token accepted / sent to the login
+  page / forbidden, with what to check), whether the server behind it refused (401/403), whether the answer is
+  valid JSON (with the parse error if not), and what it means (command, valid settings file, latest version).
+  Redirects are not followed by the test, so a Cloudflare login redirect is visible.

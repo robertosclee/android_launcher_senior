@@ -96,9 +96,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.robertosclee.seniorlauncher.background.RemoteConfigSync
 import com.robertosclee.seniorlauncher.background.Updater
+import com.robertosclee.seniorlauncher.background.HttpTester
+import com.robertosclee.seniorlauncher.background.TestKind
 import com.robertosclee.seniorlauncher.config.Reminder
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun SettingsScreen(
     config: LauncherConfig,
     strings: Strings,
@@ -124,6 +127,12 @@ fun SettingsScreen(
     var remoteResult by remember { mutableStateOf(RemoteConfigSync.lastResult(context)) }
     var updateResult by remember { mutableStateOf(Updater.lastResult(context)) }
     val scope = rememberCoroutineScope()
+    /** Full report of the last "Test" request; shown in a window while not null. */
+    var testResult by remember { mutableStateOf<String?>(null) }
+    val runTest: (TestKind, HttpTarget) -> Unit = { kind, target ->
+        testResult = strings.testing
+        scope.launch { testResult = HttpTester.run(context, kind, target) }
+    }
     val h: (String) -> String? = { SettingsHelp.text(strings.locale, it) }
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
 
@@ -571,19 +580,15 @@ fun SettingsScreen(
                         minLines = 6,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
                             if (httpText.isBlank()) {
                                 repo.update { it.copy(heartbeat = null) }
                             } else {
-                                val parsed = runCatching { HttpJson.decodeFromString(HttpTarget.serializer(), httpText) }.getOrNull()
-                                if (parsed == null || parsed.url.isBlank()) {
-                                    Toast.makeText(context, strings.invalidJson, Toast.LENGTH_LONG).show()
-                                } else {
-                                    repo.update { it.copy(heartbeat = parsed) }
-                                }
+                                parseTarget(context, httpText, strings)?.let { parsed -> repo.update { it.copy(heartbeat = parsed) } }
                             }
                         }) { Text(strings.save) }
+                        TestButton(strings, { httpText }) { runTest(TestKind.STATUS, it) }
                         OutlinedButton(onClick = { httpText = HTTP_EXAMPLE }) { Text(strings.insertExample, fontSize = 16.sp) }
                     }
                     Label(strings.movingInterval, h("movingInterval"))
@@ -655,7 +660,7 @@ fun SettingsScreen(
             item {
                 SettingsCard {
                     Label(strings.commandsUrl, h("commandsUrl"))
-                    HttpTargetEditor(config.commands, COMMANDS_EXAMPLE, strings) { t -> repo.update { it.copy(commands = t) } }
+                    HttpTargetEditor(config.commands, COMMANDS_EXAMPLE, strings, onTest = { runTest(TestKind.COMMANDS, it) }) { t -> repo.update { it.copy(commands = t) } }
                     Label(strings.pollMinutes, h("pollMinutes"))
                     ChipRow(
                         options = listOf(1, 2, 5, 15),
@@ -665,7 +670,7 @@ fun SettingsScreen(
                     )
                     HorizontalDivider()
                     Label(strings.remoteConfigUrl, h("remoteConfigUrl"))
-                    HttpTargetEditor(config.remoteConfig, REMOTE_CONFIG_EXAMPLE, strings) { t -> repo.update { it.copy(remoteConfig = t) } }
+                    HttpTargetEditor(config.remoteConfig, REMOTE_CONFIG_EXAMPLE, strings, onTest = { runTest(TestKind.REMOTE_SETTINGS, it) }) { t -> repo.update { it.copy(remoteConfig = t) } }
                     Label(strings.pollMinutes, h("pollMinutes"))
                     ChipRow(
                         options = listOf(15, 60, 240, 1440),
@@ -688,7 +693,7 @@ fun SettingsScreen(
                 SettingsCard {
                     Text("${strings.currentVersion}: v${com.robertosclee.seniorlauncher.BuildConfig.VERSION_CODE}", fontSize = 16.sp)
                     Label(strings.updatesHint, h("updatesHint"))
-                    HttpTargetEditor(config.updates, UPDATES_EXAMPLE, strings) { t -> repo.update { it.copy(updates = t) } }
+                    HttpTargetEditor(config.updates, UPDATES_EXAMPLE, strings, onTest = { runTest(TestKind.UPDATES, it) }) { t -> repo.update { it.copy(updates = t) } }
                     PermissionButton(strings.permInstall, h("permInstall"), Permissions.canInstallUpdates(context) || DeviceOwner.isOwner(context)) {
                         Permissions.openInstallSettings(context)
                     }
@@ -840,6 +845,8 @@ fun SettingsScreen(
         )
     }
 
+    testResult?.let { TestResultDialog(it, strings) { testResult = null } }
+
     editingReminder?.let { r ->
         EditReminderDialog(
             initial = r,
@@ -896,9 +903,63 @@ private const val REMOTE_CONFIG_EXAMPLE = """{
   "headers": {}
 }"""
 
-/** Text box for a URL + headers JSON, with Save and "insert example". */
+/** The URL + headers JSON typed in a box, or null (with a message) when it is not valid. */
+private fun parseTarget(context: Context, text: String, strings: Strings): HttpTarget? {
+    val parsed = runCatching { HttpJson.decodeFromString(HttpTarget.serializer(), text) }.getOrNull()
+    if (parsed == null || parsed.url.isBlank()) {
+        Toast.makeText(context, strings.invalidJson, Toast.LENGTH_LONG).show()
+        return null
+    }
+    return parsed
+}
+
+/** "Test" button: sends the request in the box (saved or not) and shows the full result. */
 @Composable
-private fun HttpTargetEditor(value: HttpTarget?, example: String, strings: Strings, onSave: (HttpTarget?) -> Unit) {
+private fun TestButton(strings: Strings, text: () -> String, onTest: (HttpTarget) -> Unit) {
+    val context = LocalContext.current
+    OutlinedButton(onClick = { parseTarget(context, text(), strings)?.let(onTest) }) {
+        Text(strings.test, fontSize = 16.sp)
+    }
+}
+
+/** Window with the full request / response of a Test, selectable and copyable. */
+@Composable
+private fun TestResultDialog(result: String, strings: Strings, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(strings.testResult) },
+        text = {
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(
+                    result,
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(strings.ok) } },
+        dismissButton = {
+            TextButton(enabled = result != strings.testing, onClick = {
+                copyToClipboard(context, result)
+                Toast.makeText(context, strings.copied, Toast.LENGTH_SHORT).show()
+            }) { Text(strings.copy) }
+        },
+    )
+}
+
+/** Text box for a URL + headers JSON, with Save, "insert example" and (optional) Test. */
+@Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun HttpTargetEditor(
+    value: HttpTarget?,
+    example: String,
+    strings: Strings,
+    onTest: ((HttpTarget) -> Unit)? = null,
+    onSave: (HttpTarget?) -> Unit,
+) {
     val context = LocalContext.current
     var text by remember(value) {
         mutableStateOf(value?.let { HttpJson.encodeToString(HttpTarget.serializer(), it) } ?: "")
@@ -910,19 +971,11 @@ private fun HttpTargetEditor(value: HttpTarget?, example: String, strings: Strin
         minLines = 4,
         modifier = Modifier.fillMaxWidth(),
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = {
-            if (text.isBlank()) {
-                onSave(null)
-            } else {
-                val parsed = runCatching { HttpJson.decodeFromString(HttpTarget.serializer(), text) }.getOrNull()
-                if (parsed == null || parsed.url.isBlank()) {
-                    Toast.makeText(context, strings.invalidJson, Toast.LENGTH_LONG).show()
-                } else {
-                    onSave(parsed)
-                }
-            }
+            if (text.isBlank()) onSave(null) else parseTarget(context, text, strings)?.let(onSave)
         }) { Text(strings.save) }
+        if (onTest != null) TestButton(strings, { text }, onTest)
         OutlinedButton(onClick = { text = example }) { Text(strings.insertExample, fontSize = 16.sp) }
     }
 }

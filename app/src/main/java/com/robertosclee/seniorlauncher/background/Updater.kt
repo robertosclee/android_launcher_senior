@@ -65,6 +65,13 @@ object Updater {
         result
     }
 
+    /** For the settings "Test" button: what the update URL says is the latest version. */
+    fun describe(body: String, target: HttpTarget): String {
+        val a = parse(body, target) ?: return "not a GitHub release or update JSON this app understands"
+        val state = if (a.versionCode > BuildConfig.VERSION_CODE) "newer than installed v${BuildConfig.VERSION_CODE}: would update" else "installed v${BuildConfig.VERSION_CODE} is up to date"
+        return "latest v${a.versionCode} ($state)\nAPK: ${a.download.url}" + (a.sha256?.let { "\nsha256: $it" } ?: "")
+    }
+
     private fun parse(body: String, target: HttpTarget): Available? {
         val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
         fun JsonObject.str(k: String) = runCatching { this[k]?.jsonPrimitive?.contentOrNull }.getOrNull()

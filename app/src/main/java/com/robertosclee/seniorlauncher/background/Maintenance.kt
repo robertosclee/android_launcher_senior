@@ -154,7 +154,7 @@ object Maintenance {
         ok
     }
 
-    private fun buildStatus(
+    fun buildStatus(
         ctx: Context,
         config: LauncherConfig,
         reason: String,

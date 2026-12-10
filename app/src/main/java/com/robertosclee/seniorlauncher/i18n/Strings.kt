@@ -185,6 +185,11 @@ data class Strings(
     val homeOrder: String,
     val secClockWeather: String,
     val secAppsButton: String,
+    val test: String,
+    val testResult: String,
+    val testing: String,
+    val copy: String,
+    val copied: String,
     val dayNames: List<String>,
 ) {
     /** WMO weather code (as used by Open-Meteo) to a short description. */
@@ -407,6 +412,11 @@ private val EN = Strings(
     homeOrder = "Order on the home screen",
     secClockWeather = "Clock and weather",
     secAppsButton = "Apps button",
+    test = "Test",
+    testResult = "Test result",
+    testing = "Testing…",
+    copy = "Copy",
+    copied = "Copied",
     dayNames = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
 )
 
@@ -583,6 +593,11 @@ private val NL = EN.copy(
     homeOrder = "Volgorde op het startscherm",
     secClockWeather = "Klok en weer",
     secAppsButton = "Knop Apps",
+    test = "Testen",
+    testResult = "Testresultaat",
+    testing = "Bezig met testen…",
+    copy = "Kopiëren",
+    copied = "Gekopieerd",
     dayNames = listOf("ma", "di", "wo", "do", "vr", "za", "zo"),
 )
 
@@ -760,6 +775,11 @@ private val ZH_HANT = EN.copy(
     homeOrder = "主畫面的次序",
     secClockWeather = "時鐘及天氣",
     secAppsButton = "「應用程式」按鈕",
+    test = "測試",
+    testResult = "測試結果",
+    testing = "測試中…",
+    copy = "複製",
+    copied = "已複製",
     dayNames = listOf("一", "二", "三", "四", "五", "六", "日"),
 )
 
@@ -937,5 +957,10 @@ private val ZH_HANS = EN.copy(
     homeOrder = "主屏幕的顺序",
     secClockWeather = "时钟和天气",
     secAppsButton = "“应用”按钮",
+    test = "测试",
+    testResult = "测试结果",
+    testing = "测试中…",
+    copy = "复制",
+    copied = "已复制",
     dayNames = listOf("一", "二", "三", "四", "五", "六", "日"),
 )
