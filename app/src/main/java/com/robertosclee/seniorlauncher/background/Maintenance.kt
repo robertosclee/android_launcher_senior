@@ -1,5 +1,6 @@
 package com.robertosclee.seniorlauncher.background
 
+import com.robertosclee.seniorlauncher.UserAgent
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -276,6 +277,7 @@ object Maintenance {
             conn.connectTimeout = 15_000
             conn.readTimeout = 15_000
             conn.setRequestProperty("Accept", "application/json, text/plain")
+            UserAgent.applyTo(conn)
             target.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
             val code = conn.responseCode
             if (code !in 200..299) {
@@ -300,6 +302,7 @@ object Maintenance {
             conn.readTimeout = 15_000
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", request.contentType)
+            UserAgent.applyTo(conn)
             target.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
             conn.outputStream.use { it.write(request.body.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode

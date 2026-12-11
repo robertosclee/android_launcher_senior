@@ -1,5 +1,6 @@
 package com.robertosclee.seniorlauncher.background
 
+import com.robertosclee.seniorlauncher.UserAgent
 import android.content.Context
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.config.HttpTarget
@@ -54,6 +55,7 @@ object HttpTester {
                 conn.readTimeout = 15_000
                 // Do not follow redirects: a redirect to Cloudflare's login page is what we want to see.
                 conn.instanceFollowRedirects = false
+                UserAgent.applyTo(conn)
                 headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
                 if (body != null) {
                     conn.doOutput = true

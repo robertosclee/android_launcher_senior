@@ -1,5 +1,6 @@
 package com.robertosclee.seniorlauncher.weather
 
+import com.robertosclee.seniorlauncher.UserAgent
 import com.robertosclee.seniorlauncher.background.EventLog
 import com.robertosclee.seniorlauncher.background.LogKind
 import android.Manifest
@@ -200,7 +201,7 @@ object WeatherRepository {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 10_000
         conn.readTimeout = 15_000
-        conn.setRequestProperty("User-Agent", "SeniorLauncher/1.0")
+        UserAgent.applyTo(conn)
         try {
             if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode} for $url")
             return conn.inputStream.bufferedReader().use { it.readText() }

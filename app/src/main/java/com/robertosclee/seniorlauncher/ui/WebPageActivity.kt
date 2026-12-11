@@ -1,5 +1,6 @@
 package com.robertosclee.seniorlauncher.ui
 
+import com.robertosclee.seniorlauncher.UserAgent
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -104,6 +105,7 @@ class WebPageActivity : ComponentActivity() {
                                     }
                                 }
                             }
+                            settings.userAgentString = "${settings.userAgentString} ${UserAgent.value}"
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.textZoom = 140

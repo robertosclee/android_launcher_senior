@@ -1,5 +1,6 @@
 package com.robertosclee.seniorlauncher.background
 
+import com.robertosclee.seniorlauncher.UserAgent
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -108,6 +109,7 @@ object Updater {
             conn.instanceFollowRedirects = false
             conn.connectTimeout = 20_000
             conn.readTimeout = 60_000
+            UserAgent.applyTo(conn)
             headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
             try {
                 when (val code = conn.responseCode) {
