@@ -228,8 +228,8 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
 private fun HalfButton(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
     Row(
         modifier
-            .height(64.dp)
-            .background(DarkCard)
+            .height(64.dp + KeyEdge)
+            .keyTile(Color(0xFF3A3A3A))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -305,7 +305,7 @@ private fun packTiles(tiles: List<GridEntry>, columns: Int): List<Placement> {
 }
 
 /**
- * A square, sharp-edged tile. Contacts show their photo full-size. The first tap turns the
+ * A rounded tile that looks like a pressable key. Contacts show their photo full-size. The first tap turns the
  * tile around to show what will happen; a second tap (within 10 s) does it.
  */
 @Composable
@@ -338,7 +338,7 @@ private fun TileButton(
                 rotationY = rotation
                 cameraDistance = 12f * density
             }
-            .background(Color(tile.color))
+            .keyTile(Color(tile.color))
             .clickable {
                 if (onTap()) {
                     TileLauncher.launch(context, tile, strings)?.let { error ->
@@ -421,7 +421,7 @@ private fun TileButton(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { rotationY = 180f }
-                    .border(4.dp, Color.White)
+                    .border(4.dp, Color.White, TileShape)
                     .padding(6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceEvenly,

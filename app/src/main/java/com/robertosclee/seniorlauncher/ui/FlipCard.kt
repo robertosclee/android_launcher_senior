@@ -51,7 +51,7 @@ fun FlipCard(
                 rotationY = rotation
                 cameraDistance = 12f * density
             }
-            .background(background)
+            .keyTile(background)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         if (rotation <= 90f) {
@@ -61,7 +61,7 @@ fun FlipCard(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer { rotationY = 180f } // mirrored so it reads correctly after the turn
-                    .border(4.dp, Color.White)
+                    .border(4.dp, Color.White, TileShape)
                     .padding(6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceEvenly,

@@ -80,8 +80,7 @@ fun CalendarTile(tile: Tile, config: LauncherConfig, strings: Strings, compact: 
     Column(
         Modifier
             .fillMaxSize()
-            .clipToBounds()
-            .background(Color(tile.color))
+            .keyTile(Color(tile.color))
             .clickable(onClick = onOpen)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),

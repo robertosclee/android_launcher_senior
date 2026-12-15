@@ -82,20 +82,22 @@ fun AllAppsScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit)
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
             contentPadding = PaddingValues(8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             items(apps, key = { it.packageName }) { app ->
                 val icon = rememberAppIcon(app.packageName, iconPx)
                 Column(
                     Modifier
+                        .keyTile(Color(0xFF2E2E2E))
                         .clickable {
                             TileLauncher.launchApp(context, app.packageName, strings)?.let {
                                 Toast.makeText(context, it, Toast.LENGTH_LONG).show()
                             }
                             onClose()
                         }
-                        .padding(4.dp),
+                        .padding(6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (icon != null) Image(icon, null, Modifier.size(56.dp)) else Spacer(Modifier.size(56.dp))
