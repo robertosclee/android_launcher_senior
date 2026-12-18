@@ -123,11 +123,11 @@ private fun reconnect(ctx: Context, status: PhoneStatus, mobile: Boolean) {
 @Composable
 fun StatusHeader(strings: Strings, config: LauncherConfig) {
     val context = LocalContext.current
-    val onlineColor = Color(config.onlineColor)
+    val onlineColor = legible(Color(config.onlineColor))
     val status = rememberPhoneStatus()
 
     Row(
-        Modifier.fillMaxWidth().background(Color.Black).padding(horizontal = 12.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().headerBackground().padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -154,6 +154,7 @@ private fun BatteryIcon(percent: Int, charging: Boolean) {
         percent < 0 -> Color.Gray
         percent <= 15 -> Offline
         percent <= 30 -> Color(0xFFFFA000)
+        LocalSkin.current.mono -> MonoFill
         else -> Online
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -161,7 +162,7 @@ private fun BatteryIcon(percent: Int, charging: Boolean) {
             Modifier
                 .width(58.dp)
                 .height(30.dp)
-                .border(2.dp, Color.White, RoundedCornerShape(5.dp))
+                .border(2.dp, Ink, RoundedCornerShape(5.dp))
                 .padding(3.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -174,13 +175,13 @@ private fun BatteryIcon(percent: Int, charging: Boolean) {
             )
             Text(
                 if (percent >= 0) "$percent%" else "?",
-                color = Color.White,
+                color = Ink,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
             )
         }
-        Box(Modifier.width(4.dp).height(12.dp).background(Color.White, RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp)))
-        if (charging) Icon(Icons.Filled.Bolt, null, tint = Color(0xFFFFEB3B), modifier = Modifier.size(24.dp))
+        Box(Modifier.width(4.dp).height(12.dp).background(Ink, RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp)))
+        if (charging) Icon(Icons.Filled.Bolt, null, tint = legible(Color(0xFFFFEB3B)), modifier = Modifier.size(24.dp))
     }
 }
 

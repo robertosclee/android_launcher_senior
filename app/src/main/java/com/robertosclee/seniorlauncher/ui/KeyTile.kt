@@ -1,5 +1,8 @@
 package com.robertosclee.seniorlauncher.ui
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.State
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -35,11 +38,18 @@ private val KeySink = 5.dp
  * edge, and it springs back on release or when the touch turns into a scroll. Touches are only
  * watched, never consumed, so the tile's own click/hold handling is unchanged. Content (and
  * anything after this modifier, such as clickable or padding) applies to the face only.
+ *
+ * That is the KEYS theme. The others draw the same tile differently: DEFAULT flat, without the
+ * edge; HUD as a glowing frame in [color]; EREADER and INK as a card with a frosted tint of [color].
+ * They light up or darken while pressed. [strong] marks a tile that must stand out (SOS): it gets
+ * a solid fill in every theme.
  */
-fun Modifier.keyTile(color: Color): Modifier = composed {
+fun Modifier.keyTile(color: Color, strong: Boolean = false): Modifier = composed {
+    val skin = LocalSkin.current
     var pressed by remember { mutableStateOf(false) }
     val sink by animateDpAsState(if (pressed) KeySink else 0.dp, tween(if (pressed) 60 else 140), label = "keySink")
-    this
+    val glow = animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 60 else 200), label = "hudGlow")
+    val touch = this
         .pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -57,11 +67,23 @@ fun Modifier.keyTile(color: Color): Modifier = composed {
                 }
             }
         }
-        .clip(TileShape)
-        .background(darken(color))
-        .padding(top = sink, bottom = KeyEdge - sink)
-        .clip(TileShape)
-        .background(color)
+    when (skin.tiles) {
+        TileStyle.HUD -> touch.hudFrame(hudAccent(color), strong) { glow.value }
+        TileStyle.FLAT -> touch.clip(TileShape).background(color).pressShade(glow)
+        TileStyle.CARD -> touch.clip(skin.cardShape).pressShade(glow).frostedCard(skin, color, strong)
+        TileStyle.KEY -> touch
+            .clip(TileShape)
+            .background(darken(color))
+            .padding(top = sink, bottom = KeyEdge - sink)
+            .clip(TileShape)
+            .background(color)
+    }
+}
+
+/** Darkens the whole tile, photo included, while it is pressed. */
+private fun Modifier.pressShade(glow: State<Float>) = drawWithContent {
+    drawContent()
+    if (glow.value > 0f) drawRect(Color.Black.copy(alpha = 0.2f * glow.value))
 }
 
 private fun darken(c: Color, f: Float = 0.62f) = Color(c.red * f, c.green * f, c.blue * f, c.alpha)

@@ -61,19 +61,19 @@ fun AllAppsScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit)
     }
     BackHandler(onBack = onClose)
 
-    Column(Modifier.fillMaxSize().background(DarkBackground)) {
+    Column(Modifier.fillMaxSize().screenBackground()) {
         Row(
-            Modifier.fillMaxWidth().background(DarkCard).clickable(onClick = onClose).padding(14.dp),
+            Modifier.fillMaxWidth().panelBackground().clickable(onClick = onClose).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Color.White, modifier = Modifier.size(40.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Ink, modifier = Modifier.size(40.dp))
             Spacer(Modifier.width(12.dp))
-            Text(strings.back + "   ·   " + strings.allApps, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(strings.back + "   ·   " + strings.allApps, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
         if (all != null && apps.isEmpty()) {
             Text(
                 strings.noAppsChosen,
-                color = Color.White,
+                color = Ink,
                 fontSize = 24.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(32.dp),
@@ -100,11 +100,11 @@ fun AllAppsScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit)
                         .padding(6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (icon != null) Image(icon, null, Modifier.size(56.dp)) else Spacer(Modifier.size(56.dp))
+                    if (icon != null) Image(icon, null, Modifier.size(56.dp), colorFilter = LocalSkin.current.imageFilter) else Spacer(Modifier.size(56.dp))
                     Spacer(Modifier.height(4.dp))
                     Text(
                         app.label,
-                        color = Color.White,
+                        color = Ink,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center,
                         maxLines = 2,

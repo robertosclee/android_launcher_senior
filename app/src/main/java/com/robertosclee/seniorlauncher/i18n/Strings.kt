@@ -1,5 +1,6 @@
 package com.robertosclee.seniorlauncher.i18n
 
+import com.robertosclee.seniorlauncher.config.AppTheme
 import com.robertosclee.seniorlauncher.config.ContactAction
 import com.robertosclee.seniorlauncher.config.HomeSection
 import com.robertosclee.seniorlauncher.config.Language
@@ -182,6 +183,12 @@ data class Strings(
     val log: String,
     val addLog: String,
     val logEmpty: String,
+    val theme: String,
+    val themeDefault: String,
+    val themeKeys: String,
+    val themeHud: String,
+    val themeEreader: String,
+    val themeInk: String,
     val homeOrder: String,
     val secClockWeather: String,
     val secAppsButton: String,
@@ -206,6 +213,14 @@ data class Strings(
         in 80..82 -> wShowers
         in 95..99 -> wThunder
         else -> wCloudy
+    }
+
+    fun themeName(t: AppTheme): String = when (t) {
+        AppTheme.DEFAULT -> themeDefault
+        AppTheme.KEYS -> themeKeys
+        AppTheme.HUD -> themeHud
+        AppTheme.EREADER -> themeEreader
+        AppTheme.INK -> themeInk
     }
 
     fun section(s: HomeSection): String = when (s) {
@@ -411,6 +426,12 @@ private val EN = Strings(
     log = "Log",
     addLog = "Add log",
     logEmpty = "Nothing logged yet",
+    theme = "Theme",
+    themeDefault = "Default",
+    themeKeys = "Keys",
+    themeHud = "HUD",
+    themeEreader = "E-reader",
+    themeInk = "Ink",
     homeOrder = "Order on the home screen",
     secClockWeather = "Clock and weather",
     secAppsButton = "Apps button",
@@ -594,6 +615,12 @@ private val NL = EN.copy(
     log = "Logboek",
     addLog = "Logboek toevoegen",
     logEmpty = "Nog niets gelogd",
+    theme = "Thema",
+    themeDefault = "Standaard",
+    themeKeys = "Toetsen",
+    themeHud = "HUD",
+    themeEreader = "E-reader",
+    themeInk = "Inkt",
     homeOrder = "Volgorde op het startscherm",
     secClockWeather = "Klok en weer",
     secAppsButton = "Knop Apps",
@@ -778,6 +805,12 @@ private val ZH_HANT = EN.copy(
     log = "記錄",
     addLog = "加入記錄",
     logEmpty = "暫時沒有記錄",
+    theme = "主題",
+    themeDefault = "預設",
+    themeKeys = "按鍵",
+    themeHud = "HUD",
+    themeEreader = "電子書",
+    themeInk = "墨水",
     homeOrder = "主畫面的次序",
     secClockWeather = "時鐘及天氣",
     secAppsButton = "「應用程式」按鈕",
@@ -962,6 +995,12 @@ private val ZH_HANS = EN.copy(
     log = "记录",
     addLog = "添加记录",
     logEmpty = "暂时没有记录",
+    theme = "主题",
+    themeDefault = "默认",
+    themeKeys = "按键",
+    themeHud = "HUD",
+    themeEreader = "电子书",
+    themeInk = "墨水",
     homeOrder = "主屏幕的顺序",
     secClockWeather = "时钟和天气",
     secAppsButton = "“应用”按钮",

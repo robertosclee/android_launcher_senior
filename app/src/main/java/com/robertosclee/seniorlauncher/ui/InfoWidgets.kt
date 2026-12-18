@@ -129,19 +129,19 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings, flip: FlipState, onCl
                     Icon(
                         current?.let { weatherIcon(it.weatherCode) } ?: Icons.Filled.Cloud,
                         contentDescription = null,
-                        tint = Color(0xFFFFD54F),
+                        tint = legible(Color(0xFFFFD54F)),
                         modifier = Modifier.size(36.dp),
                     )
                     Text(
                         current?.let { "${Math.round(it.temperatureC)}°" } ?: "–",
-                        color = Color.White,
+                        color = Ink,
                         fontSize = 30.sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
                 Text(
                     current?.let { strings.weatherText(it.weatherCode) } ?: strings.weatherUnavailable,
-                    color = Color.White,
+                    color = Ink,
                     fontSize = 16.sp,
                     maxLines = 2,
                     lineHeight = 18.sp,
@@ -178,13 +178,13 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings, flip: FlipState, onCl
                     Icon(
                         if (wet) Icons.Filled.Umbrella else Icons.Filled.WbSunny,
                         contentDescription = null,
-                        tint = if (wet) Color(0xFFB3E5FC) else Color(0xFFFFD54F),
+                        tint = legible(if (wet) Color(0xFFB3E5FC) else Color(0xFFFFD54F)),
                         modifier = Modifier.size(24.dp),
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         rainText,
-                        color = Color.White,
+                        color = Ink,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
@@ -193,7 +193,7 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings, flip: FlipState, onCl
                 }
                 if (ageMin != null) Text(
                     if (ageMin < 1) strings.updatedJustNow else strings.updatedAgo.format(ageMin),
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = Ink.copy(alpha = 0.7f),
                     fontSize = 11.sp,
                     lineHeight = 12.sp,
                 )
@@ -245,9 +245,9 @@ private fun ClockCard(config: LauncherConfig, strings: Strings, now: Long, flip:
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(timeFormat.format(date), color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp, maxLines = 1)
-            Text(dayFormat.format(date), color = Color.White, fontSize = 15.sp, maxLines = 1)
-            Text(dateFormat.format(date), color = Color.LightGray, fontSize = 15.sp, maxLines = 1)
+            ClockText(timeFormat.format(date))
+            Text(dayFormat.format(date), color = Ink, fontSize = 15.sp, maxLines = 1)
+            Text(dateFormat.format(date), color = dimInk(Color.LightGray), fontSize = 15.sp, maxLines = 1)
         }
     }
 }
@@ -293,14 +293,16 @@ private fun RainGraph(points: List<RainPoint>, modifier: Modifier) {
         val f = SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
         (0..3).map { f.format(Date(now + it * 3_600_000L)) }
     }
+    val ink = Ink
+    val barColor = legible(Color(0xFFB3E5FC))
     Column(modifier) {
         Canvas(Modifier.fillMaxWidth().weight(1f)) {
             val w = size.width
             val h = size.height
-            drawLine(Color.White.copy(alpha = 0.6f), Offset(0f, h), Offset(w, h), strokeWidth = 2f)
+            drawLine(ink.copy(alpha = 0.6f), Offset(0f, h), Offset(w, h), strokeWidth = 2f)
             for (i in 1..2) {
                 val x = w * i / 3f
-                drawLine(Color.White.copy(alpha = 0.3f), Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
+                drawLine(ink.copy(alpha = 0.3f), Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
             }
             for ((index, p) in points.withIndex()) {
                 val start = (p.t - now).coerceAtLeast(0)
@@ -313,14 +315,14 @@ private fun RainGraph(points: List<RainPoint>, modifier: Modifier) {
                 val frac = sqrt(p.mm.coerceIn(0.0, 5.0) / 5.0).toFloat()
                 if (frac <= 0f) continue
                 drawRect(
-                    color = Color(0xFFB3E5FC),
+                    color = barColor,
                     topLeft = Offset(x0, h * (1 - frac)),
                     size = Size((x1 - x0 - 1f).coerceAtLeast(1f), h * frac),
                 )
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            hourLabels.forEach { Text(it, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp) }
+            hourLabels.forEach { Text(it, color = Ink.copy(alpha = 0.8f), fontSize = 11.sp) }
         }
     }
 }
@@ -421,20 +423,20 @@ fun PhotoSlideshow(config: LauncherConfig, strings: Strings, flip: FlipState, mo
             if (i?.place != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Place, null, tint = Color(0xFFFF5252), modifier = Modifier.size(30.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(i.place, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.Center)
+                Text(i.place, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.Center)
             }
             if (i?.takenMillis != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.CalendarMonth, null, tint = Color.White, modifier = Modifier.size(30.dp))
+                Icon(Icons.Filled.CalendarMonth, null, tint = Ink, modifier = Modifier.size(30.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(dateFormat.format(Date(i.takenMillis)), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(dateFormat.format(Date(i.takenMillis)), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
-            Text(strings.tapAgainOpen, color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center)
+            Text(strings.tapAgainOpen, color = Ink, fontSize = 16.sp, textAlign = TextAlign.Center)
         },
     ) {
         if (empty || bitmap == null) {
             Text(
                 if (empty) strings.noPhotos else "",
-                color = Color.White,
+                color = Ink,
                 fontSize = 20.sp,
                 modifier = Modifier.align(Alignment.Center),
             )
@@ -445,6 +447,7 @@ fun PhotoSlideshow(config: LauncherConfig, strings: Strings, flip: FlipState, mo
                         bitmap = bmp.asImageBitmap(),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
+                        colorFilter = LocalSkin.current.imageFilter,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

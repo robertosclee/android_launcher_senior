@@ -91,21 +91,21 @@ fun LogTile(tile: Tile, strings: Strings, compact: Boolean, onOpen: () -> Unit) 
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.AutoMirrored.Filled.ListAlt, null, tint = Color.White, modifier = Modifier.size(if (compact) 20.dp else 24.dp))
+            Icon(Icons.AutoMirrored.Filled.ListAlt, null, tint = tileIcon(Color(tile.color)), modifier = Modifier.size(if (compact) 20.dp else 24.dp))
             Spacer(Modifier.width(6.dp))
-            Text(tile.label, color = Color.White, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(tile.label, color = Ink, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         if (entries.isEmpty()) {
-            Text(strings.logEmpty, color = Color.White, fontSize = size)
+            Text(strings.logEmpty, color = Ink, fontSize = size)
         }
         entries.take(8).forEach { e ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val (icon, tint) = kindIcon(e.kind)
-                Icon(icon, null, tint = tint, modifier = Modifier.size(if (compact) 14.dp else 18.dp))
+                Icon(icon, null, tint = legible(tint), modifier = Modifier.size(if (compact) 14.dp else 18.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(
                     whenText(e.time) + ": " + e.text,
-                    color = Color.White,
+                    color = Ink,
                     fontSize = size,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -121,19 +121,19 @@ fun LogScreen(strings: Strings, onClose: () -> Unit) {
     val context = LocalContext.current
     val entries by remember { EventLog.entries(context) }.collectAsState()
     BackHandler(onBack = onClose)
-    Column(Modifier.fillMaxSize().background(DarkBackground)) {
+    Column(Modifier.fillMaxSize().screenBackground()) {
         Row(
-            Modifier.fillMaxWidth().background(DarkCard).clickable(onClick = onClose).padding(14.dp),
+            Modifier.fillMaxWidth().panelBackground().clickable(onClick = onClose).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Color.White, modifier = Modifier.size(40.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Ink, modifier = Modifier.size(40.dp))
             Spacer(Modifier.width(12.dp))
-            Text(strings.back + "   ·   " + strings.log, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(strings.back + "   ·   " + strings.log, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
         if (entries.isEmpty()) {
             Text(
                 strings.logEmpty,
-                color = Color.White,
+                color = Ink,
                 fontSize = 22.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(32.dp),
@@ -153,14 +153,14 @@ fun LogScreen(strings: Strings, onClose: () -> Unit) {
 private fun LogRow(e: LogEntry) {
     val (icon, tint) = kindIcon(e.kind)
     Row(
-        Modifier.fillMaxWidth().background(DarkCard).padding(10.dp),
+        Modifier.fillMaxWidth().panelBackground().padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(28.dp))
+        Icon(icon, null, tint = legible(tint), modifier = Modifier.size(28.dp))
         Spacer(Modifier.width(10.dp))
         Column {
-            Text(whenText(e.time), color = Color(0xFFBDBDBD), fontSize = 15.sp)
-            Text(e.text, color = Color.White, fontSize = 19.sp)
+            Text(whenText(e.time), color = dimInk(Color(0xFFBDBDBD)), fontSize = 15.sp)
+            Text(e.text, color = Ink, fontSize = 19.sp)
         }
     }
 }

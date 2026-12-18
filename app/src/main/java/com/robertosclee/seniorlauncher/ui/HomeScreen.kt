@@ -1,5 +1,6 @@
 package com.robertosclee.seniorlauncher.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -76,8 +77,6 @@ import androidx.compose.runtime.produceState
 import com.robertosclee.seniorlauncher.calls.BadgeCounts
 import com.robertosclee.seniorlauncher.calls.Badges
 
-val DarkBackground = Color(0xFF101010)
-val DarkCard = Color(0xFF1E1E1E)
 private const val FLIP_TIMEOUT_MS = 10_000L
 
 @Composable
@@ -99,7 +98,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
         }
     }
 
-    Column(Modifier.fillMaxSize().background(DarkBackground)) {
+    Column(Modifier.fillMaxSize().screenBackground()) {
         StatusHeader(strings, config)
         OfflineBanner(strings)
         LowBatteryBanner(strings, config.lowBatteryPercent)
@@ -182,7 +181,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
                         if (config.tiles.isEmpty() && favTiles.isEmpty()) {
                             Text(
                                 strings.noTilesYet,
-                                color = Color.White,
+                                color = Ink,
                                 textAlign = TextAlign.Center,
                                 fontSize = 24.sp,
                                 modifier = Modifier.fillMaxWidth().padding(32.dp),
@@ -235,9 +234,9 @@ private fun HalfButton(icon: ImageVector, label: String, modifier: Modifier, onC
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(32.dp))
+        Icon(icon, null, tint = Ink, modifier = Modifier.size(32.dp))
         Spacer(Modifier.width(10.dp))
-        Text(label, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -330,15 +329,17 @@ private fun TileButton(
     val rotation by animateFloatAsState(if (armed) 180f else 0f, animationSpec = tween(400), label = "flip")
     val density = LocalDensity.current.density
     val labelSize = if (compact) 16.sp else 22.sp
+    // SOS is a solid tile in every theme, so its text colour can differ from the other tiles'.
+    val skin = LocalSkin.current.let { if (tile.type == TileType.SOS) it.onStrong() else it }
 
-    Box(
+    CompositionLocalProvider(LocalSkin provides skin) { Box(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
                 rotationY = rotation
                 cameraDistance = 12f * density
             }
-            .keyTile(Color(tile.color))
+            .keyTile(Color(tile.color), strong = tile.type == TileType.SOS)
             .clickable {
                 if (onTap()) {
                     TileLauncher.launch(context, tile, strings)?.let { error ->
@@ -352,7 +353,7 @@ private fun TileButton(
             if (tile.type == TileType.SOS) {
                 Text(
                     "SOS",
-                    color = Color.White,
+                    color = Ink,
                     fontSize = if (compact) 34.sp else 52.sp,
                     fontWeight = FontWeight.Black,
                     modifier = Modifier.align(Alignment.Center),
@@ -362,12 +363,14 @@ private fun TileButton(
                     bitmap = image,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    colorFilter = skin.imageFilter,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else if (image != null) {
                 Image(
                     bitmap = image,
                     contentDescription = null,
+                    colorFilter = skin.imageFilter,
                     modifier = Modifier.fillMaxSize(0.55f).align(Alignment.Center).offset(y = (-10).dp),
                 )
             } else {
@@ -378,7 +381,7 @@ private fun TileButton(
                         TileType.APP, TileType.SOS, TileType.CALENDAR, TileType.LOG -> Icons.Filled.Apps
                     },
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = tileIcon(Color(tile.color)),
                     modifier = Modifier.fillMaxSize(0.55f).align(Alignment.Center).offset(y = (-10).dp),
                 )
             }
@@ -391,8 +394,9 @@ private fun TileButton(
             }
             if (showLabel) Text(
                 tile.label,
-                color = Color.White,
+                color = Ink,
                 fontSize = labelSize,
+                fontFamily = skin.titleFont,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -400,7 +404,7 @@ private fun TileButton(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.55f))
+                    .background(skin.labelStrip)
                     .padding(vertical = 4.dp, horizontal = 2.dp),
             )
         } else {
@@ -421,30 +425,31 @@ private fun TileButton(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { rotationY = 180f }
-                    .border(4.dp, Color.White, TileShape)
+                    .border(4.dp, Ink, LocalSkin.current.backShape)
                     .padding(6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceEvenly,
             ) {
-                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.fillMaxSize(0.35f))
+                Icon(icon, contentDescription = null, tint = tileIcon(Color(tile.color)), modifier = Modifier.fillMaxSize(0.35f))
                 Text(
                     tile.label,
-                    color = Color.White,
+                    color = Ink,
                     fontSize = labelSize,
+                    fontFamily = skin.titleFont,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     hint,
-                    color = Color.White,
+                    color = Ink,
                     fontSize = if (compact) 12.sp else 16.sp,
                     textAlign = TextAlign.Center,
                     lineHeight = if (compact) 14.sp else 19.sp,
                 )
             }
         }
-    }
+    } }
 }
 
 /** Missed calls / unread messages: coloured pill with an icon and the number. */
@@ -469,7 +474,7 @@ private fun CountBadge(count: Int, icon: ImageVector, color: Color) {
 private fun ActionBadge(action: ContactAction) {
     val (icon, bg) = actionIcon(action)
     Box(
-        Modifier.size(34.dp).clip(CircleShape).background(bg),
+        Modifier.size(34.dp).clip(CircleShape).background(if (LocalSkin.current.mono) Ink else bg),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))

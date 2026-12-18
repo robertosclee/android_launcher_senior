@@ -26,6 +26,12 @@ object SettingsHelp {
     }
 
     private val HELP: Map<String, List<String>> = mapOf(
+        "theme" to listOf(
+            "Default: flat coloured tiles. Keys: tiles with a darker edge, like buttons. HUD: glowing outlines on black. E-reader: frosted colours on light grey. Ink: dark ink on paper with muted, frosted colours. They all work the same.",
+            "Standaard: vlakke gekleurde tegels. Toetsen: tegels met een donkere rand, als knoppen. HUD: lichtgevende randen op zwart. E-reader: matte, zachte kleuren op lichtgrijs. Inkt: donkere inkt op papier met gedempte, matte kleuren. Ze werken allemaal hetzelfde.",
+            "預設：平面彩色方塊。按鍵：帶深色底邊的方塊，像按鈕。HUD：黑底發光外框。電子書：淺灰底配柔和磨砂色。墨水：紙底深色墨水，配更淡的磨砂色。操作方式全部相同。",
+            "默认：平面彩色方块。按键：带深色底边的方块，像按钮。HUD：黑底发光外框。电子书：浅灰底配柔和磨砂色。墨水：纸底深色墨水，配更淡的磨砂色。操作方式全部相同。",
+        ),
         "homeOrder" to listOf(
             "Move the parts of the home screen up or down. A photo slideshow narrower than the screen sits inside the first group of tiles after it.",
             "Zet de onderdelen van het startscherm hoger of lager. Een fotoshow smaller dan het scherm staat in de eerste groep tegels erna.",

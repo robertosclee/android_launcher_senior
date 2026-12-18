@@ -1,5 +1,9 @@
 package com.robertosclee.seniorlauncher
 
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.graphics.toArgb
+import com.robertosclee.seniorlauncher.ui.skinFor
+import com.robertosclee.seniorlauncher.config.AppTheme
 import android.Manifest
 import android.app.ActivityManager
 import android.content.Intent
@@ -53,7 +57,10 @@ class MainActivity : ComponentActivity() {
             val config by repo.config.collectAsStateWithLifecycle()
             val strings = Strings.forLanguage(config.language)
             LaunchedEffect(config.kioskMode, config.tiles) { applyKiosk(config) }
-            SeniorTheme {
+            // The settings screen always keeps the plain light look.
+            val theme = if (showSettings) AppTheme.DEFAULT else config.theme
+            LaunchedEffect(theme) { colorSystemBars(theme) }
+            SeniorTheme(theme) {
                 if (showSettings) {
                     BackHandler { showSettings = false }
                     SettingsScreen(
@@ -85,6 +92,18 @@ class MainActivity : ComponentActivity() {
         Maintenance.ensureWifiOn(this)
         GuardianService.start(this)
         applyKiosk(config)
+    }
+
+    /** The phone's own status bar continues the theme's background, with readable icons. */
+    @Suppress("DEPRECATION")
+    private fun colorSystemBars(theme: AppTheme) {
+        val skin = skinFor(theme)
+        window.statusBarColor = skin.header.toArgb()
+        window.navigationBarColor = skin.header.toArgb()
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = skin.light
+            isAppearanceLightNavigationBars = skin.light
+        }
     }
 
     /** Kiosk mode (device owner only): pin the launcher so Home/Back/recents can't leave it. */

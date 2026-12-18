@@ -1,5 +1,6 @@
 package com.robertosclee.seniorlauncher.ui
 
+import com.robertosclee.seniorlauncher.config.AppTheme
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -201,6 +202,21 @@ fun SettingsScreen(
                         selected = config.language,
                         label = { Strings.languageName(it) },
                         onSelect = { lang -> repo.update { it.copy(language = lang) } },
+                    )
+                }
+            }
+        }
+
+        if (tab == 0) {
+            // ---- Theme ----
+            item { SectionTitle(strings.theme, h("theme")) }
+            item {
+                SettingsCard {
+                    ChipRow(
+                        options = AppTheme.entries,
+                        selected = config.theme,
+                        label = { strings.themeName(it) },
+                        onSelect = { t -> repo.update { it.copy(theme = t) } },
                     )
                 }
             }

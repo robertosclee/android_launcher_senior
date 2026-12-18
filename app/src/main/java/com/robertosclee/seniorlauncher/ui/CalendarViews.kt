@@ -86,11 +86,11 @@ fun CalendarTile(tile: Tile, config: LauncherConfig, strings: Strings, compact: 
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.CalendarMonth, null, tint = Color.White, modifier = Modifier.size(if (compact) 20.dp else 26.dp))
+            Icon(Icons.Filled.CalendarMonth, null, tint = tileIcon(Color(tile.color)), modifier = Modifier.size(if (compact) 20.dp else 26.dp))
             Spacer(Modifier.width(6.dp))
             Text(
                 today.format(DateTimeFormatter.ofPattern("EEEE d MMMM", strings.locale)),
-                color = Color.White,
+                color = Ink,
                 fontSize = if (compact) 15.sp else 19.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -108,7 +108,7 @@ fun CalendarTile(tile: Tile, config: LauncherConfig, strings: Strings, compact: 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 timeText(e, strings) + ":",
-                                color = Color.White,
+                                color = Ink,
                                 fontSize = if (compact) 14.sp else 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -116,7 +116,7 @@ fun CalendarTile(tile: Tile, config: LauncherConfig, strings: Strings, compact: 
                             )
                             Text(
                                 e.title,
-                                color = Color.White,
+                                color = Ink,
                                 fontSize = if (compact) 14.sp else 18.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -131,7 +131,7 @@ fun CalendarTile(tile: Tile, config: LauncherConfig, strings: Strings, compact: 
 
 @Composable
 private fun SmallLine(text: String, compact: Boolean) {
-    Text(text, color = Color.White, fontSize = if (compact) 14.sp else 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(text, color = Ink, fontSize = if (compact) 14.sp else 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 /** Full-screen list of the coming [LauncherConfig.calendarDays] days, with a big Back bar. */
@@ -142,20 +142,20 @@ fun AgendaScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit) 
     val today = LocalDate.now()
     val dayFormat = DateTimeFormatter.ofPattern("EEEE d MMMM", strings.locale)
 
-    Column(Modifier.fillMaxSize().background(DarkBackground)) {
+    Column(Modifier.fillMaxSize().screenBackground()) {
         Row(
-            Modifier.fillMaxWidth().background(DarkCard).clickable(onClick = onClose).padding(14.dp),
+            Modifier.fillMaxWidth().panelBackground().clickable(onClick = onClose).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Color.White, modifier = Modifier.size(40.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Ink, modifier = Modifier.size(40.dp))
             Spacer(Modifier.width(12.dp))
-            Text(strings.back + "   ·   " + strings.calendar, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(strings.back + "   ·   " + strings.calendar, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
         val list = events
         if (list != null && list.isEmpty()) {
             Text(
                 strings.noAppointments,
-                color = Color.White,
+                color = Ink,
                 fontSize = 24.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(32.dp),
@@ -175,7 +175,7 @@ fun AgendaScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit) 
                     }
                     Text(
                         name.replaceFirstChar { it.titlecase(strings.locale) },
-                        color = if (day == today) Color(0xFFFFEA00) else Color.White,
+                        color = if (day == today) legible(Color(0xFFFFEA00)) else Ink,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
@@ -189,19 +189,19 @@ fun AgendaScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit) 
 
 @Composable
 private fun AgendaRow(e: CalendarEvent, strings: Strings) {
-    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).background(DarkCard)) {
+    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).panelBackground()) {
         Box(Modifier.width(8.dp).fillMaxHeight().background(Color(e.color or 0xFF000000.toInt())))
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
             Text(
                 timeText(e, strings) + ":",
-                color = Color.White,
+                color = Ink,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.widthIn(min = 80.dp),
             )
             Column(Modifier.weight(1f)) {
-                Text(e.title, color = Color.White, fontSize = 22.sp)
-                if (e.location != null) Text(e.location, color = Color(0xFFBDBDBD), fontSize = 17.sp)
+                Text(e.title, color = Ink, fontSize = 22.sp)
+                if (e.location != null) Text(e.location, color = dimInk(Color(0xFFBDBDBD)), fontSize = 17.sp)
             }
         }
     }

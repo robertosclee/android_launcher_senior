@@ -5,6 +5,14 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class Language { EN, NL, ZH_HANS, ZH_HANT }
 
+/**
+ * Look of the home screen. DEFAULT = flat coloured tiles; KEYS = the same tiles with a darker
+ * bottom edge, like pressable keys; HUD = glowing outlines on black; EREADER = frosted tile
+ * colours on light grey; INK = dark ink on warm paper with more muted frosted colours.
+ */
+@Serializable
+enum class AppTheme { DEFAULT, KEYS, HUD, EREADER, INK }
+
 @Serializable
 enum class TileType { APP, CONTACT, WEB, SOS, CALENDAR, LOG }
 
@@ -65,6 +73,7 @@ data class Reminder(
 @Serializable
 data class LauncherConfig(
     val language: Language = Language.ZH_HANT,
+    val theme: AppTheme = AppTheme.DEFAULT,
     val columns: Int = 3,
     /** PIN that guards the settings screen. */
     val pin: String = "1234",

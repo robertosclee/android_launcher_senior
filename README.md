@@ -231,3 +231,12 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
   the JSON report as `%name` (`%charging`, `%network`, `%ring_volume_percent`, `%time`, ...). Without location: empty.
   In Home Assistant, form fields are in `trigger.data` (not `trigger.json`).
 - Pasted JSON is cleaned (smart quotes, invisible spaces), errors name the exact problem.
+
+### Themes
+- Settings → Screen → **Theme** (settings JSON: `"theme"`):
+  *Default* (`DEFAULT`, flat coloured tiles), *Keys* (`KEYS`, tiles with a darker bottom edge, the look up to
+  version 1.40), *HUD* (`HUD`, glowing outlines on black), *E-reader* (`EREADER`, frosted tile colours on
+  light grey, serif titles) and *Ink* (`INK`, dark ink on warm paper with more muted frosted colours).
+  In E-reader and Ink, photos, contact pictures and app icons are frosted as well.
+- A theme covers the home screen, Apps, agenda and log. Settings, incoming calls and full-screen alerts look
+  the same in all of them.
