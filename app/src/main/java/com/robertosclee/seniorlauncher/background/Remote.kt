@@ -129,6 +129,7 @@ object RemoteConfigSync {
         remoteConfig = remote.remoteConfig ?: local.remoteConfig,
         commands = remote.commands ?: local.commands,
         heartbeat = remote.heartbeat ?: local.heartbeat,
+        trackTarget = remote.trackTarget ?: local.trackTarget,
         photoFolders = remote.photoFolders.ifEmpty { local.photoFolders },
     )
 

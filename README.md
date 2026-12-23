@@ -170,7 +170,7 @@ phone when the remote file leaves them out. Easy place: HA `/config/www/senior-l
 ## App updates (no Play Store)
 Every push to `main` runs `.github/workflows/release.yml`: it builds a signed release APK and publishes
 it as GitHub release `v<commit count>` (version code = number of commits). The launcher checks the
-latest release every few hours (or with the HA command `update`, or Settings → App updates → Check now),
+latest release twice a day (or with the HA command `update`, or Settings → App updates → Check now),
 downloads the APK, checks its sha256 and installs it. As device owner the install is silent; otherwise
 Android shows one "Update?" screen.
 
@@ -231,6 +231,27 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
   the JSON report as `%name` (`%charging`, `%network`, `%ring_volume_percent`, `%time`, ...). Without location: empty.
   In Home Assistant, form fields are in `trigger.data` (not `trigger.json`).
 - Pasted JSON is cleaned (smart quotes, invisible spaces), errors name the exact problem.
+
+## Round 12
+- **Status report on/off**: Settings → Remote → "Send regular status reports" (`reportsEnabled`). Off stops the
+  regular reports only. Events (SOS, low battery, reminders, ...) and the `report` command are still sent;
+  to send nothing at all, clear the address.
+- **Location tracking** (`trackLocation`, off by default; Settings → Remote), like a Tasker profile. It works
+  with the status report off. Triggers: significant motion (`trackSignificantMotion`), every 25 steps
+  (`trackSteps`, 0 = off), every 15 minutes (`trackIntervalMinutes`, 0 = off).
+  - Each trigger asks for a new location for at most 5 seconds, else uses the last known one, and POSTs it with a
+    30-second timeout. A trigger that comes while a request is running is skipped.
+  - Goes to `trackTarget` (same format as the status report, body template included), or to the status-report
+    address when empty. Same fields as the status report, with `reason` = `tracking_motion`, `tracking_steps` or
+    `tracking_interval`, and `location_source` = `current` or `last_known` (see `location_time`).
+  - `trackTrustAnyCertificate` (on): accepts any HTTPS certificate, for these requests only. Anyone on the network
+    path can then read the location and headers, so switch it off when the server has a normal certificate.
+  - Set the phone's location permission to *Allow all the time* and allow the app to run in the background
+    (buttons in the same section).
+  - Switching the phone's location on (`trackEnableLocation`) only works as device owner, or after this once:
+    `adb shell pm grant com.robertosclee.seniorlauncher android.permission.WRITE_SECURE_SETTINGS`
+  - The log only shows when tracking starts or stops working, not every location. The last result is in the settings.
+- **App updates** are checked at most twice a day (`updateCheckHours`, minimum 12; older settings are raised to 12).
 
 ### Themes
 - Settings → Screen → **Theme** (settings JSON: `"theme"`):

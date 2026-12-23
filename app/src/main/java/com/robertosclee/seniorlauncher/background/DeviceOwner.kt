@@ -38,6 +38,9 @@ object DeviceOwner {
         }
     }
 
+    @androidx.annotation.RequiresApi(30)
+    fun enableLocation(ctx: Context) = dpm(ctx).setLocationEnabled(admin(ctx), true)
+
     /**
      * Kiosk mode: only the launcher and the apps it needs may run, and the Home / Back buttons
      * cannot leave them. Returns false when not device owner.

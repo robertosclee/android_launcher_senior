@@ -1,11 +1,15 @@
 package com.robertosclee.seniorlauncher.background
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.content.ContextCompat
 import com.robertosclee.seniorlauncher.calls.CallNotificationListener
 import com.robertosclee.seniorlauncher.calls.WhatsAppCallService
 
@@ -38,6 +42,16 @@ object Permissions {
 
     fun openInstallSettings(ctx: Context) =
         open(ctx, Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}")))
+
+    /** Location "Allow all the time", needed to get a location while the screen is off. */
+    fun hasLocationAlways(ctx: Context): Boolean =
+        listOfNotNull(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            if (Build.VERSION.SDK_INT >= 29) Manifest.permission.ACCESS_BACKGROUND_LOCATION else null,
+        ).all { ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED }
+
+    fun openAppSettings(ctx: Context) =
+        open(ctx, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
 
     fun hasCallHelper(ctx: Context): Boolean = WhatsAppCallService.isEnabled(ctx)
 
