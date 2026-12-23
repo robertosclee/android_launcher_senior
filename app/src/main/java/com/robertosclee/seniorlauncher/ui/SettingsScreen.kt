@@ -78,6 +78,7 @@ import com.robertosclee.seniorlauncher.background.GuardianService
 import com.robertosclee.seniorlauncher.weather.LatLon
 import com.robertosclee.seniorlauncher.weather.WeatherRepository
 import com.robertosclee.seniorlauncher.background.LastRun
+import com.robertosclee.seniorlauncher.background.LocationTracker
 import com.robertosclee.seniorlauncher.background.Maintenance
 import com.robertosclee.seniorlauncher.background.Permissions
 import com.robertosclee.seniorlauncher.config.HttpTarget
@@ -127,6 +128,7 @@ fun SettingsScreen(
     var editingReminder by remember { mutableStateOf<Reminder?>(null) }
     var remoteResult by remember { mutableStateOf(RemoteConfigSync.lastResult(context)) }
     var updateResult by remember { mutableStateOf(Updater.lastResult(context)) }
+    var trackResult by remember { mutableStateOf(LocationTracker.lastResult(context)) }
     val scope = rememberCoroutineScope()
     /** Full report of the last "Test" request; shown in a window while not null. */
     var testResult by remember { mutableStateOf<String?>(null) }
@@ -589,6 +591,7 @@ fun SettingsScreen(
             item { SectionTitle(strings.statusRequest, h("statusRequest")) }
             item {
                 SettingsCard {
+                    LabeledSwitch(strings.reportsEnabled, h("reportsEnabled"), config.reportsEnabled) { on -> repo.update { it.copy(reportsEnabled = on) } }
                     OutlinedTextField(
                         value = httpText,
                         onValueChange = { httpText = it },
@@ -632,6 +635,60 @@ fun SettingsScreen(
                         TextButton(onClick = { lastRun = LastRun.get(context) }) { Text("↻") }
                     }
                     Text("${strings.lastRun}: ${lastRun ?: "–"}", fontSize = 14.sp, color = Color.DarkGray)
+                }
+            }
+        }
+
+        if (tab == 2) {
+            // ---- Location tracking ----
+            item { SectionTitle(strings.tracking, h("tracking")) }
+            item {
+                SettingsCard {
+                    LabeledSwitch(strings.trackLocation, h("trackLocation"), config.trackLocation) { on -> repo.update { it.copy(trackLocation = on) } }
+                    if (config.trackLocation) {
+                        PermissionButton(strings.permLocationAlways, h("permLocationAlways"), Permissions.hasLocationAlways(context)) {
+                            Permissions.openAppSettings(context)
+                        }
+                        PermissionButton(strings.permBattery, h("permBattery"), Permissions.ignoresBatteryOptimizations(context)) {
+                            Permissions.openBatterySettings(context)
+                        }
+                        HorizontalDivider()
+                        Label(strings.trackAddress, h("trackAddress"))
+                        HttpTargetEditor(config.trackTarget, HTTP_FORM_EXAMPLE, strings, onTest = { runTest(TestKind.TRACKING, it) }) { t -> repo.update { it.copy(trackTarget = t) } }
+                        LabeledSwitch(strings.trackAnyCertificate, h("trackAnyCertificate"), config.trackTrustAnyCertificate) { on ->
+                            repo.update { it.copy(trackTrustAnyCertificate = on) }
+                        }
+                        HorizontalDivider()
+                        LabeledSwitch(strings.trackMotion, h("trackMotion"), config.trackSignificantMotion) { on ->
+                            repo.update { it.copy(trackSignificantMotion = on) }
+                        }
+                        Label(strings.trackSteps, h("trackSteps"))
+                        ChipRow(
+                            options = listOf(0, 25, 50, 100, 250),
+                            selected = config.trackSteps,
+                            label = { if (it == 0) "–" else it.toString() },
+                            onSelect = { n -> repo.update { it.copy(trackSteps = n) } },
+                        )
+                        Label(strings.trackInterval, h("trackInterval"))
+                        ChipRow(
+                            options = listOf(0, 5, 15, 30, 60),
+                            selected = config.trackIntervalMinutes,
+                            label = { if (it == 0) "–" else it.toString() },
+                            onSelect = { n -> repo.update { it.copy(trackIntervalMinutes = n) } },
+                        )
+                        LabeledSwitch(strings.trackEnableLocation, h("trackEnableLocation"), config.trackEnableLocation) { on ->
+                            repo.update { it.copy(trackEnableLocation = on) }
+                        }
+                        if (config.trackEnableLocation && !LocationTracker.canSwitchLocationOn(context)) {
+                            h("trackNeedsAdb")?.let { HelpText(it) }
+                        }
+                        HorizontalDivider()
+                        OutlinedButton(onClick = {
+                            trackResult = "…"
+                            scope.launch { trackResult = LocationTracker.report(context, "tracking_manual") }
+                        }) { Text(strings.trackSendNow) }
+                        Text("${strings.lastRun}: ${trackResult ?: "–"}", fontSize = 14.sp, color = Color.DarkGray)
+                    }
                 }
             }
         }

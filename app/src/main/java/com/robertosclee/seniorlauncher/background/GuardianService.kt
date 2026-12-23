@@ -25,12 +25,14 @@ import com.robertosclee.seniorlauncher.MainActivity
 import com.robertosclee.seniorlauncher.R
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.calls.IncomingCalls
+import com.robertosclee.seniorlauncher.config.MIN_UPDATE_CHECK_HOURS
 import com.robertosclee.seniorlauncher.i18n.Strings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 
 /**
@@ -38,6 +40,7 @@ import kotlinx.coroutines.launch
  *  - switches Wi-Fi back on the moment it is turned off (unless airplane mode is on),
  *  - keeps the ring volume right, switching between day and night volume on time,
  *  - watches the location and sends status reports more often while the phone is moving,
+ *  - runs the location tracking triggers ([LocationTracker]),
  *  - shows the big answer/decline screen for incoming phone calls.
  */
 class GuardianService : Service() {
@@ -125,13 +128,24 @@ class GuardianService : Service() {
                 delay(config.commandPollMinutes.coerceAtLeast(1) * 60_000L)
             }
         }
+        // Location tracking: (re)start the triggers whenever its settings change.
+        scope.launch {
+            (application as SeniorLauncherApp).configRepository.config
+                .distinctUntilChangedBy {
+                    listOf(it.trackLocation, it.trackSignificantMotion, it.trackSteps, it.trackIntervalMinutes, it.language)
+                }
+                .collect { c ->
+                    runCatching { LocationTracker.start(this@GuardianService, c) }.onFailure { Log.w(TAG, "Tracking", it) }
+                    (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, buildNotification())
+                }
+        }
         // App updates.
         scope.launch {
             delay(60_000)
             while (true) {
                 val c = config
                 val due = System.currentTimeMillis() - Updater.lastCheck(this@GuardianService) >=
-                    c.updateCheckHours.coerceAtLeast(1) * 3_600_000L
+                    c.updateCheckHours.coerceAtLeast(MIN_UPDATE_CHECK_HOURS) * 3_600_000L
                 if (c.updates != null && due) runCatching { Updater.check(this@GuardianService) }
                 delay(15 * 60_000L)
             }
@@ -155,6 +169,7 @@ class GuardianService : Service() {
         runCatching { unregisterReceiver(receiver) }
         runCatching { (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(locationListener) }
         scope.cancel()
+        LocationTracker.stop(this)
         super.onDestroy()
     }
 
@@ -199,8 +214,8 @@ class GuardianService : Service() {
 
     private suspend fun maybeReport(forceReason: String?) {
         val c = config
-        if (c.heartbeat == null) return
-        val moving = isMoving()
+        val moving = isMoving() // also keeps movingNow up to date for events and tracking
+        if (c.heartbeat == null || !c.reportsEnabled) return
         val interval = (if (moving) c.movingIntervalMinutes else c.stillIntervalMinutes).coerceAtLeast(1) * 60_000L
         val due = System.currentTimeMillis() - Maintenance.lastPostMillis(this) >= interval
         if (forceReason == null && !due) return
@@ -235,6 +250,7 @@ class GuardianService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(strings.serviceRunning)
+            .setContentText(if (config.trackLocation) strings.sharingLocation else null)
             .setContentIntent(open)
             .setOngoing(true)
             .build()
@@ -249,7 +265,7 @@ class GuardianService : Service() {
 
         @Volatile
         var lastLocation: Location? = null
-            private set
+            internal set
 
         @Volatile
         var movingNow: Boolean = false

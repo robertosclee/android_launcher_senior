@@ -19,6 +19,8 @@ import com.robertosclee.seniorlauncher.config.HttpTarget
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -294,12 +296,21 @@ object Maintenance {
         }
     }
 
-    private suspend fun send(target: HttpTarget, request: StatusRequest): Boolean = withContext(Dispatchers.IO) {
+    /** With [totalTimeout], [timeoutMs] is for the whole request, not for each part of it. */
+    internal suspend fun send(
+        target: HttpTarget,
+        request: StatusRequest,
+        timeoutMs: Int = 15_000,
+        trustAnyCertificate: Boolean = false,
+        totalTimeout: Boolean = false,
+    ): Boolean = withContext(Dispatchers.IO) {
         val conn = URL(target.url.trim()).openConnection() as HttpURLConnection
+        val watchdog = if (totalTimeout) launch { delay(timeoutMs.toLong()); conn.disconnect() } else null
         try {
+            if (trustAnyCertificate) InsecureTls.applyTo(conn)
             conn.requestMethod = "POST"
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 15_000
+            conn.connectTimeout = timeoutMs
+            conn.readTimeout = timeoutMs
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", request.contentType)
             UserAgent.applyTo(conn)
@@ -309,6 +320,7 @@ object Maintenance {
             if (code !in 200..299) Log.w(TAG, "POST returned HTTP $code")
             code in 200..299
         } finally {
+            watchdog?.cancel()
             conn.disconnect()
         }
     }

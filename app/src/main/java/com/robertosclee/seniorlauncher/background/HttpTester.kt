@@ -12,13 +12,13 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** What the settings screen's "Test" buttons try. */
-enum class TestKind { STATUS, COMMANDS, REMOTE_SETTINGS, UPDATES }
+enum class TestKind { STATUS, TRACKING, COMMANDS, REMOTE_SETTINGS, UPDATES }
 
 /**
  * Sends one request exactly like the background job would, and returns a readable report:
  * a short verdict first (Cloudflare Access, JSON, meaning), then the request, the HTTP status,
  * response headers and body. Nothing is applied: a command is not run, settings are not changed,
- * no update is installed. Only the status test really posts (event "test"), because posting is
+ * no update is installed. Only the status and tracking tests really post (event "test"), because posting is
  * what it checks.
  */
 object HttpTester {
@@ -31,7 +31,8 @@ object HttpTester {
         val app = ctx.applicationContext as SeniorLauncherApp
         val config = app.configRepository.config.value
         // Same body as the real report (full JSON, or the body template filled in).
-        val status = if (kind == TestKind.STATUS) {
+        val posts = kind == TestKind.STATUS || kind == TestKind.TRACKING
+        val status = if (posts) {
             Maintenance.statusRequest(
                 app, config, target, "test", GuardianService.lastLocation, GuardianService.movingNow, emptyList(), mapOf("event" to "test"),
             )
@@ -40,7 +41,7 @@ object HttpTester {
         }
         val headers = when (kind) {
             TestKind.UPDATES -> target.headers + ("Accept" to "application/vnd.github+json")
-            TestKind.STATUS -> mapOf("Content-Type" to status!!.contentType) + target.headers
+            TestKind.STATUS, TestKind.TRACKING -> mapOf("Content-Type" to status!!.contentType) + target.headers
             else -> mapOf("Accept" to "application/json, text/plain") + target.headers
         }
         val body = status?.body
@@ -51,8 +52,10 @@ object HttpTester {
             val conn = URL(target.url.trim()).openConnection() as HttpURLConnection
             try {
                 conn.requestMethod = method
-                conn.connectTimeout = 15_000
-                conn.readTimeout = 15_000
+                val timeout = if (kind == TestKind.TRACKING) LocationTracker.POST_TIMEOUT_MS else 15_000
+                conn.connectTimeout = timeout
+                conn.readTimeout = timeout
+                if (kind == TestKind.TRACKING && config.trackTrustAnyCertificate) InsecureTls.applyTo(conn)
                 // Do not follow redirects: a redirect to Cloudflare's login page is what we want to see.
                 conn.instanceFollowRedirects = false
                 UserAgent.applyTo(conn)
@@ -151,6 +154,7 @@ object HttpTester {
     /** Is the answer valid JSON, and what would the launcher do with it? */
     private fun content(app: SeniorLauncherApp, kind: TestKind, target: HttpTarget, body: String): List<String> {
         if (kind == TestKind.STATUS) return listOf("✓ Status report accepted")
+        if (kind == TestKind.TRACKING) return listOf("✓ Location accepted")
         val trimmed = body.trim()
         val jsonError = runCatching { Json.parseToJsonElement(trimmed) }.exceptionOrNull()
         val lines = mutableListOf<String>()
@@ -180,7 +184,7 @@ object HttpTester {
                 val d = Updater.describe(body, target)
                 lines += (if (d.startsWith("latest")) "✓ " else "✗ ") + d
             }
-            TestKind.STATUS -> Unit
+            TestKind.STATUS, TestKind.TRACKING -> Unit
         }
         return lines
     }

@@ -142,12 +142,27 @@ data class LauncherConfig(
     val wakeTime: String = "07:30",
     val sleepTime: String = "22:30",
     // --- status report ---
+    /** false = no regular reports. Events (SOS, low battery, ...) are still sent to [heartbeat]. */
+    val reportsEnabled: Boolean = true,
     val heartbeat: HttpTarget? = null,
     /** Old URL-only setting; migrated into [heartbeat] on load. */
     val heartbeatUrl: String? = null,
     /** Report interval while the phone is moving / standing still. */
     val movingIntervalMinutes: Int = 5,
     val stillIntervalMinutes: Int = 60,
+    // --- location tracking (see LocationTracker) ---
+    val trackLocation: Boolean = false,
+    /** Where locations go. Null = the same address, headers and body as [heartbeat]. */
+    val trackTarget: HttpTarget? = null,
+    val trackSignificantMotion: Boolean = true,
+    /** Send after this many steps; 0 = off. */
+    val trackSteps: Int = 25,
+    /** Send every so many minutes; 0 = off. */
+    val trackIntervalMinutes: Int = 15,
+    /** Switch the phone's location on when it is off (needs device owner or an adb permission). */
+    val trackEnableLocation: Boolean = true,
+    /** Accept any HTTPS certificate, for location tracking only. */
+    val trackTrustAnyCertificate: Boolean = true,
     // --- calls ---
     /** Show big green/red answer buttons for incoming phone and WhatsApp calls. */
     val bigCallButtons: Boolean = true,
@@ -165,7 +180,8 @@ data class LauncherConfig(
     // --- app updates ---
     /** Latest GitHub release (API URL + token header) or a small JSON file; see Updater. */
     val updates: HttpTarget? = null,
-    val updateCheckHours: Int = 6,
+    /** At least [MIN_UPDATE_CHECK_HOURS]. */
+    val updateCheckHours: Int = MIN_UPDATE_CHECK_HOURS,
 ) {
     /** Applies one-off migrations from older config files. */
     /** Ways of contacting chosen for a starred contact (empty = the contact is not shown). */
@@ -175,6 +191,8 @@ data class LauncherConfig(
     fun favoriteActionsFor(contactId: Long): List<ContactAction> =
         favoriteActionsByContact[contactId.toString()] ?: favoriteActions
 
+    fun trackingTarget(): HttpTarget? = listOfNotNull(trackTarget, heartbeat).firstOrNull { it.url.isNotBlank() }
+
     fun migrated(): LauncherConfig {
         var c = this
         if (c.photoFolder != null) {
@@ -183,9 +201,13 @@ data class LauncherConfig(
         if (c.heartbeat == null && !c.heartbeatUrl.isNullOrBlank()) {
             c = c.copy(heartbeat = HttpTarget(c.heartbeatUrl!!.trim()))
         }
-        return c.copy(heartbeatUrl = null)
+        // Older settings files have 6 hours saved.
+        return c.copy(heartbeatUrl = null, updateCheckHours = c.updateCheckHours.coerceAtLeast(MIN_UPDATE_CHECK_HOURS))
     }
 }
+
+/** App updates are checked at most twice a day. */
+const val MIN_UPDATE_CHECK_HOURS = 12
 
 /** Palette offered in settings: high contrast, readable with white text. */
 val TileColors: List<Long> = listOf(
