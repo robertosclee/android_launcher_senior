@@ -13,10 +13,18 @@ enum class Language { EN, NL, ZH_HANS, ZH_HANT }
 @Serializable
 enum class AppTheme { DEFAULT, KEYS, HUD, EREADER, INK }
 
+/** Dark or light version of the [AppTheme]; SYSTEM follows the phone's own dark mode. */
+@Serializable
+enum class ColorMode { DARK, LIGHT, SYSTEM }
+
 @Serializable
 enum class TileType { APP, CONTACT, WEB, SOS, CALENDAR, LOG }
 
-/** Parts of the home screen, shown top to bottom in [LauncherConfig.homeOrder]. */
+/**
+ * Parts of the home screen, shown top to bottom in [LauncherConfig.homeOrder].
+ * FAVORITES is no longer shown (contacts have their own screen); it stays here because older
+ * settings files contain it and would not load without it.
+ */
 @Serializable
 enum class HomeSection { CLOCK_WEATHER, PHOTOS, FAVORITES, TILES, BUTTONS }
 
@@ -56,6 +64,8 @@ data class HttpTarget(
      * %gl_latitude or %BATT (see Maintenance.statusRequest). Null = the full JSON report.
      */
     val body: String? = null,
+    /** Filled in on the settings screen; sent as headers, see [requestHeaders]. */
+    val keys: AccessKeys? = null,
 )
 
 /** A daily (or some-days) pop-up, e.g. "Take your blue pill". */
@@ -70,25 +80,60 @@ data class Reminder(
     val enabled: Boolean = true,
 )
 
+/** Someone who gets the SOS message on WhatsApp; a copy of the contact tile that was ticked. */
+@Serializable
+data class SosContact(val name: String, val phoneNumber: String? = null, val contactId: Long? = null)
+
+/** A Telegram group (negative id) or person the bot can write to. */
+@Serializable
+data class TelegramChat(val id: Long, val title: String)
+
+/** Who is told, and how, when SOS is pressed. */
+@Serializable
+data class SosConfig(
+    /** First line of the alert. Blank = a standard text in the launcher's language. */
+    val message: String = "",
+    /** Send a picture of the front and the back camera. */
+    val photos: Boolean = true,
+    val contacts: List<SosContact> = emptyList(),
+    /** Exact name of the WhatsApp group; blank = none. */
+    val whatsappGroup: String = "",
+    /** From @BotFather. */
+    val telegramToken: String = "",
+    val telegramChats: List<TelegramChat> = emptyList(),
+)
+
 @Serializable
 data class LauncherConfig(
     val language: Language = Language.ZH_HANT,
     val theme: AppTheme = AppTheme.DEFAULT,
+    /** Null = never chosen: the look each theme was made for, see [colorModeOrDefault]. */
+    val colorMode: ColorMode? = null,
+    /** Size of the texts, on top of the phone's own font size. Calls and pop-ups are always very big. */
+    val textSizePercent: Int = 100,
+    /** 24-hour clock (14:05) or 12-hour (2:05 PM). */
+    val use24Hour: Boolean = true,
     val columns: Int = 3,
+    /** Space between the tiles, in dp. */
+    val tileSpacing: Int = 4,
     /** PIN that guards the settings screen. */
     val pin: String = "1234",
     val tiles: List<Tile> = emptyList(),
     /** Show the name bar at the bottom of each tile. */
     val showTileLabels: Boolean = false,
-    /** Half-height "Settings" and "All apps" buttons under the tiles. */
+    /** Half-height "All apps" button under the tiles. */
     val showBottomButtons: Boolean = true,
+    /** Flashlight on/off button at the bottom, next to "All apps". */
+    val showFlashlight: Boolean = true,
+    /** "Sound off" button at the bottom: silent for an hour, or until [wakeTime] when that hour ends at night. */
+    val showSoundOff: Boolean = true,
     /** Order of the home-screen parts; parts missing here are added at the end. */
     val homeOrder: List<HomeSection> = HomeSection.entries.toList(),
     /** "All apps" lists only [allAppsSelected] instead of every installed app. */
     val allAppsOnlySelected: Boolean = false,
     val allAppsSelected: List<String> = emptyList(),
     // --- favourite contacts ---
-    /** Show the phone's starred contacts under the photo slideshow. */
+    /** Show the phone's starred contacts on the Contacts screen. */
     val showFavorites: Boolean = false,
     /** Methods for starred contacts that have no own choice in [favoriteActionsByContact]. */
     val favoriteActions: List<ContactAction> = listOf(ContactAction.PHONE_CALL),
@@ -141,19 +186,10 @@ data class LauncherConfig(
     /** "HH:mm" */
     val wakeTime: String = "07:30",
     val sleepTime: String = "22:30",
-    // --- status report ---
-    /** false = no regular reports. Events (SOS, low battery, ...) are still sent to [heartbeat]. */
-    val reportsEnabled: Boolean = true,
+    // --- status report with location (see LocationTracker) ---
+    /** false = nothing is sent regularly. Events (SOS, low battery, ...) are still sent to [heartbeat]. */
+    val sendReports: Boolean = true,
     val heartbeat: HttpTarget? = null,
-    /** Old URL-only setting; migrated into [heartbeat] on load. */
-    val heartbeatUrl: String? = null,
-    /** Report interval while the phone is moving / standing still. */
-    val movingIntervalMinutes: Int = 5,
-    val stillIntervalMinutes: Int = 60,
-    // --- location tracking (see LocationTracker) ---
-    val trackLocation: Boolean = false,
-    /** Where locations go. Null = the same address, headers and body as [heartbeat]. */
-    val trackTarget: HttpTarget? = null,
     val trackSignificantMotion: Boolean = true,
     /** Send after this many steps; 0 = off. */
     val trackSteps: Int = 25,
@@ -161,13 +197,24 @@ data class LauncherConfig(
     val trackIntervalMinutes: Int = 15,
     /** Switch the phone's location on when it is off (needs device owner or an adb permission). */
     val trackEnableLocation: Boolean = true,
-    /** Accept any HTTPS certificate, for location tracking only. */
-    val trackTrustAnyCertificate: Boolean = true,
+    /** Accept any HTTPS certificate for [heartbeat], which then also goes for events and its access keys. */
+    val trackTrustAnyCertificate: Boolean = false,
+    // Old settings, from when the status report and location tracking were separate; see [migrated].
+    val heartbeatUrl: String? = null,
+    val reportsEnabled: Boolean? = null,
+    val trackLocation: Boolean? = null,
+    val trackTarget: HttpTarget? = null,
     // --- calls ---
-    /** Show big green/red answer buttons for incoming phone and WhatsApp calls. */
+    /** Show big green/red answer buttons for incoming calls, per kind of call. Off = the normal call screen. */
+    val bigButtonsPhone: Boolean = true,
+    val bigButtonsWhatsapp: Boolean = true,
+    val bigButtonsWhatsappVideo: Boolean = true,
+    /** Old switch for all calls together; false is migrated into the three above on load. */
     val bigCallButtons: Boolean = true,
     /** Only works when the app is device owner: block airplane mode / mobile-network / Wi-Fi changes. */
     val lockConnectivity: Boolean = true,
+    // --- SOS ---
+    val sos: SosConfig = SosConfig(),
     // --- reminders ---
     val reminders: List<Reminder> = emptyList(),
     // --- remote control ---
@@ -176,6 +223,8 @@ data class LauncherConfig(
     val commandPollMinutes: Int = 1,
     /** Polled with GET; the answer is a full settings JSON (same as "Copy settings"). */
     val remoteConfig: HttpTarget? = null,
+    /** Off = the address is kept but never downloaded. Only changed on the phone, never by the remote file. */
+    val remoteConfigEnabled: Boolean = true,
     val remoteConfigMinutes: Int = 60,
     // --- app updates ---
     /** Latest GitHub release (API URL + token header) or a small JSON file; see Updater. */
@@ -183,16 +232,24 @@ data class LauncherConfig(
     /** At least [MIN_UPDATE_CHECK_HOURS]. */
     val updateCheckHours: Int = MIN_UPDATE_CHECK_HOURS,
 ) {
-    /** Applies one-off migrations from older config files. */
-    /** Ways of contacting chosen for a starred contact (empty = the contact is not shown). */
-    /** [homeOrder] with every part exactly once. */
-    fun sections(): List<HomeSection> = (homeOrder + HomeSection.entries).distinct()
+    /** E-reader and Ink started out as light themes, the others as dark ones. */
+    fun colorModeOrDefault(): ColorMode =
+        colorMode ?: if (theme == AppTheme.EREADER || theme == AppTheme.INK) ColorMode.LIGHT else ColorMode.DARK
 
+    /** [homeOrder] with every part exactly once. */
+    fun sections(): List<HomeSection> = (homeOrder + HomeSection.entries).distinct() - HomeSection.FAVORITES
+
+    /** Ways of contacting chosen for a starred contact (empty = the contact is not shown). */
     fun favoriteActionsFor(contactId: Long): List<ContactAction> =
         favoriteActionsByContact[contactId.toString()] ?: favoriteActions
 
-    fun trackingTarget(): HttpTarget? = listOfNotNull(trackTarget, heartbeat).firstOrNull { it.url.isNotBlank() }
+    /** Where reports and events go, or null when no address is filled in. */
+    fun reportTarget(): HttpTarget? = heartbeat?.takeIf { it.url.isNotBlank() }
 
+    /** Regular reports are switched on and have an address to go to. */
+    fun isReporting(): Boolean = sendReports && reportTarget() != null
+
+    /** Applies one-off migrations from older config files. */
     fun migrated(): LauncherConfig {
         var c = this
         if (c.photoFolder != null) {
@@ -201,13 +258,45 @@ data class LauncherConfig(
         if (c.heartbeat == null && !c.heartbeatUrl.isNullOrBlank()) {
             c = c.copy(heartbeat = HttpTarget(c.heartbeatUrl!!.trim()))
         }
+        c = c.mergeTracking()
+        if (!c.bigCallButtons) {
+            c = c.copy(bigButtonsPhone = false, bigButtonsWhatsapp = false, bigButtonsWhatsappVideo = false, bigCallButtons = true)
+        }
         // Older settings files have 6 hours saved.
         return c.copy(heartbeatUrl = null, updateCheckHours = c.updateCheckHours.coerceAtLeast(MIN_UPDATE_CHECK_HOURS))
+    }
+
+    /**
+     * The status report and location tracking used to have their own switch and address. Reports stay on when
+     * either was on, and the address of the status report is the one that is kept.
+     */
+    private fun mergeTracking(): LauncherConfig {
+        var c = this
+        if (reportsEnabled != null || trackLocation != null) {
+            // "Trust any certificate" only went for tracking requests. It stays on when those already went to the
+            // address that is kept; otherwise that address, with its access keys, would silently become less safe.
+            val sameAddress = trackTarget?.url.isNullOrBlank() || reportTarget() == null ||
+                trackTarget?.url?.trim() == heartbeat?.url?.trim()
+            c = c.copy(
+                sendReports = reportsEnabled ?: true || trackLocation == true,
+                trackTrustAnyCertificate = trackTrustAnyCertificate && trackLocation == true && sameAddress,
+            )
+        }
+        return c.copy(
+            heartbeat = reportTarget() ?: trackTarget ?: heartbeat,
+            reportsEnabled = null,
+            trackLocation = null,
+            trackTarget = null,
+        )
     }
 }
 
 /** App updates are checked at most twice a day. */
 const val MIN_UPDATE_CHECK_HOURS = 12
+
+/** Choices for [LauncherConfig.textSizePercent] and [LauncherConfig.tileSpacing]. */
+val TextSizes: List<Int> = listOf(85, 100, 115, 130, 150)
+val TileSpacings: List<Int> = listOf(0, 4, 8, 12, 16, 24)
 
 /** Palette offered in settings: high contrast, readable with white text. */
 val TileColors: List<Long> = listOf(

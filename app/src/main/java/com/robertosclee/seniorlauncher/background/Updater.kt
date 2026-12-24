@@ -12,6 +12,8 @@ import com.robertosclee.seniorlauncher.BuildConfig
 import com.robertosclee.seniorlauncher.MainActivity
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.config.HttpTarget
+import com.robertosclee.seniorlauncher.config.KeyHeader
+import com.robertosclee.seniorlauncher.config.requestHeaders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -86,9 +88,9 @@ object Updater {
             // The API URL of the asset (works for private repositories with the token) …
             val apiUrl = asset.str("url")
             val download = if (apiUrl != null) {
-                HttpTarget(apiUrl, target.headers + ("Accept" to "application/octet-stream"))
+                HttpTarget(apiUrl, target.requestHeaders() + ("Accept" to "application/octet-stream"))
             } else {
-                HttpTarget(asset.str("browser_download_url") ?: return null, target.headers)
+                HttpTarget(asset.str("browser_download_url") ?: return null, target.requestHeaders())
             }
             return Available(code, download, sha)
         }
@@ -96,7 +98,7 @@ object Updater {
         val code = root["versionCode"]?.jsonPrimitive?.intOrNull ?: return null
         val url = root.str("url") ?: return null
         val sameHost = runCatching { URL(url).host == URL(target.url).host }.getOrDefault(false)
-        return Available(code, HttpTarget(url, if (sameHost) target.headers else emptyMap()), root.str("sha256"))
+        return Available(code, HttpTarget(url, if (sameHost) target.requestHeaders() else emptyMap()), root.str("sha256"))
     }
 
     /** Downloads to the cache, following redirects by hand so the token is not sent to other hosts. */
@@ -115,7 +117,7 @@ object Updater {
                 when (val code = conn.responseCode) {
                     in 300..399 -> {
                         val next = URL(url, conn.getHeaderField("Location") ?: return@withContext null)
-                        if (next.host != url.host) headers = headers.filterKeys { !it.equals("Authorization", true) }
+                        if (next.host != url.host) headers = headers.filterKeys { KeyHeader.of(it) == null }
                         url = next
                     }
                     in 200..299 -> {

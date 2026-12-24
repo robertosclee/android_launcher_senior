@@ -87,14 +87,16 @@ Some brands (Xiaomi, some Huawei) add extra blocks to `dpm`; Samsung and Pixel w
 - **Weather/rain**: cached, refreshed at most twice an hour; rain card shows a 3-hour graph. Tapping opens
   the chosen weather/rain app (rain default: Buienradar app, else buienradar.nl).
 - **Background service** (small "active" notification): Wi-Fi back on right away unless airplane mode is on;
-  ring volume switches between day and night volume at the wake/sleep times; status report every
-  *still* minutes, or every *moving* minutes while the phone moves (> 150 m). Report includes location.
+  ring volume switches between day and night volume at the wake/sleep times; status report with
+  location (see [Status and location](#status-and-location)).
   Android 17 ignores volume changes from background apps, so the volume is also fixed every time the
   home screen is shown.
 - **Status report** settings are JSON: `{"url": "...", "headers": {"CF-Access-Client-Id": "...", "CF-Access-Client-Secret": "...", "Authorization": "Bearer ..."}}`.
+  See [Access keys](#access-keys) to keep the keys out of the JSON.
 - **Calls**: big green Answer / red Decline buttons for phone and WhatsApp calls. Needs, in
   Settings → Calls → Permissions: *Notification access* (WhatsApp calls), *Display over other apps*
-  (to show the screen) and preferably *No battery restrictions*.
+  (to show the screen) and preferably *No battery restrictions*. On or off per kind of call, see
+  [Big call buttons and test calls](#big-call-buttons-and-test-calls).
 - **WhatsApp message tiles** now open the chat via wa.me (WhatsApp's contact-row screen no longer works).
   Numbers without a country code are treated as Dutch (06… → 316…).
 
@@ -116,8 +118,9 @@ Some brands (Xiaomi, some Huawei) add extra blocks to `dpm`; Samsung and Pixel w
   or "Full width" (old layout above the tiles).
 - **Clock**: a short tap opens the alarm clock (or the app chosen in settings); hold 3 s for settings.
 - **Online colour** of the Wi-Fi / mobile icons is selectable (default bright cyan); red = offline.
-- **SOS tile** (Settings → Add SOS button): tap twice → sends event `sos` (with location) to the status URL,
-  then calls the help number.
+- **Airplane mode icon** before the battery: grey and crossed out = off, red = on. A tap opens the phone's airplane mode setting.
+- **SOS tile** (Settings → Add SOS button): tap twice → alerts the family and calls the help number,
+  see *SOS alert* below.
 - **Badges**: red pill = missed calls (call log, since the tile was last used), green pill = unread WhatsApp
   messages (from WhatsApp's notifications, needs *Notification access*). A Phone app tile shows all missed
   calls, a WhatsApp app tile all unread messages.
@@ -143,11 +146,25 @@ The phone checks every minute and runs a new value once (ignored if older than 1
 Also accepted: plain text, or `{"command": "message", "text": "...", "id": "1"}`.
 Each command is confirmed with event `command_received`; OK/Stop send `message_ack` / `ring_stopped`.
 
+### Access keys
+Every JSON box (status report, commands, remote settings, app updates) has its own
+fields for `CF-Access-Client-Id`, `CF-Access-Client-Secret` and `Authorization` (the whole value,
+including `Bearer `). A filled-in field is always sent and wins over the JSON.
+- **Copy keys from JSON to fields** fills the fields with the values in the box.
+- **Remove keys from JSON** replaces them with `%CF_ACCESS_CLIENT_ID`, `%CF_ACCESS_CLIENT_SECRET` and
+  `%AUTHORIZATION`. A key that was only in the JSON moves to its field first. Press Save afterwards.
+- A placeholder whose field is empty is not sent.
+- "Copy settings" still contains the keys (as `"keys"`), so treat that text as secret. A remote settings
+  file may leave them out: the phone keeps its own keys as long as the address is on the same server.
+
 ### Remote settings
 Remote settings URL (GET) returns the same JSON as "Copy settings". Fetched every N minutes (and with
 `reload_config`); applied only when changed. Status/commands URLs and photo folders are kept from the
 phone when the remote file leaves them out. Easy place: HA `/config/www/senior-launcher.json` →
 `https://YOUR-HA/local/senior-launcher.json`.
+Switch **Use remote settings** (Settings → Remote) off to stop the downloads; the address is kept, and
+`reload_config` is skipped too. The remote file cannot change this switch. Switched on again, the phone
+downloads the file after 30 seconds.
 
 ## Round 6
 - Clock, weekday and date are now a card next to the weather and rain cards (header keeps Wi-Fi, mobile
@@ -184,8 +201,8 @@ One-time setup:
 2. **Read-only token** (the repository is private): GitHub → Settings → Developer settings →
    Fine-grained tokens → Generate: only this repository, permission *Contents: Read-only*.
 3. On the phone: Settings → App updates → paste
-   `{"url": "https://api.github.com/repos/robertosclee/android_launcher_senior/releases/latest", "headers": {"Authorization": "Bearer <token>"}}`,
-   Save, tap *Allow installing updates*, then *Check for update now*.
+   `{"url": "https://api.github.com/repos/robertosclee/android_launcher_senior/releases/latest", "headers": {}}`,
+   type `Bearer <token>` in the *Authorization* field, Save, tap *Allow installing updates*, then *Check for update now*.
 Events sent to the status URL: `update_started`, `updated`, `update_failed`.
 
 ### Install on a new phone
@@ -233,25 +250,19 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
 - Pasted JSON is cleaned (smart quotes, invisible spaces), errors name the exact problem.
 
 ## Round 12
-- **Status report on/off**: Settings → Remote → "Send regular status reports" (`reportsEnabled`). Off stops the
-  regular reports only. Events (SOS, low battery, reminders, ...) and the `report` command are still sent;
-  to send nothing at all, clear the address.
-- **Location tracking** (`trackLocation`, off by default; Settings → Remote), like a Tasker profile. It works
-  with the status report off. Triggers: significant motion (`trackSignificantMotion`), every 25 steps
-  (`trackSteps`, 0 = off), every 15 minutes (`trackIntervalMinutes`, 0 = off).
-  - Each trigger asks for a new location for at most 5 seconds, else uses the last known one, and POSTs it with a
-    30-second timeout. A trigger that comes while a request is running is skipped.
-  - Goes to `trackTarget` (same format as the status report, body template included), or to the status-report
-    address when empty. Same fields as the status report, with `reason` = `tracking_motion`, `tracking_steps` or
-    `tracking_interval`, and `location_source` = `current` or `last_known` (see `location_time`).
-  - `trackTrustAnyCertificate` (on): accepts any HTTPS certificate, for these requests only. Anyone on the network
-    path can then read the location and headers, so switch it off when the server has a normal certificate.
-  - Set the phone's location permission to *Allow all the time* and allow the app to run in the background
-    (buttons in the same section).
-  - Switching the phone's location on (`trackEnableLocation`) only works as device owner, or after this once:
-    `adb shell pm grant com.robertosclee.seniorlauncher android.permission.WRITE_SECURE_SETTINGS`
-  - The log only shows when tracking starts or stops working, not every location. The last result is in the settings.
+- **Status report** and **location tracking**: now one section, see [Status and location](#status-and-location).
 - **App updates** are checked at most twice a day (`updateCheckHours`, minimum 12; older settings are raised to 12).
+
+## Round 13
+- **Contacts screen**: contacts are no longer on the home screen. One **Contacts** tile, always right after the
+  photos, opens them (one tap). It appears once a contact is added or starred contacts are switched on, and shows
+  the missed calls and unread WhatsApp messages of all contacts together.
+- At the top a Back bar to the home screen, below it three filters: phone call, WhatsApp video, WhatsApp call.
+  A filter shows only the contact tiles set up for that method; tapping it again shows all of them. WhatsApp
+  message tiles have no filter, so they are only in the full list.
+- Contact tiles work as before (tap twice). After starting a call, or with the Home button, the launcher is back
+  on the home screen.
+- "Favourites" is gone from the home screen order. Older settings files that still have it keep working.
 
 ### Themes
 - Settings → Screen → **Theme** (settings JSON: `"theme"`):
@@ -259,5 +270,89 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
   version 1.40), *HUD* (`HUD`, glowing outlines on black), *E-reader* (`EREADER`, frosted tile colours on
   light grey, serif titles) and *Ink* (`INK`, dark ink on warm paper with more muted frosted colours).
   In E-reader and Ink, photos, contact pictures and app icons are frosted as well.
-- A theme covers the home screen, Apps, agenda and log. Settings, incoming calls and full-screen alerts look
+- A theme covers the home screen, Contacts, Apps, agenda and log. Settings, incoming calls and full-screen alerts look
   the same in all of them.
+
+## SOS alert
+Settings → Safety. Tap the red SOS tile twice and the phone:
+1. gets a new location (10 seconds at most, switching location on when it may; otherwise the last known one with
+   its time) and takes a picture with the front and the back camera;
+2. sends the message, a map link and the photos to the ticked Telegram chats, and event `sos` to the status URL;
+3. sends the same over WhatsApp to the ticked contacts and the WhatsApp group: first the text to everyone, then
+   the photos;
+4. calls the help number, if one is set. For 112 Android only opens the dialer; someone has to press call.
+
+- **Telegram** needs a bot: make one with @BotFather, paste the token, add the bot to the family group, tap
+  *Find groups* and tick the group. If something else already reads this bot's messages (such as Home Assistant's
+  Telegram bot), *Find groups* does not work: type the chat ID instead, or use a separate bot. Failed messages are
+  tried again for about a minute.
+- **WhatsApp** has no way for apps to send by themselves. The WhatsApp helper (accessibility service) opens each
+  chat and presses Send, so it must be switched on and the phone unlocked. The group is found by its exact name.
+- *Send a test* sends real messages marked TEST, sends event `sos_test`, and does not call.
+
+## Status and location
+Settings → Reports. One address, one message, and the triggers of the Tasker profile.
+- **Send regular reports** (`sendReports`, on; needs an address). Off stops the regular reports only: events (SOS,
+  low battery, reminders, ...) and the `report` command are still sent. To send nothing at all, clear the address.
+- **Triggers**: significant motion (`trackSignificantMotion`, `reason` = `tracking_motion`), every 25 steps
+  (`trackSteps`, 0 = off, `tracking_steps`) and every 15 minutes (`trackIntervalMinutes`, 0 = off, `tracking_interval`).
+  - Each trigger asks for a new location for at most 5 seconds, else uses the last known one, and POSTs it with a
+    30-second timeout. A trigger that comes while a request is running is skipped.
+  - `location_source` is `current`, `last_known` (see `location_time`) or `none`. Without any location the motion and
+    step triggers send nothing; the timer still reports battery and connection.
+  - When the timer does not get through for about an hour, the hourly check sends a report (`reason` = `hourly`).
+- **Address** (`heartbeat`): JSON with optional body template, for reports and events alike.
+- **Trust any certificate** (`trackTrustAnyCertificate`, off): accepts any HTTPS certificate for this address, events
+  included. Anyone on the network path can then read the location and the access keys, so only use it for a server
+  with a self-signed certificate.
+- Set the phone's location permission to *Allow all the time* and allow the app to run in the background.
+- Switching the phone's location on (`trackEnableLocation`) only works as device owner, or after this once:
+  `adb shell pm grant com.robertosclee.seniorlauncher android.permission.WRITE_SECURE_SETTINGS`
+- The log only shows when the reports start or stop working, not every report. The last result is in the settings.
+- **Settings from before the merge** (separate status report and location tracking) are converted: reports stay on when
+  either was on, and the status-report address is kept (the tracking address only if the other was empty). The moving
+  and still intervals are gone. "Trust any certificate" stays on only if tracking already used the kept address.
+
+## Big call buttons and test calls
+Settings → Contacts → Calls.
+- Separate switches for phone calls, WhatsApp calls and WhatsApp video calls (settings JSON: `bigButtonsPhone`,
+  `bigButtonsWhatsapp`, `bigButtonsWhatsappVideo`). Off = the normal call screen. A settings file with the old
+  `"bigCallButtons": false` switches all three off.
+- **Test** shows a silent pretend call after 5 seconds, with the first contact tile's name and photo. The result is
+  shown briefly and kept in the log.
+  - WhatsApp tests post a notification like WhatsApp's own, so they also check notification access and the buttons.
+    They cannot check that WhatsApp's real notification still looks the same.
+  - The phone test checks the screen only, not that a real call is noticed, answered or declined.
+- So also do one real call of each kind, from another phone. The log then says *Incoming phone*, *whatsapp* or
+  *whatsapp video call*.
+- Voice or video is read from the text of WhatsApp's notification (English, Dutch and Chinese are known). A video
+  call that is not recognised counts as a WhatsApp call.
+
+## Missed calls
+- A missed call takes the place of the photos: who called, when, and **Call back** and **Clear**. Both need a second
+  tap. Without photo folders it appears at the same place. A very small slideshow becomes at least 2 x 2 tiles meanwhile.
+- **Call back** uses the way of the last call: phone, WhatsApp call or WhatsApp video (WhatsApp needs the call helper,
+  as for the contact tiles). Hidden numbers and WhatsApp groups can only be cleared.
+- One person at a time, latest first. The photos come back when everyone is called back or cleared, or after 7 days.
+  Calling the person from the Contacts screen, or speaking to them by phone, clears a missed phone call too.
+- Phone calls come from the call log. WhatsApp calls come from its notifications (needs *Notification access*):
+  ringing that stops without an answer, or WhatsApp's own "missed call" notification. This also works with the big
+  call buttons switched off. A call declined on WhatsApp's own screen, or answered on another device, may show as missed.
+
+## Display options and settings tabs
+- **Settings** has 12 coloured tabs, all visible at once: Look, Home, Buttons, Contacts, Photos, Time and weather,
+  Sound, Reminders, Safety, Reports, Remote, System. Each group of settings has its own colour.
+- **Dark / light / follow the phone** (Look): every theme has a dark and a light version. Settings files from before
+  this option keep their look (E-reader and Ink light, the others dark).
+- **Text size** (Look): 85–150%, on top of the phone's own font size. **24-hour clock** (Time and weather): on by default.
+- **Space between tiles** (Home): 0–24 dp.
+- **Flashlight** button at the bottom, next to Apps (Home → Buttons at the bottom). One tap on, one tap off.
+- **Sound off** button at the bottom (Home → Buttons at the bottom): no ringtone, notification or media sound for one
+  hour; the phone goes to vibrate. If that hour ends at night (Sound → sleep and wake time), the sound stays off until
+  the wake time. The button shows when the sound comes back; another tap brings it back at once. Alarms and the
+  remote `ring` command still sound, reminders only show. The remote `volume` command ends it early. Meanwhile
+  the status report has `sound_off_until`.
+- **Settings shortcut**: while USB debugging is on, the top bar shows "USB" with a gear that opens the settings
+  without PIN. Switch USB debugging off when the phone goes back to its user.
+- **No PIN for 1 hour** (System → Settings PIN): the settings open without PIN for an hour, also after a restart.
+  Meanwhile a blue Settings button stays in view at the bottom of the home screen. Switch it off to end it early.

@@ -27,13 +27,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.FlashlightOff
+import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Videocam
@@ -53,19 +58,28 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.robertosclee.seniorlauncher.actions.DeviceQueries
 import com.robertosclee.seniorlauncher.actions.TileLauncher
+import com.robertosclee.seniorlauncher.actions.rememberFlashlight
 import com.robertosclee.seniorlauncher.config.ContactAction
 import com.robertosclee.seniorlauncher.config.HomeSection
 import com.robertosclee.seniorlauncher.config.LauncherConfig
+import com.robertosclee.seniorlauncher.config.PinOff
 import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.config.TileType
+import com.robertosclee.seniorlauncher.background.SoundOff
 import com.robertosclee.seniorlauncher.i18n.Strings
+import com.robertosclee.seniorlauncher.i18n.formatTime
+import com.robertosclee.seniorlauncher.i18n.timePattern
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -76,15 +90,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.produceState
 import com.robertosclee.seniorlauncher.calls.BadgeCounts
 import com.robertosclee.seniorlauncher.calls.Badges
+import com.robertosclee.seniorlauncher.calls.MissedCalls
 
-private const val FLIP_TIMEOUT_MS = 10_000L
+internal const val FLIP_TIMEOUT_MS = 10_000L
 
+/** [homePresses] goes up each time the Home button is pressed; that closes the Contacts screen. */
 @Composable
-fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> Unit) {
+fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, onOpenSettings: () -> Unit) {
     var askPin by remember { mutableStateOf(false) }
     var showAllApps by remember { mutableStateOf(false) }
     var showAgenda by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
+    var showContacts by remember { mutableStateOf(false) }
+    LaunchedEffect(homePresses) { showContacts = false }
     /** The tile that was tapped once and now waits for a confirming second tap. */
     var armedTileId by remember { mutableStateOf<String?>(null) }
 
@@ -98,38 +116,71 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
         }
     }
 
+    val context = LocalContext.current
+    val pinOffUntil = rememberPinOffUntil()
+    // Checked at the tap itself: the hour can be over before the screen has noticed.
+    val openSettings = { if (PinOff.isActive(context)) onOpenSettings() else askPin = true }
+    val unread by Badges.whatsapp.collectAsState()
+    var badgeTick by remember { mutableStateOf(0) }
+    val missedCalls by MissedCalls.calls.collectAsState()
+    val favorites by rememberFavorites(config.showFavorites)
+    val contacts = remember(favorites, config) { contactTiles(favorites, config) }
+    val homeTiles = remember(config.tiles) { config.tiles.filter { it.type != TileType.CONTACT } }
+    val badges by produceState(emptyMap<String, BadgeCounts>(), homeTiles, contacts, unread, badgeTick) {
+        while (true) {
+            value = withContext(Dispatchers.IO) {
+                runCatching { MissedCalls.refresh(context) }
+                runCatching { Badges.countsFor(context, contacts + homeTiles, unread) }.getOrDefault(value)
+            }
+            delay(15_000)
+        }
+    }
+
+    /** All tiles of this person, so that the number on the Contacts tile goes away too. */
+    fun markSeen(isPerson: (Tile) -> Boolean) {
+        contacts.filter(isPerson).forEach { Badges.markSeen(context, it.id) }
+        badgeTick++
+    }
+
     Column(Modifier.fillMaxSize().screenBackground()) {
-        StatusHeader(strings, config)
+        StatusHeader(strings, config, onOpenSettings)
         OfflineBanner(strings)
         LowBatteryBanner(strings, config.lowBatteryPercent)
 
-        val context = LocalContext.current
         // Load the app list and icons in the background now, so the Apps screen opens at once.
         val appIconPx = with(LocalDensity.current) { APP_ICON_SIZE.roundToPx() }
         LaunchedEffect(Unit) { com.robertosclee.seniorlauncher.actions.AppCache.refresh(context, appIconPx) }
-        val unread by Badges.whatsapp.collectAsState()
-        var badgeTick by remember { mutableStateOf(0) }
-        val favorites by rememberFavorites(config.showFavorites)
-        val favTiles = remember(favorites, config) { favoriteTiles(favorites, config) }
-        val badges by produceState(emptyMap<String, BadgeCounts>(), config.tiles, favTiles, unread, badgeTick) {
-            while (true) {
-                value = withContext(Dispatchers.IO) {
-                    runCatching { Badges.countsFor(context, favTiles + config.tiles, unread) }.getOrDefault(value)
-                }
-                delay(15_000)
-            }
-        }
 
         val columns = config.columns.coerceIn(1, 4)
+        val gap = config.tileSpacing.dp
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(gap.coerceAtLeast(4.dp)),
+            verticalArrangement = Arrangement.spacedBy(gap),
         ) {
             val photoInGrid = config.photoFolders.isNotEmpty() && config.photoWidth in 1 until columns + 1
-            val photoEntry = GridEntry(PHOTO_KEY, config.photoWidth, config.photoHeight.coerceIn(1, 4), null)
+            // A missed call takes the place of the photos. Its two buttons do not fit in a very small slideshow.
+            val missed = missedCalls.firstOrNull()
+            val photoEntry = GridEntry(
+                PHOTO_KEY,
+                if (missed == null) config.photoWidth else maxOf(config.photoWidth, if (columns > 3) 3 else 2),
+                if (missed == null) config.photoHeight.coerceIn(1, 4) else config.photoHeight.coerceIn(2, 4),
+                null,
+            )
+            val missedTile: @Composable (Modifier) -> Unit = { modifier ->
+                if (missed != null) MissedCallTile(missed, missedCalls.size - 1, strings, flip, modifier) {
+                    MissedCalls.clear(context, missed.person)
+                    markSeen { missed.isFrom(it) }
+                }
+            }
+            // Also with only starred contacts switched on: the list of those is still loading at first.
+            val hasContacts = contacts.isNotEmpty() || config.showFavorites
             val tileContent: @Composable (GridEntry, Dp) -> Unit = { entry, cellWidth ->
                 val tile = entry.tile
-                if (tile == null) {
+                if (entry.key == CONTACTS_KEY) {
+                    ContactsTile(strings, compact = cellWidth < 110.dp, badge = totalBadge(contacts, badges)) { showContacts = true }
+                } else if (tile == null && missed != null) {
+                    missedTile(Modifier.fillMaxSize())
+                } else if (tile == null) {
                     PhotoSlideshow(config, strings, flip, Modifier.fillMaxSize())
                 } else if (tile.type == TileType.CALENDAR) {
                     CalendarTile(tile, config, strings, compact = cellWidth < 110.dp, onOpen = { showAgenda = true })
@@ -157,28 +208,32 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
                     )
                 }
             }
-            // A slideshow narrower than the screen joins the first tile grid that follows it.
-            var photoWaiting = false
-            fun gridEntries(tiles: List<Tile>): List<GridEntry> = buildList {
-                if (photoWaiting) add(photoEntry)
-                photoWaiting = false
-                tiles.forEach { add(GridEntry(it.id, it.width, it.height, it)) }
-            }
+            // A slideshow narrower than the screen, and the Contacts tile that always comes right
+            // after the photos, join the first tile grid that follows.
+            val waiting = mutableListOf<GridEntry>()
+            fun gridEntries(tiles: List<Tile>): List<GridEntry> =
+                (waiting + tiles.map { GridEntry(it.id, it.width, it.height, it) }).also { waiting.clear() }
 
             for (section in config.sections()) {
+                // Under a full-width slideshow nothing may come between the photos and the Contacts tile.
+                if (!photoInGrid && section != HomeSection.TILES && waiting.isNotEmpty()) {
+                    TileGrid(gridEntries(emptyList()), columns, gap = gap, content = tileContent)
+                }
                 when (section) {
-                    HomeSection.CLOCK_WEATHER -> WeatherPanel(config, strings, flip, onClockHeld = { askPin = true })
-                    HomeSection.PHOTOS -> if (photoInGrid) {
-                        photoWaiting = true
-                    } else if (config.photoFolders.isNotEmpty()) {
-                        PhotoSlideshow(config, strings, flip, Modifier.fillMaxWidth().height(240.dp))
+                    HomeSection.CLOCK_WEATHER -> WeatherPanel(config, strings, flip, onClockHeld = openSettings)
+                    HomeSection.PHOTOS -> {
+                        if (photoInGrid) {
+                            waiting += photoEntry
+                        } else if (missed != null) {
+                            missedTile(Modifier.fillMaxWidth().heightIn(min = 240.dp))
+                        } else if (config.photoFolders.isNotEmpty()) {
+                            PhotoSlideshow(config, strings, flip, Modifier.fillMaxWidth().height(240.dp))
+                        }
+                        if (hasContacts) waiting += GridEntry(CONTACTS_KEY, 1, 1, null)
                     }
-                    HomeSection.FAVORITES -> {
-                        val entries = gridEntries(favTiles)
-                        if (entries.isNotEmpty()) TileGrid(entries, columns, gap = 4.dp, content = tileContent)
-                    }
+                    HomeSection.FAVORITES -> {} // not in sections() any more
                     HomeSection.TILES -> {
-                        if (config.tiles.isEmpty() && favTiles.isEmpty()) {
+                        if (homeTiles.isEmpty() && !hasContacts) {
                             Text(
                                 strings.noTilesYet,
                                 color = Ink,
@@ -187,16 +242,25 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
                                 modifier = Modifier.fillMaxWidth().padding(32.dp),
                             )
                         }
-                        val entries = gridEntries(config.tiles)
-                        if (entries.isNotEmpty()) TileGrid(entries, columns, gap = 4.dp, content = tileContent)
+                        val entries = gridEntries(homeTiles)
+                        if (entries.isNotEmpty()) TileGrid(entries, columns, gap = gap, content = tileContent)
                     }
-                    HomeSection.BUTTONS -> if (config.showBottomButtons && !config.kioskMode) {
-                        HalfButton(Icons.Filled.Apps, strings.allApps, Modifier.fillMaxWidth()) { showAllApps = true }
-                    }
+                    HomeSection.BUTTONS -> BottomButtons(config, strings, gap, onAllApps = { showAllApps = true })
                 }
             }
-            // Slideshow placed last, with no tile grid after it.
-            if (photoWaiting) TileGrid(listOf(photoEntry), columns, gap = 4.dp, content = tileContent)
+            // Photos placed last, with no tile grid after them.
+            if (waiting.isNotEmpty()) TileGrid(gridEntries(emptyList()), columns, gap = gap, content = tileContent)
+        }
+
+        // Below the scrolling part, so it is always in view.
+        if (pinOffUntil != null) {
+            HalfButton(
+                Icons.Filled.Settings,
+                strings.settings,
+                Modifier.fillMaxWidth().padding(gap.coerceAtLeast(4.dp)),
+                color = SettingsButtonColor,
+                onClick = openSettings,
+            )
         }
     }
 
@@ -212,6 +276,20 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
         LogScreen(strings, onClose = { showLog = false })
     }
 
+    if (showContacts) {
+        ContactsScreen(
+            config = config,
+            strings = strings,
+            contacts = contacts,
+            badges = badges,
+            onUsed = { used ->
+                MissedCalls.called(context, used)
+                markSeen { it.person() == used.person() }
+            },
+            onClose = { showContacts = false },
+        )
+    }
+
     if (askPin) {
         PinDialog(
             strings = strings,
@@ -222,13 +300,92 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, onOpenSettings: () -> U
     }
 }
 
-/** Half-height wide button under the tiles (Settings / All apps). */
+/** Until when the settings open without PIN, or null. Goes back to null by itself when the hour is over. */
 @Composable
-private fun HalfButton(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+internal fun rememberPinOffUntil(): Long? {
+    val context = LocalContext.current
+    // Timers stand still while the phone sleeps, so also look when the screen comes back.
+    LifecycleResumeEffect(Unit) {
+        PinOff.isActive(context)
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            PinOff.isActive(context)
+            delay(10_000)
+        }
+    }
+    return PinOff.until.collectAsState().value
+}
+
+/** Flashlight and "All apps" next to each other, and "Sound off" below them: its text needs the full width. */
+@Composable
+private fun BottomButtons(config: LauncherConfig, strings: Strings, gap: Dp, onAllApps: () -> Unit) {
+    val torch = if (config.showFlashlight) rememberFlashlight() else null
+    val buttons = listOfNotNull<@Composable (Modifier) -> Unit>(
+        torch?.let {
+            { modifier ->
+                HalfButton(
+                    if (it.on) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
+                    strings.flashlight,
+                    modifier,
+                    color = if (it.on) FlashlightColor else ButtonColor,
+                    on = it.on,
+                    onClick = it::toggle,
+                )
+            }
+        },
+        if (config.showBottomButtons && !config.kioskMode) {
+            { modifier -> HalfButton(Icons.Filled.Apps, strings.allApps, modifier, onClick = onAllApps) }
+        } else null,
+    )
+    if (buttons.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(gap)) { buttons.forEach { it(Modifier.weight(1f)) } }
+    // Also shown when the button is switched off in settings while the sound is still off.
+    val soundOffUntil by SoundOff.until.collectAsState()
+    if (config.showSoundOff || soundOffUntil != null) SoundOffButton(config, strings, soundOffUntil)
+}
+
+/** One tap: sound off for an hour. Then it shows when the sound comes back; another tap brings it back now. */
+@Composable
+private fun SoundOffButton(config: LauncherConfig, strings: Strings, until: Long?) {
+    val context = LocalContext.current
+    val timeFormat = timePattern(LocalUse24Hour.current, strings.locale)
+    HalfButton(
+        if (until != null) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+        if (until != null) strings.soundOffUntil.format(formatTime(until, timeFormat, strings.locale)) else strings.soundOff,
+        Modifier.fillMaxWidth(),
+        color = if (until != null) SoundOffColor else ButtonColor,
+        on = until != null,
+        onClick = {
+            if (until != null) {
+                SoundOff.stop(context, config)
+            } else if (!SoundOff.start(context, config)) {
+                Toast.makeText(context, strings.soundOffFailed, Toast.LENGTH_LONG).show()
+            }
+        },
+    )
+}
+
+private val ButtonColor = Color(0xFF3A3A3A)
+private val FlashlightColor = Color(0xFFB26A00)
+private val SoundOffColor = Color(0xFFB3261E)
+private val SettingsButtonColor = Color(0xFF1565C0)
+
+/** Half-height wide button under the tiles. [on] is for switches: whether it is on now. */
+@Composable
+private fun HalfButton(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier,
+    color: Color = ButtonColor,
+    on: Boolean? = null,
+    onClick: () -> Unit,
+) = OnTile(color) {
     Row(
         modifier
             .height(64.dp + KeyEdge)
-            .keyTile(Color(0xFF3A3A3A))
+            .keyTile(color)
+            .then(if (on != null) Modifier.semantics { toggleableState = ToggleableState(on) } else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -245,7 +402,7 @@ private fun HalfButton(icon: ImageVector, label: String, modifier: Modifier, onC
  * (scanning left-to-right, top-to-bottom), so smaller tiles fill the gaps next to big ones.
  */
 @Composable
-private fun TileGrid(
+internal fun TileGrid(
     tiles: List<GridEntry>,
     columns: Int,
     gap: Dp,
@@ -271,9 +428,10 @@ private fun TileGrid(
 }
 
 private const val PHOTO_KEY = "__photos__"
+private const val CONTACTS_KEY = "__contacts__"
 
-/** Something in the grid: a tile, or (tile == null) the photo slideshow. */
-private data class GridEntry(val key: String, val width: Int, val height: Int, val tile: Tile?)
+/** Something in the grid: a tile, or (tile == null) the photo slideshow or the Contacts tile. */
+internal data class GridEntry(val key: String, val width: Int, val height: Int, val tile: Tile?)
 
 private data class Placement(val tile: GridEntry, val row: Int, val col: Int, val w: Int, val h: Int)
 
@@ -308,13 +466,14 @@ private fun packTiles(tiles: List<GridEntry>, columns: Int): List<Placement> {
  * tile around to show what will happen; a second tap (within 10 s) does it.
  */
 @Composable
-private fun TileButton(
+internal fun TileButton(
     tile: Tile,
     strings: Strings,
     compact: Boolean,
     showLabel: Boolean,
     armed: Boolean,
     badge: BadgeCounts,
+    onLaunched: () -> Unit = {},
     onTap: () -> Boolean,
 ) {
     val context = LocalContext.current
@@ -330,7 +489,7 @@ private fun TileButton(
     val density = LocalDensity.current.density
     val labelSize = if (compact) 16.sp else 22.sp
     // SOS is a solid tile in every theme, so its text colour can differ from the other tiles'.
-    val skin = LocalSkin.current.let { if (tile.type == TileType.SOS) it.onStrong() else it }
+    val skin = LocalSkin.current.let { if (tile.type == TileType.SOS) it.onStrong() else it.onTile(Color(tile.color)) }
 
     CompositionLocalProvider(LocalSkin provides skin) { Box(
         modifier = Modifier
@@ -342,9 +501,8 @@ private fun TileButton(
             .keyTile(Color(tile.color), strong = tile.type == TileType.SOS)
             .clickable {
                 if (onTap()) {
-                    TileLauncher.launch(context, tile, strings)?.let { error ->
-                        Toast.makeText(context, error, Toast.LENGTH_LONG).show()
-                    }
+                    val error = TileLauncher.launch(context, tile, strings)
+                    if (error == null) onLaunched() else Toast.makeText(context, error, Toast.LENGTH_LONG).show()
                 }
             },
     ) {
@@ -388,10 +546,7 @@ private fun TileButton(
             if (tile.type == TileType.CONTACT) {
                 Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { ActionBadge(tile.action) }
             }
-            Column(Modifier.align(Alignment.TopStart).padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (badge.missedCalls > 0) CountBadge(badge.missedCalls, Icons.AutoMirrored.Filled.PhoneMissed, Color(0xFFD50000))
-                if (badge.unreadWhatsapp > 0) CountBadge(badge.unreadWhatsapp, Icons.AutoMirrored.Filled.Chat, Color(0xFF25D366))
-            }
+            CountBadges(badge, Modifier.align(Alignment.TopStart))
             if (showLabel) Text(
                 tile.label,
                 color = Ink,
@@ -452,6 +607,15 @@ private fun TileButton(
     } }
 }
 
+/** Missed calls and unread messages, for the top left corner of a tile. */
+@Composable
+internal fun CountBadges(badge: BadgeCounts, modifier: Modifier) {
+    Column(modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (badge.missedCalls > 0) CountBadge(badge.missedCalls, Icons.AutoMirrored.Filled.PhoneMissed, Color(0xFFD50000))
+        if (badge.unreadWhatsapp > 0) CountBadge(badge.unreadWhatsapp, Icons.AutoMirrored.Filled.Chat, Color(0xFF25D366))
+    }
+}
+
 /** Missed calls / unread messages: coloured pill with an icon and the number. */
 @Composable
 private fun CountBadge(count: Int, icon: ImageVector, color: Color) {
@@ -477,7 +641,7 @@ private fun ActionBadge(action: ContactAction) {
         Modifier.size(34.dp).clip(CircleShape).background(if (LocalSkin.current.mono) Ink else bg),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = if (LocalSkin.current.mono) LocalSkin.current.background else Color.White, modifier = Modifier.size(22.dp))
     }
 }
 

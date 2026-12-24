@@ -1,5 +1,6 @@
 package com.robertosclee.seniorlauncher.calls
 
+import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.background.EventLog
 import com.robertosclee.seniorlauncher.background.LogKind
 import android.Manifest
@@ -19,16 +20,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class CallSource { PHONE, WHATSAPP }
+enum class CallSource { PHONE, WHATSAPP, WHATSAPP_VIDEO }
 
 data class IncomingCall(
     val source: CallSource,
     val name: String,
     val contactId: Long?,
-    /** WhatsApp only: the notification's own answer / decline actions. */
+    /** WhatsApp: the notification's own answer / decline actions. Test calls: see [CallTest]. */
     val answerIntent: PendingIntent? = null,
     val declineIntent: PendingIntent? = null,
     val notificationKey: String? = null,
+    /** Started from the settings, nobody is calling. */
+    val test: Boolean = false,
 )
 
 /**
@@ -40,6 +43,21 @@ object IncomingCalls {
     private const val TAG = "IncomingCalls"
     private val _current = MutableStateFlow<IncomingCall?>(null)
     val current: StateFlow<IncomingCall?> = _current.asStateFlow()
+
+    /** Whether [CallActivity] has come to the front for the current call; Android can refuse that. */
+    @Volatile
+    var screenShown = false
+        internal set
+
+    /** Whether the settings ask for the big buttons for this kind of call. */
+    fun enabled(ctx: Context, source: CallSource): Boolean {
+        val config = (ctx.applicationContext as SeniorLauncherApp).configRepository.config.value
+        return when (source) {
+            CallSource.PHONE -> config.bigButtonsPhone
+            CallSource.WHATSAPP -> config.bigButtonsWhatsapp
+            CallSource.WHATSAPP_VIDEO -> config.bigButtonsWhatsappVideo
+        }
+    }
 
     // ------------------------------------------------------------------ phone
 
@@ -60,18 +78,24 @@ object IncomingCalls {
         if (_current.value?.notificationKey == key) _current.value = null
     }
 
+    // ------------------------------------------------------------------ test
+
+    fun testRinging(ctx: Context, call: IncomingCall) = show(ctx, call)
+
+    fun testGone() {
+        if (_current.value?.test == true) _current.value = null
+    }
+
     // ------------------------------------------------------------------ actions
 
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
     fun answer(ctx: Context) {
         val call = _current.value ?: return
-        when (call.source) {
-            CallSource.PHONE -> runCatching {
-                (ctx.getSystemService(Context.TELECOM_SERVICE) as TelecomManager).acceptRingingCall()
-            }.onFailure { Log.w(TAG, "acceptRingingCall failed", it) }
-            CallSource.WHATSAPP -> call.answerIntent?.let { send(ctx, it) }
-        }
+        if (call.answerIntent != null) send(ctx, call.answerIntent)
+        else runCatching {
+            (ctx.getSystemService(Context.TELECOM_SERVICE) as TelecomManager).acceptRingingCall()
+        }.onFailure { Log.w(TAG, "acceptRingingCall failed", it) }
         _current.value = null
     }
 
@@ -79,12 +103,11 @@ object IncomingCalls {
     @Suppress("DEPRECATION")
     fun decline(ctx: Context) {
         val call = _current.value ?: return
-        when (call.source) {
-            CallSource.PHONE -> runCatching {
-                (ctx.getSystemService(Context.TELECOM_SERVICE) as TelecomManager).endCall()
-            }.onFailure { Log.w(TAG, "endCall failed", it) }
-            CallSource.WHATSAPP -> call.declineIntent?.let { send(ctx, it) }
-        }
+        if (!call.test) call.notificationKey?.let { MissedCalls.whatsappDeclined(it) }
+        if (call.declineIntent != null) send(ctx, call.declineIntent)
+        else runCatching {
+            (ctx.getSystemService(Context.TELECOM_SERVICE) as TelecomManager).endCall()
+        }.onFailure { Log.w(TAG, "endCall failed", it) }
         _current.value = null
     }
 
@@ -101,8 +124,10 @@ object IncomingCalls {
     }
 
     private fun show(ctx: Context, call: IncomingCall) {
+        screenShown = false
         _current.value = call
-        EventLog.add(ctx, LogKind.CALL, "Incoming ${call.source.name.lowercase()} call: ${call.name}")
+        val kind = (if (call.test) "test " else "") + call.source.name.lowercase().replace('_', ' ')
+        EventLog.add(ctx, LogKind.CALL, "Incoming $kind call: ${call.name}")
         val intent = Intent(ctx, CallActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         runCatching { ctx.startActivity(intent) }.onFailure { Log.w(TAG, "Cannot show call screen", it) }

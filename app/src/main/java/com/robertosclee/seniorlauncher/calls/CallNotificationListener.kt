@@ -5,7 +5,6 @@ import android.app.PendingIntent
 import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import com.robertosclee.seniorlauncher.SeniorLauncherApp
 
 /**
  * Sees WhatsApp's "incoming call" notification and shows our big-button call screen,
@@ -22,12 +21,14 @@ class CallNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        if (sbn.packageName !in WHATSAPP) return
-        refreshBadges()
-        val config = (application as SeniorLauncherApp).configRepository.config.value
-        if (!config.bigCallButtons) return
+        val test = isTest(sbn)
+        if (sbn.packageName !in WHATSAPP && !test) return
+        if (!test) refreshBadges()
         val n = sbn.notification
+        val source = if (isVideo(n)) CallSource.WHATSAPP_VIDEO else CallSource.WHATSAPP
+        if (!test) noteMissed(sbn, source)
         if (!isIncomingCall(n)) return
+        if (!IncomingCalls.enabled(this, source)) return
 
         val actions = n.actions.orEmpty()
         val answer = extraIntent(n, "android.answerIntent")
@@ -38,33 +39,64 @@ class CallNotificationListener : NotificationListenerService() {
             ?: actions.firstOrNull()?.actionIntent
         if (answer == null || decline == null || answer == decline) return
 
-        val name = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+        val name = title(n)
         IncomingCalls.whatsappRinging(
             this,
             IncomingCall(
-                source = CallSource.WHATSAPP,
+                source = source,
                 name = name.ifEmpty { "WhatsApp" },
                 contactId = IncomingCalls.contactIdForName(this, name),
                 answerIntent = answer,
                 declineIntent = decline,
                 notificationKey = sbn.key,
+                test = test,
             ),
         )
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        if (sbn.packageName in WHATSAPP) {
-            IncomingCalls.whatsappGone(sbn.key)
+        if (sbn.packageName !in WHATSAPP && !isTest(sbn)) return
+        IncomingCalls.whatsappGone(sbn.key)
+        if (!isTest(sbn)) {
+            MissedCalls.whatsappStopped(this, sbn.key)
             refreshBadges()
         }
     }
 
+    /** Keeps [MissedCalls] up to date, also for calls that do not get the big buttons. */
+    private fun noteMissed(sbn: StatusBarNotification, source: CallSource) {
+        val n = sbn.notification
+        // "Anna (2 missed calls)" -> "Anna"
+        val name = title(n).replace(Regex("""\s*\(\d+.*\)\s*$"""), "").trim()
+        when {
+            n.extras.getInt(EXTRA_CALL_TYPE, 0) == CALL_TYPE_ONGOING -> MissedCalls.whatsappAnswered(this)
+            name.isEmpty() || name.startsWith("WhatsApp", ignoreCase = true) -> Unit // nobody to call back
+            isIncomingCall(n) -> MissedCalls.whatsappRinging(this, sbn.key, source, name)
+            MissedCalls.isMissedCall(n) ->
+                MissedCalls.whatsappMissed(this, source, name, n.`when`.takeIf { it > 0 } ?: sbn.postTime)
+        }
+    }
+
+    private fun title(n: Notification) = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+
+    /** A pretend WhatsApp call from [CallTest]. */
+    private fun isTest(sbn: StatusBarNotification) =
+        sbn.packageName == packageName && sbn.notification.channelId == CallTest.CHANNEL
+
     private fun isIncomingCall(n: Notification): Boolean {
         // Android 12+ CallStyle: android.callType 1 = incoming, 2 = ongoing, 3 = screening.
-        val callType = n.extras.getInt("android.callType", 0)
-        if (callType != 0) return callType == 1
+        val callType = n.extras.getInt(EXTRA_CALL_TYPE, 0)
+        if (callType != 0) return callType == CALL_TYPE_INCOMING
         // Older style: a call-category notification with a full-screen intent and 2+ buttons.
         return n.category == Notification.CATEGORY_CALL && n.fullScreenIntent != null && (n.actions?.size ?: 0) >= 2
+    }
+
+    /** WhatsApp says it in the text ("Incoming video call"), in the phone's language. The title is the caller's name. */
+    private fun isVideo(n: Notification): Boolean {
+        if (n.extras.getBoolean("android.callIsVideo", false)) return true
+        val texts = listOf(Notification.EXTRA_TEXT, Notification.EXTRA_SUB_TEXT, Notification.EXTRA_BIG_TEXT)
+            .mapNotNull { n.extras.getCharSequence(it)?.toString()?.lowercase() }
+        return texts.any { text -> VIDEO_WORDS.any { it in text } }
     }
 
     @Suppress("DEPRECATION")
@@ -78,8 +110,12 @@ class CallNotificationListener : NotificationListenerService() {
     }
 
     companion object {
+        const val EXTRA_CALL_TYPE = "android.callType"
+        const val CALL_TYPE_INCOMING = 1
+        private const val CALL_TYPE_ONGOING = 2
         private val WHATSAPP = setOf("com.whatsapp", "com.whatsapp.w4b")
         private val ANSWER_WORDS = listOf("answer", "accept", "opnemen", "beantwoord", "接聽", "接听", "應答", "应答")
+        private val VIDEO_WORDS = listOf("video", "視像", "視訊", "視頻", "视频", "视像", "影片")
         private val DECLINE_WORDS = listOf("decline", "reject", "weiger", "afwijzen", "拒絕", "拒绝", "掛斷", "挂断")
     }
 }

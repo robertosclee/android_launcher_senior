@@ -7,8 +7,8 @@ import com.robertosclee.seniorlauncher.SeniorLauncherApp
 
 /**
  * Hourly safety net next to [GuardianService]: restarts the service if Android killed it,
- * re-applies volume / Wi-Fi / restrictions and posts a status report if none went out
- * in the last 55 minutes.
+ * re-applies volume / Wi-Fi / restrictions and sends the status report when
+ * the regular ones did not go out.
  */
 class KeepAliveWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -22,13 +22,14 @@ class KeepAliveWorker(context: Context, params: WorkerParameters) : CoroutineWor
             Maintenance.ensureWifiOn(ctx),
             runCatching { DeviceOwner.applyRestrictions(ctx, config.lockConnectivity) }.exceptionOrNull()?.let { "restrictions: $it" },
         )
-        val forced = tags.contains(Scheduler.TAG_NOW)
-        val due = System.currentTimeMillis() - Maintenance.lastPostMillis(ctx) > 55 * 60_000L
-        if (config.heartbeat != null && (forced || (due && config.reportsEnabled))) {
-            val ok = Maintenance.postStatus(ctx, config, if (forced) "manual" else "hourly", GuardianService.lastLocation, false, problems)
-            return if (ok) Result.success() else Result.retry()
+        // Only when the "every N minutes" trigger is on but did not get through.
+        val minutes = config.trackIntervalMinutes
+        val late = System.currentTimeMillis() - Maintenance.lastPostMillis(ctx) > maxOf(55, minutes + 5) * 60_000L
+        if (config.isReporting() && minutes > 0 && late) {
+            val started = System.currentTimeMillis()
+            LocationTracker.report(ctx, "hourly", problems)
+            return if (Maintenance.lastPostMillis(ctx) >= started) Result.success() else Result.retry()
         }
-        LastRun.save(ctx, if (problems.isEmpty()) "OK" else problems.joinToString())
         EventLog.add(ctx, if (problems.isEmpty()) LogKind.REPORT else LogKind.PROBLEM, "Hourly check: " + (if (problems.isEmpty()) "OK" else problems.joinToString()))
         return Result.success()
     }

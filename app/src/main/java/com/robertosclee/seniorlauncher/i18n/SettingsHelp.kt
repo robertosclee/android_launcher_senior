@@ -10,12 +10,12 @@ object SettingsHelp {
         return list[index(locale)]
     }
 
-    /** Names of the settings tabs, in order: screen, sound & calls, remote, system. */
+    /** Names of the settings tabs, in the order of ui.SettingsTab. Keep them short: 4 fit on a row. */
     fun tabs(locale: Locale): List<String> = when (index(locale)) {
-        1 -> listOf("Scherm", "Geluid", "Op afstand", "Systeem")
-        2 -> listOf("畫面", "聲音", "遙距", "系統")
-        3 -> listOf("屏幕", "声音", "远程", "系统")
-        else -> listOf("Screen", "Sound", "Remote", "System")
+        1 -> listOf("Uiterlijk", "Startscherm", "Knoppen", "Contacten", "Foto's", "Tijd en weer", "Geluid", "Herinneringen", "Veiligheid", "Meldingen", "Op afstand", "Systeem")
+        2 -> listOf("外觀", "主畫面", "按鈕", "聯絡人", "相片", "時間和天氣", "聲音", "提醒", "安全", "報告", "遙距", "系統")
+        3 -> listOf("外观", "主屏幕", "按钮", "联系人", "照片", "时间和天气", "声音", "提醒", "安全", "报告", "远程", "系统")
+        else -> listOf("Look", "Home", "Buttons", "Contacts", "Photos", "Time, weather", "Sound", "Reminders", "Safety", "Reports", "Remote", "System")
     }
 
     private fun index(locale: Locale) = when {
@@ -26,17 +26,53 @@ object SettingsHelp {
     }
 
     private val HELP: Map<String, List<String>> = mapOf(
+        "colorMode" to listOf(
+            "Each theme has a dark and a light version. Follow the phone: switches together with the phone's own dark mode.",
+            "Elk thema heeft een donkere en een lichte versie. Volg de telefoon: wisselt mee met de donkere modus van de telefoon.",
+            "每個主題都有深色和淺色版本。跟隨手機：隨手機的深色模式一起切換。",
+            "每个主题都有深色和浅色版本。跟随手机：随手机的深色模式一起切换。",
+        ),
+        "textSize" to listOf(
+            "Size of the texts in the launcher, on top of the font size set in the phone. Small texts grow more than big ones. From 130% the rain card gets its own row.",
+            "Grootte van de teksten in de launcher, bovenop de lettergrootte van de telefoon. Kleine teksten groeien meer dan grote. Vanaf 130% krijgt de regenkaart een eigen rij.",
+            "啟動器文字的大小，會與手機本身的字型大小疊加。小字比大字放大得更多。130% 或以上時，降雨卡會獨佔一行。",
+            "启动器文字的大小，会与手机本身的字体大小叠加。小字比大字放大得更多。130% 或以上时，降雨卡会独占一行。",
+        ),
+        "use24Hour" to listOf(
+            "On: 14:05. Off: 2:05 PM.",
+            "Aan: 14:05. Uit: 2:05 p.m.",
+            "開啟：14:05。關閉：下午2:05。",
+            "开启：14:05。关闭：下午2:05。",
+        ),
+        "tileSpacing" to listOf(
+            "0 = against each other. More space makes the tiles a little smaller.",
+            "0 = tegen elkaar aan. Meer ruimte maakt de tegels iets kleiner.",
+            "0 = 緊貼。距離越大，方塊會稍為縮小。",
+            "0 = 紧贴。距离越大，方块会稍微缩小。",
+        ),
+        "showFlashlight" to listOf(
+            "One tap switches the light on, another tap switches it off.",
+            "Eén tik zet het licht aan, nog een tik zet het uit.",
+            "按一下開燈，再按一下關燈。",
+            "按一下开灯，再按一下关灯。",
+        ),
+        "showSoundOff" to listOf(
+            "One tap turns off ringing, notifications and media for an hour; the phone still vibrates. If the hour ends at night, the sound comes back at the wake time. Another tap turns it on right away.",
+            "Eén tik zet beltoon, meldingen en media een uur uit; de telefoon trilt nog wel. Eindigt het uur 's nachts, dan komt het geluid terug op de opstatijd. Nog een tik zet het meteen weer aan.",
+            "按一下，鈴聲、通知和媒體靜音一小時；手機仍會震動。如果一小時後是晚上，聲音會在起床時間恢復。再按一下立即恢復聲音。",
+            "按一下，铃声、通知和媒体静音一小时；手机仍会震动。如果一小时后是晚上，声音会在起床时间恢复。再按一下立即恢复声音。",
+        ),
         "theme" to listOf(
-            "Default: flat coloured tiles. Keys: tiles with a darker edge, like buttons. HUD: glowing outlines on black. E-reader: frosted colours on light grey. Ink: dark ink on paper with muted, frosted colours. They all work the same.",
-            "Standaard: vlakke gekleurde tegels. Toetsen: tegels met een donkere rand, als knoppen. HUD: lichtgevende randen op zwart. E-reader: matte, zachte kleuren op lichtgrijs. Inkt: donkere inkt op papier met gedempte, matte kleuren. Ze werken allemaal hetzelfde.",
-            "預設：平面彩色方塊。按鍵：帶深色底邊的方塊，像按鈕。HUD：黑底發光外框。電子書：淺灰底配柔和磨砂色。墨水：紙底深色墨水，配更淡的磨砂色。操作方式全部相同。",
-            "默认：平面彩色方块。按键：带深色底边的方块，像按钮。HUD：黑底发光外框。电子书：浅灰底配柔和磨砂色。墨水：纸底深色墨水，配更淡的磨砂色。操作方式全部相同。",
+            "Default: flat coloured tiles. Keys: tiles with a darker edge, like buttons. HUD: glowing outlines. E-reader: soft, frosted colours. Ink: ink on paper with muted, frosted colours. They all work the same.",
+            "Standaard: vlakke gekleurde tegels. Toetsen: tegels met een donkere rand, als knoppen. HUD: lichtgevende randen. E-reader: matte, zachte kleuren. Inkt: inkt op papier met gedempte, matte kleuren. Ze werken allemaal hetzelfde.",
+            "預設：平面彩色方塊。按鍵：帶深色底邊的方塊，像按鈕。HUD：發光外框。電子書：柔和磨砂色。墨水：紙和墨水，配更淡的磨砂色。操作方式全部相同。",
+            "默认：平面彩色方块。按键：带深色底边的方块，像按钮。HUD：发光外框。电子书：柔和磨砂色。墨水：纸和墨水，配更淡的磨砂色。操作方式全部相同。",
         ),
         "homeOrder" to listOf(
-            "Move the parts of the home screen up or down. A photo slideshow narrower than the screen sits inside the first group of tiles after it.",
-            "Zet de onderdelen van het startscherm hoger of lager. Een fotoshow smaller dan het scherm staat in de eerste groep tegels erna.",
-            "把主畫面的各部分向上或向下移動。比螢幕窄的相片幻燈片會放在它後面的第一組按鈕之中。",
-            "把主屏幕的各部分向上或向下移动。比屏幕窄的照片幻灯片会放在它后面的第一组按钮之中。",
+            "Move the parts of the home screen up or down. A photo slideshow narrower than the screen sits inside the first group of tiles after it. The Contacts tile always comes right after the photos.",
+            "Zet de onderdelen van het startscherm hoger of lager. Een fotoshow smaller dan het scherm staat in de eerste groep tegels erna. De tegel Contacten staat altijd direct na de foto's.",
+            "把主畫面的各部分向上或向下移動。比螢幕窄的相片幻燈片會放在它後面的第一組按鈕之中。「聯絡人」按鈕一定緊接在相片之後。",
+            "把主屏幕的各部分向上或向下移动。比屏幕窄的照片幻灯片会放在它后面的第一组按钮之中。“联系人”按钮一定紧接在照片之后。",
         ),
         "allAppsOnlySelected" to listOf(
             "The Apps button then shows only the apps you tick, instead of every app on the phone.",
@@ -45,10 +81,10 @@ object SettingsHelp {
             "“应用”按钮只显示你勾选的应用，而不是手机上的全部应用。",
         ),
         "favorites" to listOf(
-            "Contacts with a star in the phone's Contacts app appear as tiles right after the photos. Star or unstar a contact there to change the list.",
-            "Contacten met een ster in de Contacten-app van de telefoon verschijnen als tegels direct na de foto's. Geef daar een ster of haal hem weg om de lijst te veranderen.",
-            "在手機「通訊錄」中加了星號的聯絡人會顯示在相片下方。在通訊錄中加上或移除星號即可更改列表。",
-            "在手机“通讯录”中加了星标的联系人会显示在照片下方。在通讯录中加上或移除星标即可更改列表。",
+            "Contacts with a star in the phone's Contacts app appear behind the Contacts tile on the home screen. Star or unstar a contact there to change the list.",
+            "Contacten met een ster in de Contacten-app van de telefoon verschijnen achter de tegel Contacten op het startscherm. Geef daar een ster of haal hem weg om de lijst te veranderen.",
+            "在手機「通訊錄」中加了星號的聯絡人會顯示在主畫面的「聯絡人」按鈕之內。在通訊錄中加上或移除星號即可更改列表。",
+            "在手机“通讯录”中加了星标的联系人会显示在主屏幕的“联系人”按钮之内。在通讯录中加上或移除星标即可更改列表。",
         ),
         "favoriteMethods" to listOf(
             "Each chosen way becomes its own tile with a small icon (phone, WhatsApp call, video, message). WhatsApp only shows for contacts on WhatsApp. Choose nothing to hide a contact.",
@@ -105,10 +141,10 @@ object SettingsHelp {
             "电量低于此百分比时显示橙色警告并通知家人。– = 关闭。",
         ),
         "tiles" to listOf(
-            "The big buttons on the home screen. Use the arrows to change the order, the pencil to edit.",
-            "De grote knoppen op het startscherm. Met de pijlen verander je de volgorde, met het potlood bewerk je.",
-            "主畫面上的大按鈕。用箭頭調整順序，用鉛筆編輯。",
-            "主屏幕上的大按钮。用箭头调整顺序，用铅笔编辑。",
+            "The big buttons on the home screen. Contacts appear behind the Contacts tile. Use the arrows to change the order, the pencil to edit.",
+            "De grote knoppen op het startscherm. Contacten staan achter de tegel Contacten. Met de pijlen verander je de volgorde, met het potlood bewerk je.",
+            "主畫面上的大按鈕。聯絡人會放在「聯絡人」按鈕之內。用箭頭調整順序，用鉛筆編輯。",
+            "主屏幕上的大按钮。联系人会放在“联系人”按钮之内。用箭头调整顺序，用铅笔编辑。",
         ),
         "photos" to listOf(
             "Folders the slideshow picks random photos from.",
@@ -183,46 +219,22 @@ object SettingsHelp {
             "在下面的睡觉和起床时间之间铃声较小。",
         ),
         "statusRequest" to listOf(
-            "Sends battery, location and connection to a web address (e.g. Home Assistant) so the family can check in.",
-            "Stuurt batterij, locatie en verbinding naar een webadres (bijv. Home Assistant) zodat de familie kan meekijken.",
-            "把電量、位置和連線狀態傳送到網址（例如 Home Assistant），方便家人查看。",
-            "把电量、位置和连接状态发送到网址（例如 Home Assistant），方便家人查看。",
+            "Sends his location, battery and connection to a web address (e.g. Home Assistant) so the family can check in.",
+            "Stuurt zijn locatie, batterij en verbinding naar een webadres (bijv. Home Assistant) zodat de familie kan meekijken.",
+            "把他的位置、電量和連線狀態傳送到網址（例如 Home Assistant），方便家人查看。",
+            "把他的位置、电量和连接状态发送到网址（例如 Home Assistant），方便家人查看。",
         ),
-        "movingInterval" to listOf(
-            "How often a report is sent while he is on the move.",
-            "Hoe vaak een melding wordt gestuurd terwijl hij onderweg is.",
-            "外出移動時多久傳送一次報告。",
-            "外出移动时多久发送一次报告。",
+        "sendReports" to listOf(
+            "Sends at the moments chosen below. A notification on the phone shows that the location is shared. Off: only SOS, low battery and other alerts are still sent.",
+            "Stuurt op de momenten die je hieronder kiest. Een melding op de telefoon laat zien dat de locatie wordt gedeeld. Uit: alleen SOS, lage batterij en andere waarschuwingen worden nog gestuurd.",
+            "在下面選擇的時間傳送。手機上會有通知顯示正在分享位置。關閉：只傳送 SOS、低電量及其他警示。",
+            "在下面选择的时间发送。手机上会有通知显示正在分享位置。关闭：只发送 SOS、低电量及其他警示。",
         ),
-        "stillInterval" to listOf(
-            "How often a report is sent while the phone stays in one place.",
-            "Hoe vaak een melding wordt gestuurd als de telefoon stil ligt.",
-            "手機停在同一地點時多久傳送一次報告。",
-            "手机停在同一地点时多久发送一次报告。",
-        ),
-        "reportsEnabled" to listOf(
-            "Off: no more regular reports. SOS, low battery and other alerts are still sent to the address below.",
-            "Uit: geen regelmatige meldingen meer. SOS, lage batterij en andere waarschuwingen gaan nog wel naar het adres hieronder.",
-            "關閉：不再定期傳送報告。SOS、低電量及其他警示仍會傳送到下面的網址。",
-            "关闭：不再定期发送报告。SOS、低电量及其他警示仍会发送到下面的网址。",
-        ),
-        "tracking" to listOf(
-            "Sends his location to the family while he is out, also when the status reports are off.",
-            "Stuurt zijn locatie naar de familie als hij onderweg is, ook als de statusmeldingen uit staan.",
-            "外出時把他的位置傳送給家人，即使狀態報告已關閉。",
-            "外出时把他的位置发送给家人，即使状态报告已关闭。",
-        ),
-        "trackLocation" to listOf(
-            "A notification on the phone shows that the location is shared. Uses more battery.",
-            "Een melding op de telefoon laat zien dat de locatie wordt gedeeld. Kost meer batterij.",
-            "手機上會有通知顯示正在分享位置。會較耗電。",
-            "手机上会有通知显示正在分享位置。会更耗电。",
-        ),
-        "trackAddress" to listOf(
-            "Leave empty to use the address of the status report.",
-            "Laat leeg om het adres van de statusmelding te gebruiken.",
-            "留空即使用狀態報告的網址。",
-            "留空即使用状态报告的网址。",
+        "reportAddress" to listOf(
+            "Reports, SOS, low battery and other alerts all go to this address.",
+            "Meldingen, SOS, lage batterij en andere waarschuwingen gaan allemaal naar dit adres.",
+            "報告、SOS、低電量及其他警示都會傳送到這個網址。",
+            "报告、SOS、低电量及其他警示都会发送到这个网址。",
         ),
         "trackMotion" to listOf(
             "Uses the phone's motion sensor, for example when he starts walking or driving.",
@@ -255,10 +267,10 @@ object SettingsHelp {
             "暂时无法使用：Android 需要用电脑授权一次（见 README）。",
         ),
         "trackAnyCertificate" to listOf(
-            "For a server with its own (self-signed) certificate. Less safe: on an untrusted network others could read the location and the headers. Turn off if the address has a normal certificate.",
-            "Voor een server met een eigen (zelfondertekend) certificaat. Minder veilig: op een onbetrouwbaar netwerk kunnen anderen de locatie en de headers lezen. Zet uit als het adres een normaal certificaat heeft.",
-            "適用於使用自簽憑證的伺服器。安全性較低：在不可信的網絡上，他人可能讀取位置和標頭。如網址有正常憑證請關閉。",
-            "适用于使用自签证书的服务器。安全性较低：在不可信的网络上，他人可能读取位置和标头。如网址有正常证书请关闭。",
+            "For a server with its own (self-signed) certificate. Less safe: on an untrusted network others could read the location and the access keys. Turn off if the address has a normal certificate.",
+            "Voor een server met een eigen (zelfondertekend) certificaat. Minder veilig: op een onbetrouwbaar netwerk kunnen anderen de locatie en de toegangssleutels lezen. Zet uit als het adres een normaal certificaat heeft.",
+            "適用於使用自簽憑證的伺服器。安全性較低：在不可信的網絡上，他人可能讀取位置和存取金鑰。如網址有正常憑證請關閉。",
+            "适用于使用自签证书的服务器。安全性较低：在不可信的网络上，他人可能读取位置和访问密钥。如网址有正常证书请关闭。",
         ),
         "permLocationAlways" to listOf(
             "Needed to get the location while the screen is off: Permissions, Location, Allow all the time.",
@@ -290,6 +302,18 @@ object SettingsHelp {
             "手機多久查看一次上面的網址（分鐘）。",
             "手机多久查看一次上面的网址（分钟）。",
         ),
+        "accessKeys" to listOf(
+            "Sent with every request to this address, also when the JSON does not mention them. Leave empty what is not needed.",
+            "Gaan mee met elk verzoek naar dit adres, ook als ze niet in de JSON staan. Laat leeg wat niet nodig is.",
+            "每次連線到此網址時都會傳送，即使 JSON 沒有寫明。不需要的請留空。",
+            "每次连接此网址时都会发送，即使 JSON 没有写明。不需要的请留空。",
+        ),
+        "remoteConfigEnabled" to listOf(
+            "Off: the phone no longer downloads its settings from the internet. The address is kept.",
+            "Uit: de telefoon haalt geen instellingen meer van internet. Het adres blijft bewaard.",
+            "關閉後，手機不再從網上下載設定。網址會保留。",
+            "关闭后，手机不再从网上下载设置。网址会保留。",
+        ),
         "remoteConfigUrl" to listOf(
             "Address of a settings file; when it changes, the phone takes over the new settings.",
             "Adres van een instellingenbestand; als het verandert, neemt de telefoon de nieuwe instellingen over.",
@@ -315,10 +339,10 @@ object SettingsHelp {
             "来电的显示方式及通话所需权限。✓ = 已允许，✗ = 轻按以允许。",
         ),
         "bigCallButtons" to listOf(
-            "Very large Answer and Decline buttons for incoming phone and WhatsApp calls.",
-            "Heel grote knoppen Opnemen en Weigeren bij inkomende telefoon- en WhatsApp-gesprekken.",
-            "電話和 WhatsApp 來電時顯示超大的接聽和拒絕按鈕。",
-            "电话和 WhatsApp 来电时显示超大的接听和拒绝按钮。",
+            "Very large Answer and Decline buttons when someone calls. Off: the phone's or WhatsApp's own call screen.",
+            "Heel grote knoppen Opnemen en Weigeren als iemand belt. Uit: het gewone belscherm van de telefoon of WhatsApp.",
+            "有來電時顯示超大的接聽和拒絕按鈕。關閉：使用手機或 WhatsApp 本身的來電畫面。",
+            "有来电时显示超大的接听和拒绝按钮。关闭：使用手机或 WhatsApp 本身的来电画面。",
         ),
         "permNotifications" to listOf(
             "Lets the launcher see WhatsApp calls and unread messages (for the big buttons and the red numbers).",
@@ -363,10 +387,16 @@ object SettingsHelp {
             "防止更改 Wi-Fi、移动数据和飞行模式。",
         ),
         "pin" to listOf(
-            "Code asked when opening these settings (hold the clock 3 seconds). At least 4 digits.",
-            "Code die gevraagd wordt bij het openen van deze instellingen (klok 3 seconden vasthouden). Minstens 4 cijfers.",
-            "開啟此設定時需要的密碼（長按時鐘 3 秒）。至少 4 位數字。",
-            "打开此设置时需要的密码（长按时钟 3 秒）。至少 4 位数字。",
+            "Code asked when opening these settings (hold the clock 3 seconds). At least 4 digits. While USB debugging is on, the top bar has a shortcut without PIN.",
+            "Code die gevraagd wordt bij het openen van deze instellingen (klok 3 seconden vasthouden). Minstens 4 cijfers. Zolang USB-foutopsporing aan staat, heeft de bovenste balk een snelkoppeling zonder pincode.",
+            "開啟此設定時需要的密碼（長按時鐘 3 秒）。至少 4 位數字。開啟 USB 偵錯時，頂部狀態列有免密碼的捷徑。",
+            "打开此设置时需要的密码（长按时钟 3 秒）。至少 4 位数字。开启 USB 调试时，顶部状态栏有免密码的快捷方式。",
+        ),
+        "pinOff" to listOf(
+            "These settings open without PIN for an hour. Meanwhile the home screen has a Settings button at the bottom. After the hour the PIN is asked again.",
+            "Deze instellingen gaan een uur lang open zonder pincode. Het startscherm heeft dan onderaan een knop Instellingen. Na het uur wordt de pincode weer gevraagd.",
+            "一小時內開啟此設定不需要密碼，主畫面底部會顯示「設定」按鈕。一小時後會再次要求密碼。",
+            "一小时内打开此设置不需要密码，主屏幕底部会显示“设置”按钮。一小时后会再次要求密码。",
         ),
         "backup" to listOf(
             "Make this the phone's home screen, or copy all settings to the clipboard as a backup.",

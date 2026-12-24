@@ -43,12 +43,12 @@ import com.robertosclee.seniorlauncher.calendar.CalendarSource
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.i18n.Strings
+import com.robertosclee.seniorlauncher.i18n.formatTime
+import com.robertosclee.seniorlauncher.i18n.timePattern
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /** Events for [days] days, re-read every 5 minutes (and when the settings change). */
@@ -65,13 +65,14 @@ private fun rememberEvents(config: LauncherConfig, days: Int): State<List<Calend
     }
 }
 
+@Composable
 private fun timeText(e: CalendarEvent, strings: Strings): String =
     if (e.allDay) strings.allDay
-    else Instant.ofEpochMilli(e.begin).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
+    else formatTime(e.begin, timePattern(LocalUse24Hour.current, strings.locale), strings.locale)
 
 /** Home-screen tile: today's date and today's appointments. A tap opens the agenda. */
 @Composable
-fun CalendarTile(tile: Tile, config: LauncherConfig, strings: Strings, compact: Boolean, onOpen: () -> Unit) {
+fun CalendarTile(tile: Tile, config: LauncherConfig, strings: Strings, compact: Boolean, onOpen: () -> Unit) = OnTile(Color(tile.color)) {
     val context = LocalContext.current
     val events by rememberEvents(config, 1)
     val today = LocalDate.now()

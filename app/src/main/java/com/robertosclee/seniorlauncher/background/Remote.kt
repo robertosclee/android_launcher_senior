@@ -7,6 +7,7 @@ import android.os.BatteryManager
 import android.util.Log
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.config.LauncherConfig
+import com.robertosclee.seniorlauncher.config.keepKeysOf
 import com.robertosclee.seniorlauncher.ui.AlertActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,16 +32,21 @@ object Events {
 
     fun send(ctx: Context, event: String, extra: Map<String, String> = emptyMap(), retries: Int = 2) {
         val app = ctx.app()
-        scope.launch {
-            repeat(retries + 1) { attempt ->
-                val ok = Maintenance.postStatus(
-                    app, app.configRepository.config.value, event, GuardianService.lastLocation,
-                    GuardianService.movingNow, emptyList(), extra + ("event" to event),
-                )
-                if (ok) return@launch
-                if (attempt < retries) delay(30_000)
-            }
+        scope.launch { deliver(app, event, extra, retries) }
+    }
+
+    /** Like [send], but waits for the outcome. */
+    suspend fun deliver(ctx: Context, event: String, extra: Map<String, String> = emptyMap(), retries: Int = 2): Boolean {
+        val app = ctx.app()
+        repeat(retries + 1) { attempt ->
+            val ok = Maintenance.postStatus(
+                app, app.configRepository.config.value, event, GuardianService.lastLocation,
+                GuardianService.movingNow, emptyList(), extra + ("event" to event),
+            )
+            if (ok) return true
+            if (attempt < retries) delay(30_000)
         }
+        return false
     }
 }
 
@@ -114,10 +120,14 @@ object RemoteConfigSync {
     /** Returns a short result text for the settings screen. */
     suspend fun fetch(ctx: Context): String {
         val repo = ctx.app().configRepository
-        val local = repo.config.value
-        val target = local.remoteConfig?.takeIf { it.url.isNotBlank() } ?: return "no URL"
+        val before = repo.config.value
+        if (!before.remoteConfigEnabled) return skipped(ctx)
+        val target = before.remoteConfig?.takeIf { it.url.isNotBlank() } ?: return "no URL"
         val body = Maintenance.httpGet(target) ?: return save(ctx, "download failed")
         val remote = repo.parse(body) ?: return save(ctx, "not a valid settings JSON")
+        // Settings may have changed on the phone during the download, including this switch.
+        val local = repo.config.value
+        if (!local.remoteConfigEnabled) return skipped(ctx)
         val merged = merge(local, remote)
         if (merged == local) return save(ctx, "OK, unchanged")
         repo.update { merged }
@@ -127,11 +137,16 @@ object RemoteConfigSync {
     /** Things that only make sense on this phone (or are secrets) are kept when the remote file leaves them out. */
     private fun merge(local: LauncherConfig, remote: LauncherConfig) = remote.copy(
         remoteConfig = remote.remoteConfig ?: local.remoteConfig,
+        remoteConfigEnabled = local.remoteConfigEnabled,
         commands = remote.commands ?: local.commands,
         heartbeat = remote.heartbeat ?: local.heartbeat,
-        trackTarget = remote.trackTarget ?: local.trackTarget,
         photoFolders = remote.photoFolders.ifEmpty { local.photoFolders },
-    )
+    ).keepKeysOf(local)
+
+    private fun skipped(ctx: Context): String {
+        EventLog.add(ctx, LogKind.SETTINGS, "Remote settings: skipped, switched off")
+        return "switched off"
+    }
 
     private fun save(ctx: Context, text: String): String {
         val line = "${Instant.now()} $text"

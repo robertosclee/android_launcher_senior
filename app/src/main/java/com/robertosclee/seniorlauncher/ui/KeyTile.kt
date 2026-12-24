@@ -67,16 +67,18 @@ fun Modifier.keyTile(color: Color, strong: Boolean = false): Modifier = composed
                 }
             }
         }
+    // In the light themes, tiles without a colour of their own are as light as the page.
+    val face = if (skin.light && isColorless(color)) skin.panel else color
     when (skin.tiles) {
-        TileStyle.HUD -> touch.hudFrame(hudAccent(color), strong) { glow.value }
-        TileStyle.FLAT -> touch.clip(TileShape).background(color).pressShade(glow)
+        TileStyle.HUD -> touch.hudFrame(skin.panel, hudAccent(color, skin.light), strong) { glow.value }
+        TileStyle.FLAT -> touch.clip(TileShape).background(face).pressShade(glow)
         TileStyle.CARD -> touch.clip(skin.cardShape).pressShade(glow).frostedCard(skin, color, strong)
         TileStyle.KEY -> touch
             .clip(TileShape)
-            .background(darken(color))
+            .background(darken(face))
             .padding(top = sink, bottom = KeyEdge - sink)
             .clip(TileShape)
-            .background(color)
+            .background(face)
     }
 }
 

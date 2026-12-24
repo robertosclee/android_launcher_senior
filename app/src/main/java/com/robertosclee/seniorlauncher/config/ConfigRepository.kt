@@ -65,7 +65,7 @@ class ConfigRepository(context: Context) {
     /** Returns false when the text is not a valid config. */
     fun importJson(text: String): Boolean = try {
         val parsed = json.decodeFromString(LauncherConfig.serializer(), cleanJsonText(text)).migrated()
-        update { parsed }
+        update { parsed.keepKeysOf(it) }
         true
     } catch (e: Exception) {
         Log.w(TAG, "Import failed", e)

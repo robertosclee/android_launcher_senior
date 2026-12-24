@@ -8,12 +8,12 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
-import com.robertosclee.seniorlauncher.background.Events
 import com.robertosclee.seniorlauncher.calls.WhatsAppCallService
 import com.robertosclee.seniorlauncher.config.ContactAction
 import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.config.TileType
 import com.robertosclee.seniorlauncher.i18n.Strings
+import com.robertosclee.seniorlauncher.sos.SosActivity
 import com.robertosclee.seniorlauncher.ui.WebPageActivity
 
 /** Starts whatever a tile stands for. Returns an error text to show, or null on success. */
@@ -30,9 +30,8 @@ object TileLauncher {
         }
         TileType.CALENDAR, TileType.LOG -> null // open their own screen inside the launcher (HomeScreen)
         TileType.SOS -> {
-            // Tell the family first (with location), then call the help number.
-            Events.send(context, "sos", mapOf("label" to tile.label), retries = 5)
-            if (tile.phoneNumber.isNullOrBlank()) null else phoneCall(context, tile, s)
+            // Alerts the family (location, photos), then calls the help number.
+            start(context, SosActivity.intent(context, tile.phoneNumber), s.appMissing)
         }
         TileType.CONTACT -> when (tile.action) {
             ContactAction.PHONE_CALL -> phoneCall(context, tile, s)
@@ -49,8 +48,10 @@ object TileLauncher {
         return start(context, intent, s.appMissing)
     }
 
-    private fun phoneCall(context: Context, tile: Tile, s: Strings): String? {
-        val number = tile.phoneNumber?.takeIf { it.isNotBlank() } ?: return s.noNumber
+    private fun phoneCall(context: Context, tile: Tile, s: Strings): String? = callNumber(context, tile.phoneNumber, s)
+
+    fun callNumber(context: Context, phoneNumber: String?, s: Strings): String? {
+        val number = phoneNumber?.takeIf { it.isNotBlank() } ?: return s.noNumber
         val canCall = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) ==
             PackageManager.PERMISSION_GRANTED
         // ACTION_CALL dials straight away (one tap = call); ACTION_DIAL is the fallback.
@@ -100,7 +101,7 @@ object TileLauncher {
     }
 
     /** WhatsApp's id for the contact, e.g. "31612345678@s.whatsapp.net". */
-    private fun whatsappJid(context: Context, contactId: Long): String? {
+    internal fun whatsappJid(context: Context, contactId: Long): String? {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) !=
             PackageManager.PERMISSION_GRANTED
         ) return null
@@ -114,7 +115,7 @@ object TileLauncher {
         return null
     }
 
-    private fun installedWhatsapp(context: Context): String? =
+    internal fun installedWhatsapp(context: Context): String? =
         WHATSAPP_PACKAGES.firstOrNull { context.packageManager.getLaunchIntentForPackage(it) != null }
 
     private fun start(context: Context, intent: Intent, error: String?): String? = try {

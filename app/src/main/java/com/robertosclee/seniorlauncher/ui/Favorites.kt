@@ -6,6 +6,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import com.robertosclee.seniorlauncher.actions.DeviceQueries
 import com.robertosclee.seniorlauncher.actions.FavoriteContact
+import com.robertosclee.seniorlauncher.calls.BadgeCounts
 import com.robertosclee.seniorlauncher.config.ContactAction
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import com.robertosclee.seniorlauncher.config.Tile
@@ -37,6 +38,30 @@ fun rememberFavorites(enabled: Boolean): State<List<FavoriteContact>> {
 fun FavoriteContact.supports(action: ContactAction): Boolean = when (action) {
     ContactAction.PHONE_CALL -> !phoneNumber.isNullOrBlank()
     else -> onWhatsapp
+}
+
+/**
+ * Everything on the Contacts screen: starred contacts first, then the contacts added in Settings.
+ * A starred contact that was also added there with the same method is shown once, as set up there.
+ */
+fun contactTiles(favorites: List<FavoriteContact>, config: LauncherConfig): List<Tile> {
+    val added = config.tiles.filter { it.type == TileType.CONTACT }
+    val starred = favoriteTiles(favorites, config).filterNot { fav ->
+        added.any { it.contactId == fav.contactId && it.action == fav.action }
+    }
+    return starred + added
+}
+
+/** The same for all tiles of one person. */
+fun Tile.person(): Any = contactId ?: phoneNumber?.filter { it.isDigit() }?.takeLast(9) ?: id
+
+/** Missed calls and unread messages of all contacts together; someone with several tiles counts once. */
+fun totalBadge(contacts: List<Tile>, badges: Map<String, BadgeCounts>): BadgeCounts {
+    val perPerson = contacts.groupBy { it.person() }.values.map { tiles -> tiles.mapNotNull { badges[it.id] } }
+    return BadgeCounts(
+        missedCalls = perPerson.sumOf { p -> p.maxOfOrNull { it.missedCalls } ?: 0 },
+        unreadWhatsapp = perPerson.sumOf { p -> p.maxOfOrNull { it.unreadWhatsapp } ?: 0 },
+    )
 }
 
 /**

@@ -16,6 +16,7 @@ import android.provider.Settings
 import android.util.Log
 import com.robertosclee.seniorlauncher.BuildConfig
 import com.robertosclee.seniorlauncher.config.HttpTarget
+import com.robertosclee.seniorlauncher.config.requestHeaders
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import kotlinx.coroutines.Dispatchers
@@ -63,8 +64,12 @@ object Maintenance {
         return secs * 1000L + 1000
     }
 
-    /** Returns a short problem description, or null when everything was set. */
+    /**
+     * Returns a short problem description, or null when everything was set. Does nothing while the sound is
+     * switched off with the "Sound off" button; [force] ends that.
+     */
     fun applyVolume(ctx: Context, config: LauncherConfig, force: Boolean = false): String? {
+        if (force) SoundOff.end(ctx) else if (SoundOff.isActive(ctx, config)) return null
         if (!config.autoVolume && !force) return null
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -126,12 +131,18 @@ object Maintenance {
 
     // ------------------------------------------------------------------ status report
 
+    /** When something last arrived at the status-report address. */
     fun lastPostMillis(ctx: Context): Long =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("last_post", 0L)
 
+    internal fun savePosted(ctx: Context) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong("last_post", System.currentTimeMillis()).apply()
+    }
+
     /**
-     * Builds and POSTs the status JSON. Serialised with a lock so the service and the hourly
-     * job never post twice at the same moment. Returns true on HTTP 2xx.
+     * Builds and POSTs the status JSON for an event; the regular reports come from [LocationTracker].
+     * Serialised with a lock so events go out one by one. Returns true on HTTP 2xx.
      */
     suspend fun postStatus(
         ctx: Context,
@@ -142,17 +153,12 @@ object Maintenance {
         problems: List<String>,
         extra: Map<String, String> = emptyMap(),
     ): Boolean = postLock.withLock {
-        val target = config.heartbeat?.takeIf { it.url.isNotBlank() } ?: return@withLock false
+        val target = config.reportTarget() ?: return@withLock false
         val request = statusRequest(ctx, config, target, reason, location, moving, problems, extra)
-        val ok = runCatching { send(target, request) }
+        val ok = runCatching { send(target, request, trustAnyCertificate = config.trackTrustAnyCertificate) }
             .onFailure { Log.w(TAG, "POST failed", it) }
             .getOrDefault(false)
-        if (ok) {
-            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putLong("last_post", System.currentTimeMillis()).apply()
-        }
-        LastRun.save(ctx, (if (ok) "POST OK" else "POST failed") + " ($reason)" +
-            if (problems.isEmpty()) "" else " – ${problems.joinToString()}")
+        if (ok) savePosted(ctx)
         EventLog.add(ctx, if (ok) LogKind.REPORT else LogKind.PROBLEM, (if (ok) "Status report sent" else "Status report failed") + " ($reason)")
         ok
     }
@@ -244,6 +250,7 @@ object Maintenance {
                 AudioManager.RINGER_MODE_VIBRATE -> "vibrate"
                 else -> "normal"
             })
+            SoundOff.until.value?.let { put("sound_off_until", Instant.ofEpochMilli(it).toString()) }
             put("night_mode", isNight(config))
             put("wifi_enabled", wm.isWifiEnabled)
             put("airplane_mode", isAirplaneMode(ctx))
@@ -280,7 +287,7 @@ object Maintenance {
             conn.readTimeout = 15_000
             conn.setRequestProperty("Accept", "application/json, text/plain")
             UserAgent.applyTo(conn)
-            target.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+            target.requestHeaders().forEach { (k, v) -> conn.setRequestProperty(k, v) }
             val code = conn.responseCode
             if (code !in 200..299) {
                 Log.w(TAG, "GET ${target.url} returned HTTP $code")
@@ -314,7 +321,7 @@ object Maintenance {
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", request.contentType)
             UserAgent.applyTo(conn)
-            target.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+            target.requestHeaders().forEach { (k, v) -> conn.setRequestProperty(k, v) }
             conn.outputStream.use { it.write(request.body.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             if (code !in 200..299) Log.w(TAG, "POST returned HTTP $code")
