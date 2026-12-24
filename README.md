@@ -95,7 +95,8 @@ Some brands (Xiaomi, some Huawei) add extra blocks to `dpm`; Samsung and Pixel w
   See [Access keys](#access-keys) to keep the keys out of the JSON.
 - **Calls**: big green Answer / red Decline buttons for phone and WhatsApp calls. Needs, in
   Settings → Calls → Permissions: *Notification access* (WhatsApp calls), *Display over other apps*
-  (to show the screen) and preferably *No battery restrictions*.
+  (to show the screen) and preferably *No battery restrictions*. On or off per kind of call, see
+  [Big call buttons and test calls](#big-call-buttons-and-test-calls).
 - **WhatsApp message tiles** now open the chat via wa.me (WhatsApp's contact-row screen no longer works).
   Numbers without a country code are treated as Dutch (06… → 316…).
 
@@ -304,6 +305,21 @@ Settings → Safety. Tap the red SOS tile twice and the phone:
 - **WhatsApp** has no way for apps to send by themselves. The WhatsApp helper (accessibility service) opens each
   chat and presses Send, so it must be switched on and the phone unlocked. The group is found by its exact name.
 - *Send a test* sends real messages marked TEST, sends event `sos_test`, and does not call.
+
+## Big call buttons and test calls
+Settings → Contacts → Calls.
+- Separate switches for phone calls, WhatsApp calls and WhatsApp video calls (settings JSON: `bigButtonsPhone`,
+  `bigButtonsWhatsapp`, `bigButtonsWhatsappVideo`). Off = the normal call screen. A settings file with the old
+  `"bigCallButtons": false` switches all three off.
+- **Test** shows a silent pretend call after 5 seconds, with the first contact tile's name and photo. The result is
+  shown briefly and kept in the log.
+  - WhatsApp tests post a notification like WhatsApp's own, so they also check notification access and the buttons.
+    They cannot check that WhatsApp's real notification still looks the same.
+  - The phone test checks the screen only, not that a real call is noticed, answered or declined.
+- So also do one real call of each kind, from another phone. The log then says *Incoming phone*, *whatsapp* or
+  *whatsapp video call*.
+- Voice or video is read from the text of WhatsApp's notification (English, Dutch and Chinese are known). A video
+  call that is not recognised counts as a WhatsApp call.
 
 ## Display options and settings tabs
 - **Settings** has 12 coloured tabs, all visible at once: Look, Home, Buttons, Contacts, Photos, Time and weather,

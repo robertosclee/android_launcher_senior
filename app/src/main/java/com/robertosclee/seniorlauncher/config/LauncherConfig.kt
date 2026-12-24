@@ -209,7 +209,11 @@ data class LauncherConfig(
     /** Accept any HTTPS certificate, for location tracking only. */
     val trackTrustAnyCertificate: Boolean = true,
     // --- calls ---
-    /** Show big green/red answer buttons for incoming phone and WhatsApp calls. */
+    /** Show big green/red answer buttons for incoming calls, per kind of call. Off = the normal call screen. */
+    val bigButtonsPhone: Boolean = true,
+    val bigButtonsWhatsapp: Boolean = true,
+    val bigButtonsWhatsappVideo: Boolean = true,
+    /** Old switch for all calls together; false is migrated into the three above on load. */
     val bigCallButtons: Boolean = true,
     /** Only works when the app is device owner: block airplane mode / mobile-network / Wi-Fi changes. */
     val lockConnectivity: Boolean = true,
@@ -253,6 +257,9 @@ data class LauncherConfig(
         }
         if (c.heartbeat == null && !c.heartbeatUrl.isNullOrBlank()) {
             c = c.copy(heartbeat = HttpTarget(c.heartbeatUrl!!.trim()))
+        }
+        if (!c.bigCallButtons) {
+            c = c.copy(bigButtonsPhone = false, bigButtonsWhatsapp = false, bigButtonsWhatsappVideo = false, bigCallButtons = true)
         }
         // Older settings files have 6 hours saved.
         return c.copy(heartbeatUrl = null, updateCheckHours = c.updateCheckHours.coerceAtLeast(MIN_UPDATE_CHECK_HOURS))

@@ -407,7 +407,8 @@ fun SettingsScreen(
                 }
                 item {
                     SettingsSection(strings.calls, h("calls"), Icons.Filled.Call, SectionGreen) {
-                        LabeledSwitch(strings.bigCallButtons, h("bigCallButtons"), config.bigCallButtons) { on -> repo.update { it.copy(bigCallButtons = on) } }
+                        Label(strings.bigCallButtons, h("bigCallButtons"))
+                        CallSettings(config, strings, repo)
                         Label(strings.permissions, h("permissions"))
                         PermissionButton(strings.permNotifications, h("permNotifications"), Permissions.hasNotificationAccess(context)) {
                             Permissions.openNotificationAccess(context)

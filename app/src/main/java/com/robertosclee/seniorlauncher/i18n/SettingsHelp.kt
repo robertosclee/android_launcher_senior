@@ -363,10 +363,10 @@ object SettingsHelp {
             "来电的显示方式及通话所需权限。✓ = 已允许，✗ = 轻按以允许。",
         ),
         "bigCallButtons" to listOf(
-            "Very large Answer and Decline buttons for incoming phone and WhatsApp calls.",
-            "Heel grote knoppen Opnemen en Weigeren bij inkomende telefoon- en WhatsApp-gesprekken.",
-            "電話和 WhatsApp 來電時顯示超大的接聽和拒絕按鈕。",
-            "电话和 WhatsApp 来电时显示超大的接听和拒绝按钮。",
+            "Very large Answer and Decline buttons when someone calls. Off: the phone's or WhatsApp's own call screen.",
+            "Heel grote knoppen Opnemen en Weigeren als iemand belt. Uit: het gewone belscherm van de telefoon of WhatsApp.",
+            "有來電時顯示超大的接聽和拒絕按鈕。關閉：使用手機或 WhatsApp 本身的來電畫面。",
+            "有来电时显示超大的接听和拒绝按钮。关闭：使用手机或 WhatsApp 本身的来电画面。",
         ),
         "permNotifications" to listOf(
             "Lets the launcher see WhatsApp calls and unread messages (for the big buttons and the red numbers).",

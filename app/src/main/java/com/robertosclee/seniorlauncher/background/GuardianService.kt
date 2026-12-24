@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import com.robertosclee.seniorlauncher.MainActivity
 import com.robertosclee.seniorlauncher.R
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
+import com.robertosclee.seniorlauncher.calls.CallSource
 import com.robertosclee.seniorlauncher.calls.IncomingCalls
 import com.robertosclee.seniorlauncher.config.MIN_UPDATE_CHECK_HOURS
 import com.robertosclee.seniorlauncher.i18n.Strings
@@ -237,7 +238,7 @@ class GuardianService : Service() {
     @Suppress("DEPRECATION")
     private fun onPhoneState(intent: Intent) {
         when (intent.getStringExtra(TelephonyManager.EXTRA_STATE)) {
-            TelephonyManager.EXTRA_STATE_RINGING -> if (config.bigCallButtons) {
+            TelephonyManager.EXTRA_STATE_RINGING -> if (IncomingCalls.enabled(this, CallSource.PHONE)) {
                 IncomingCalls.phoneRinging(this, intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER))
             }
             else -> IncomingCalls.phoneStopped()

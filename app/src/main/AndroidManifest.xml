@@ -73,6 +73,9 @@
             </intent-filter>
         </activity>
 
+        <!-- The buttons of a test call. -->
+        <receiver android:name=".calls.CallTestReceiver" android:exported="false" />
+
         <activity
             android:name=".calls.CallActivity"
             android:exported="false"

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.actions.DeviceQueries
+import com.robertosclee.seniorlauncher.i18n.CallStrings
 import com.robertosclee.seniorlauncher.i18n.Strings
 
 /** Full-screen incoming call: big photo + name, a big green and a big red button. No swiping. */
@@ -66,17 +68,27 @@ class CallActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        IncomingCalls.screenShown = true
+    }
+
     @Composable
     private fun CallScreen(call: IncomingCall, strings: Strings) {
         val photo = remember(call.contactId) { call.contactId?.let { DeviceQueries.contactPhoto(this, it) } }
+        val callStrings = CallStrings.of(strings.locale)
         Column(
             Modifier.fillMaxSize().background(Color.Black).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                if (call.source == CallSource.WHATSAPP) strings.incomingWhatsapp else strings.incomingCall,
-                color = if (call.source == CallSource.WHATSAPP) Color(0xFF25D366) else Color.White,
+                when (call.source) {
+                    CallSource.PHONE -> strings.incomingCall
+                    CallSource.WHATSAPP -> strings.incomingWhatsapp
+                    CallSource.WHATSAPP_VIDEO -> callStrings.incomingWhatsappVideo
+                } + if (call.test) " (${callStrings.test})" else "",
+                color = if (call.source == CallSource.PHONE) Color.White else Color(0xFF25D366),
                 fontSize = 28.sp,
                 modifier = Modifier.padding(top = 24.dp),
             )
@@ -108,7 +120,7 @@ class CallActivity : ComponentActivity() {
                 BigButton(Icons.Filled.CallEnd, strings.decline, Color(0xFFD32F2F)) {
                     IncomingCalls.decline(this@CallActivity)
                 }
-                BigButton(Icons.Filled.Call, strings.accept, Color(0xFF2E7D32)) {
+                BigButton(if (call.source == CallSource.WHATSAPP_VIDEO) Icons.Filled.Videocam else Icons.Filled.Call, strings.accept, Color(0xFF2E7D32)) {
                     IncomingCalls.answer(this@CallActivity)
                 }
             }
