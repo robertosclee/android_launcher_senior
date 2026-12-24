@@ -117,6 +117,7 @@ Some brands (Xiaomi, some Huawei) add extra blocks to `dpm`; Samsung and Pixel w
   or "Full width" (old layout above the tiles).
 - **Clock**: a short tap opens the alarm clock (or the app chosen in settings); hold 3 s for settings.
 - **Online colour** of the Wi-Fi / mobile icons is selectable (default bright cyan); red = offline.
+- **Airplane mode icon** before the battery: grey and crossed out = off, red = on. A tap opens the phone's airplane mode setting.
 - **SOS tile** (Settings → Add SOS button): tap twice → alerts the family and calls the help number,
   see *SOS alert* below.
 - **Badges**: red pill = missed calls (call log, since the tile was last used), green pill = unread WhatsApp

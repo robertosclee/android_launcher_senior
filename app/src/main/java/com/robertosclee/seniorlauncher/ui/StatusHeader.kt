@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AirplanemodeActive
+import androidx.compose.material.icons.filled.AirplanemodeInactive
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SignalCellularAlt
@@ -74,6 +76,7 @@ data class PhoneStatus(
     val wifiEnabled: Boolean = true,
     val wifiConnected: Boolean = false,
     val mobileDataEnabled: Boolean = true,
+    val airplaneMode: Boolean = false,
     val online: Boolean = true,
     val batteryPercent: Int = -1,
     val charging: Boolean = false,
@@ -93,6 +96,7 @@ private fun readStatus(ctx: Context): PhoneStatus {
         wifiEnabled = wm.isWifiEnabled,
         wifiConnected = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true,
         mobileDataEnabled = runCatching { tm.isDataEnabled }.getOrDefault(true),
+        airplaneMode = Maintenance.isAirplaneMode(ctx),
         online = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
         batteryPercent = if (level >= 0) level * 100 / scale else -1,
         charging = (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0,
@@ -115,6 +119,12 @@ fun rememberPhoneStatus(): PhoneStatus {
 fun openInternetPanel(ctx: Context) {
     val intent = if (Build.VERSION.SDK_INT >= 29) Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
     else Intent(Settings.ACTION_WIRELESS_SETTINGS)
+    runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+/** Opens the system screen with the airplane mode switch. */
+private fun openAirplaneSettings(ctx: Context) {
+    val intent = Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)
     runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
@@ -143,42 +153,58 @@ private fun rememberUsbDebugging(): Boolean {
 }
 
 /**
- * Top bar: Wi-Fi, mobile data (coloured = online, red = not) and battery. The clock is a card below.
+ * Top bar: Wi-Fi, mobile data (coloured = online, red = not), airplane mode (red = on) and battery.
+ * The clock is a card below.
  * While USB debugging is on there is also a shortcut to the settings, without PIN.
  */
 @Composable
 fun StatusHeader(strings: Strings, config: LauncherConfig, onOpenSettings: () -> Unit) {
-    val context = LocalContext.current
-    val onlineColor = legible(Color(config.onlineColor))
-    val status = rememberPhoneStatus()
-
     Row(
         Modifier.fillMaxWidth().headerBackground().padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            if (status.wifiEnabled) Icons.Filled.Wifi else Icons.Filled.WifiOff,
-            contentDescription = strings.wifiLabel,
-            tint = if (status.wifiConnected) onlineColor else Offline,
-            modifier = Modifier.size(36.dp).clickable { reconnect(context, status, mobile = false) },
-        )
-        Spacer(Modifier.width(14.dp))
-        Icon(
-            if (status.mobileDataEnabled) Icons.Filled.SignalCellularAlt else Icons.Filled.SignalCellularOff,
-            contentDescription = strings.mobileLabel,
-            tint = if (status.mobileDataEnabled) onlineColor else Offline,
-            modifier = Modifier.size(36.dp).clickable { reconnect(context, status, mobile = true) },
-        )
-        Spacer(Modifier.width(14.dp))
-        BatteryIcon(status.batteryPercent, status.charging)
+        StatusIcons(strings, config, Modifier.weight(1f))
         if (rememberUsbDebugging()) {
-            Spacer(Modifier.weight(1f))
             Row(Modifier.clickable(onClick = onOpenSettings), verticalAlignment = Alignment.CenterVertically) {
                 Text("USB", color = dimInk(Color.LightGray), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.Filled.Settings, strings.settings, tint = Ink, modifier = Modifier.size(36.dp))
             }
         }
+    }
+}
+
+/** The icons at the start of the top bar. The gaps shrink on a narrow screen, so the icons always fit. */
+@Composable
+private fun StatusIcons(strings: Strings, config: LauncherConfig, modifier: Modifier) {
+    val context = LocalContext.current
+    val onlineColor = legible(Color(config.onlineColor))
+    val status = rememberPhoneStatus()
+
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        val gap = @Composable { Spacer(Modifier.weight(1f, fill = false).width(28.dp)) }
+        Icon(
+            if (status.wifiEnabled) Icons.Filled.Wifi else Icons.Filled.WifiOff,
+            contentDescription = strings.wifiLabel,
+            tint = if (status.wifiConnected) onlineColor else Offline,
+            modifier = Modifier.size(36.dp).clickable { reconnect(context, status, mobile = false) },
+        )
+        gap()
+        Icon(
+            if (status.mobileDataEnabled) Icons.Filled.SignalCellularAlt else Icons.Filled.SignalCellularOff,
+            contentDescription = strings.mobileLabel,
+            tint = if (status.mobileDataEnabled) onlineColor else Offline,
+            modifier = Modifier.size(36.dp).clickable { reconnect(context, status, mobile = true) },
+        )
+        gap()
+        Icon(
+            if (status.airplaneMode) Icons.Filled.AirplanemodeActive else Icons.Filled.AirplanemodeInactive,
+            contentDescription = strings.airplaneLabel,
+            tint = if (status.airplaneMode) Offline else dimInk(Color.LightGray),
+            modifier = Modifier.size(36.dp).clickable { openAirplaneSettings(context) },
+        )
+        gap()
+        BatteryIcon(status.batteryPercent, status.charging)
     }
 }
 
