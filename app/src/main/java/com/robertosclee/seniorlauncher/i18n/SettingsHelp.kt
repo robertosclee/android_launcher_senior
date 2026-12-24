@@ -218,6 +218,12 @@ object SettingsHelp {
             "Wi-Fi 被關閉時自動重新開啟（飛航模式除外）。",
             "Wi-Fi 被关闭时自动重新开启（飞行模式除外）。",
         ),
+        "wifiHelper" to listOf(
+            "Needed once: Android only lets this small extra app switch Wi-Fi on. It has no screen of its own.",
+            "Eén keer nodig: Android laat alleen deze kleine extra app wifi aanzetten. Hij heeft geen eigen scherm.",
+            "只需安裝一次：Android 只允許這個小型附加程式開啟 Wi-Fi。它沒有自己的畫面。",
+            "只需安装一次：Android 只允许这个小型附加程序开启 Wi-Fi。它没有自己的界面。",
+        ),
         "nightVolume" to listOf(
             "Quieter ringing between the sleep and wake times below.",
             "Zachter bellen tussen de slaap- en wektijd hieronder.",
@@ -327,10 +333,10 @@ object SettingsHelp {
             "设置文件的网址；文件改变时手机会应用新设置。",
         ),
         "appUpdates" to listOf(
-            "Where the launcher looks for a newer version. It checks twice a day and installs it.",
-            "Waar de launcher naar een nieuwere versie zoekt. Hij kijkt twee keer per dag en installeert die.",
-            "啟動器尋找新版本的位置。每天檢查兩次並自動安裝。",
-            "启动器查找新版本的位置。每天检查两次并自动安装。",
+            "Where the launcher looks for a newer version, twice a day. If Android would ask for confirmation, nothing is shown and the update waits until you tap the button below.",
+            "Waar de launcher twee keer per dag naar een nieuwere versie zoekt. Als Android om bevestiging zou vragen, verschijnt er niets en wacht de update tot je op de knop hieronder tikt.",
+            "啟動器尋找新版本的位置，每天檢查兩次。如果 Android 需要確認，不會顯示任何畫面，更新會等到您按下方按鈕才安裝。",
+            "启动器查找新版本的位置，每天检查两次。如果 Android 需要确认，不会显示任何画面，更新会等到您点击下方按钮才安装。",
         ),
         "permInstall" to listOf(
             "Needed so the launcher can install its own updates.",

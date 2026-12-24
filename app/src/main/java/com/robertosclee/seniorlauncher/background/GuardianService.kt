@@ -10,6 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -56,6 +57,7 @@ class GuardianService : Service() {
 
     private var anchor: Location? = null
     private var lastMovedAt = 0L
+    private var withLocation = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -71,10 +73,14 @@ class GuardianService : Service() {
                     delay(3_000)
                     Maintenance.ensureWifiOn(context)
                 }
-                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> scope.launch {
-                    Maintenance.applyVolume(context, config)
-                    Maintenance.ensureWifiOn(context)
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
+                    PhoneUse.touch()
+                    scope.launch {
+                        Maintenance.applyVolume(context, config)
+                        Maintenance.ensureWifiOn(context)
+                    }
                 }
+                Intent.ACTION_SCREEN_OFF -> PhoneUse.touch()
                 TelephonyManager.ACTION_PHONE_STATE_CHANGED -> onPhoneState(intent)
             }
         }
@@ -92,15 +98,16 @@ class GuardianService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        startForeground(NOTIFICATION_ID, buildNotification())
+        goForeground()
         val filter = IntentFilter().apply {
             addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
             addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
             addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
             addAction(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
         }
-        registerReceiver(receiver, filter)
+        ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED) // system broadcasts only
         startLocationUpdates()
 
         // Volume: now, then every 15 minutes and exactly at wake/sleep time.
@@ -153,6 +160,7 @@ class GuardianService : Service() {
                 val due = System.currentTimeMillis() - Updater.lastCheck(this@GuardianService) >=
                     c.updateCheckHours.coerceAtLeast(MIN_UPDATE_CHECK_HOURS) * 3_600_000L
                 if (c.updates != null && due) runCatching { Updater.check(this@GuardianService) }
+                runCatching { Updater.installIfIdle(this@GuardianService) }.onFailure { Log.w(TAG, "Update", it) }
                 delay(15 * 60_000L)
             }
         }
@@ -195,8 +203,33 @@ class GuardianService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Started again from the home screen: now the location may be allowed.
+        if (!withLocation) goForeground()
+        if (intent?.getBooleanExtra(EXTRA_PERMISSIONS_CHANGED, false) == true) {
+            startLocationUpdates()
+            LocationTracker.start(this, config)
+        }
         Maintenance.ensureWifiOn(this)
         return START_STICKY
+    }
+
+    /**
+     * Android 14+ refuses the "location" type without location permission, and in the background without
+     * "Allow all the time". The service has more to do than that, so it then runs as "special use".
+     */
+    private fun goForeground() {
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT < 34) {
+            startForeground(NOTIFICATION_ID, notification)
+            withLocation = true
+            return
+        }
+        withLocation = runCatching {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+        }.isSuccess
+        if (!withLocation) runCatching {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        }.onFailure { Log.w(TAG, "Not allowed to run in the foreground now", it) }
     }
 
     override fun onDestroy() {
@@ -299,9 +332,12 @@ class GuardianService : Service() {
         var movingNow: Boolean = false
             private set
 
-        fun start(ctx: Context) {
+        private const val EXTRA_PERMISSIONS_CHANGED = "permissions_changed"
+
+        fun start(ctx: Context, permissionsChanged: Boolean = false) {
             runCatching {
-                ContextCompat.startForegroundService(ctx, Intent(ctx, GuardianService::class.java))
+                val intent = Intent(ctx, GuardianService::class.java).putExtra(EXTRA_PERMISSIONS_CHANGED, permissionsChanged)
+                ContextCompat.startForegroundService(ctx, intent)
             }.onFailure { Log.w(TAG, "Could not start service", it) }
         }
     }

@@ -19,9 +19,9 @@ android {
     defaultConfig {
         applicationId = "com.robertosclee.seniorlauncher"
         minSdk = 26
-        // Deliberately old: this app is sideloaded (never on the Play Store), and targeting 28
-        // keeps WifiManager.setWifiEnabled() working for the hourly "keep Wi-Fi on" job.
-        targetSdk = 28
+        // Android 17 only lets the app update itself silently when it targets 35 or higher (each new
+        // Android asks for one more, see Updater.silentTargetSdk). The :wifihelper app must stay on 28.
+        targetSdk = 35
         versionCode = gitCommitCount
         versionName = "1.$gitCommitCount"
     }
@@ -59,6 +59,28 @@ android {
         disable += setOf("ExpiredTargetSdkVersion", "OldTargetApi")
         checkReleaseBuilds = false
     }
+}
+
+// Pack the Wi-Fi helper app into the assets, so it can be installed from the launcher's settings.
+abstract class PackWifiHelper : DefaultTask() {
+    @get:InputDirectory
+    abstract val apkFolder: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun pack() {
+        val apk = apkFolder.get().asFile.listFiles().orEmpty().single { it.extension == "apk" }
+        apk.copyTo(output.file("wifi-helper.apk").get().asFile, overwrite = true)
+    }
+}
+val packWifiHelper = tasks.register<PackWifiHelper>("packWifiHelper") {
+    dependsOn(":wifihelper:assembleRelease")
+    apkFolder.set(project(":wifihelper").layout.buildDirectory.dir("outputs/apk/release"))
+}
+androidComponents {
+    onVariants { it.sources.assets?.addGeneratedSourceDirectory(packWifiHelper, PackWifiHelper::output) }
 }
 
 dependencies {
