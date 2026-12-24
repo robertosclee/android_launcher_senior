@@ -541,6 +541,12 @@ fun SettingsScreen(
         }
 
         if (tab == 1) {
+            // ---- SOS ----
+            item { SectionTitle("SOS") }
+            item { SosSettings(config, strings, repo) }
+        }
+
+        if (tab == 1) {
             // ---- Volume ----
             item { SectionTitle(strings.volume, h("volume")) }
             item {

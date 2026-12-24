@@ -214,6 +214,18 @@ object LocationTracker {
 
     // ------------------------------------------------------------------ location
 
+    /** A position and whether it was measured just now. */
+    class Located(val location: Location?, val fresh: Boolean)
+
+    /** For the SOS alert: switches location on when it can, tries to get a new position, else the last known one. */
+    suspend fun locate(ctx: Context, timeoutMs: Long): Located {
+        val app = ctx.applicationContext
+        if (!isLocationOn(app)) switchLocationOn(app)
+        val fresh = if (isLocationOn(app)) freshLocation(app, timeoutMs) else null
+        if (fresh != null) GuardianService.lastLocation = fresh
+        return Located(fresh ?: lastKnown(app), fresh != null)
+    }
+
     private fun locationManager(ctx: Context) = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
     private fun isLocationOn(ctx: Context) = LocationManagerCompat.isLocationEnabled(locationManager(ctx))
@@ -246,20 +258,20 @@ object LocationTracker {
         }
     }
 
-    /** A new position, or null when there is none within [FIX_TIMEOUT_MS] (or no permission). */
+    /** A new position, or null when there is none within [timeoutMs] (or no permission). */
     @SuppressLint("MissingPermission")
-    private suspend fun freshLocation(ctx: Context): Location? {
+    private suspend fun freshLocation(ctx: Context, timeoutMs: Long = FIX_TIMEOUT_MS): Location? {
         val lm = locationManager(ctx)
         val all = lm.allProviders
         val cancel = CancellationSignal()
         var listener: LocationListener? = null
         return try {
-            withTimeoutOrNull(FIX_TIMEOUT_MS) {
+            withTimeoutOrNull(timeoutMs) {
                 suspendCancellableCoroutine { cont ->
                     if (Build.VERSION.SDK_INT >= 31 && LocationManager.FUSED_PROVIDER in all) {
                         val request = LocationRequest.Builder(0L)
                             .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
-                            .setDurationMillis(FIX_TIMEOUT_MS)
+                            .setDurationMillis(timeoutMs)
                             .build()
                         lm.getCurrentLocation(LocationManager.FUSED_PROVIDER, request, cancel, ctx.mainExecutor) {
                             if (cont.isActive) cont.resume(it)

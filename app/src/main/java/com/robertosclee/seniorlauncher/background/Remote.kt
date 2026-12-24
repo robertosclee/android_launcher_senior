@@ -31,16 +31,21 @@ object Events {
 
     fun send(ctx: Context, event: String, extra: Map<String, String> = emptyMap(), retries: Int = 2) {
         val app = ctx.app()
-        scope.launch {
-            repeat(retries + 1) { attempt ->
-                val ok = Maintenance.postStatus(
-                    app, app.configRepository.config.value, event, GuardianService.lastLocation,
-                    GuardianService.movingNow, emptyList(), extra + ("event" to event),
-                )
-                if (ok) return@launch
-                if (attempt < retries) delay(30_000)
-            }
+        scope.launch { deliver(app, event, extra, retries) }
+    }
+
+    /** Like [send], but waits for the outcome. */
+    suspend fun deliver(ctx: Context, event: String, extra: Map<String, String> = emptyMap(), retries: Int = 2): Boolean {
+        val app = ctx.app()
+        repeat(retries + 1) { attempt ->
+            val ok = Maintenance.postStatus(
+                app, app.configRepository.config.value, event, GuardianService.lastLocation,
+                GuardianService.movingNow, emptyList(), extra + ("event" to event),
+            )
+            if (ok) return true
+            if (attempt < retries) delay(30_000)
         }
+        return false
     }
 }
 

@@ -74,6 +74,29 @@ data class Reminder(
     val enabled: Boolean = true,
 )
 
+/** Someone who gets the SOS message on WhatsApp; a copy of the contact tile that was ticked. */
+@Serializable
+data class SosContact(val name: String, val phoneNumber: String? = null, val contactId: Long? = null)
+
+/** A Telegram group (negative id) or person the bot can write to. */
+@Serializable
+data class TelegramChat(val id: Long, val title: String)
+
+/** Who is told, and how, when SOS is pressed. */
+@Serializable
+data class SosConfig(
+    /** First line of the alert. Blank = a standard text in the launcher's language. */
+    val message: String = "",
+    /** Send a picture of the front and the back camera. */
+    val photos: Boolean = true,
+    val contacts: List<SosContact> = emptyList(),
+    /** Exact name of the WhatsApp group; blank = none. */
+    val whatsappGroup: String = "",
+    /** From @BotFather. */
+    val telegramToken: String = "",
+    val telegramChats: List<TelegramChat> = emptyList(),
+)
+
 @Serializable
 data class LauncherConfig(
     val language: Language = Language.ZH_HANT,
@@ -172,6 +195,8 @@ data class LauncherConfig(
     val bigCallButtons: Boolean = true,
     /** Only works when the app is device owner: block airplane mode / mobile-network / Wi-Fi changes. */
     val lockConnectivity: Boolean = true,
+    // --- SOS ---
+    val sos: SosConfig = SosConfig(),
     // --- reminders ---
     val reminders: List<Reminder> = emptyList(),
     // --- remote control ---

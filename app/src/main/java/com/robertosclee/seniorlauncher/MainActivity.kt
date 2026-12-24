@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
                 Manifest.permission.READ_CALL_LOG,
                 Manifest.permission.ANSWER_PHONE_CALLS,
                 Manifest.permission.READ_EXTERNAL_STORAGE,
+                Manifest.permission.CAMERA, // SOS photos
                 "android.permission.ACCESS_MEDIA_LOCATION",
             )
         )

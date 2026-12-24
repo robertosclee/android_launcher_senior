@@ -100,7 +100,7 @@ class WhatsAppCallService : AccessibilityService() {
             n.isVisibleToUser && words.any { t == it }
         }
 
-    private fun walk(root: AccessibilityNodeInfo): Sequence<AccessibilityNodeInfo> = sequence {
+    internal fun walk(root: AccessibilityNodeInfo): Sequence<AccessibilityNodeInfo> = sequence {
         val stack = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
         var seen = 0
         while (stack.isNotEmpty() && seen < 2000) {
@@ -111,7 +111,7 @@ class WhatsAppCallService : AccessibilityService() {
         }
     }
 
-    private fun click(node: AccessibilityNodeInfo): Boolean {
+    internal fun click(node: AccessibilityNodeInfo): Boolean {
         var n: AccessibilityNodeInfo? = node
         while (n != null) {
             if (n.isClickable && n.isEnabled) return n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
@@ -121,7 +121,7 @@ class WhatsAppCallService : AccessibilityService() {
     }
 
     /** Logs the visible buttons so a failure can be diagnosed with logcat. */
-    private fun dump() {
+    internal fun dump() {
         val root = rootInActiveWindow ?: return
         walk(root).filter { it.isClickable || it.contentDescription != null }.take(60).forEach {
             Log.i(TAG, "node id=${it.viewIdResourceName} desc=${it.contentDescription} text=${it.text}")
@@ -130,7 +130,7 @@ class WhatsAppCallService : AccessibilityService() {
 
     companion object {
         private const val TAG = "WaCallHelper"
-        private val WHATSAPP = setOf("com.whatsapp", "com.whatsapp.w4b")
+        internal val WHATSAPP = setOf("com.whatsapp", "com.whatsapp.w4b")
         private val VOICE_IDS = listOf("menuitem_voice_call", "menuitem_call", "voice_call", "call_btn", "audio_call")
         private val VIDEO_IDS = listOf("menuitem_video_call", "menuitem_videocall", "video_call", "video_call_btn")
         private val VOICE_WORDS = listOf(
@@ -144,7 +144,9 @@ class WhatsAppCallService : AccessibilityService() {
         private val IN_CALL_IDS = listOf("end_call_button", "minimize_btn", "audio_route_button", "mute_button")
         private val CONFIRM_WORDS = listOf("call", "bellen", "start", "通話", "呼叫", "撥打", "拨打")
 
-        @Volatile private var instance: WhatsAppCallService? = null
+        /** The running helper, also used by [WhatsAppSender]. */
+        @Volatile internal var instance: WhatsAppCallService? = null
+            private set
         @Volatile private var pending: Pending? = null
 
         fun isEnabled(ctx: Context): Boolean {

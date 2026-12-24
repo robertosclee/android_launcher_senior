@@ -116,8 +116,8 @@ Some brands (Xiaomi, some Huawei) add extra blocks to `dpm`; Samsung and Pixel w
   or "Full width" (old layout above the tiles).
 - **Clock**: a short tap opens the alarm clock (or the app chosen in settings); hold 3 s for settings.
 - **Online colour** of the Wi-Fi / mobile icons is selectable (default bright cyan); red = offline.
-- **SOS tile** (Settings → Add SOS button): tap twice → sends event `sos` (with location) to the status URL,
-  then calls the help number.
+- **SOS tile** (Settings → Add SOS button): tap twice → alerts the family and calls the help number,
+  see *SOS alert* below.
 - **Badges**: red pill = missed calls (call log, since the tile was last used), green pill = unread WhatsApp
   messages (from WhatsApp's notifications, needs *Notification access*). A Phone app tile shows all missed
   calls, a WhatsApp app tile all unread messages.
@@ -272,3 +272,20 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
   In E-reader and Ink, photos, contact pictures and app icons are frosted as well.
 - A theme covers the home screen, Contacts, Apps, agenda and log. Settings, incoming calls and full-screen alerts look
   the same in all of them.
+
+## SOS alert
+Settings → Sound → SOS. Tap the red SOS tile twice and the phone:
+1. gets a new location (10 seconds at most, switching location on when it may; otherwise the last known one with
+   its time) and takes a picture with the front and the back camera;
+2. sends the message, a map link and the photos to the ticked Telegram chats, and event `sos` to the status URL;
+3. sends the same over WhatsApp to the ticked contacts and the WhatsApp group: first the text to everyone, then
+   the photos;
+4. calls the help number, if one is set. For 112 Android only opens the dialer; someone has to press call.
+
+- **Telegram** needs a bot: make one with @BotFather, paste the token, add the bot to the family group, tap
+  *Find groups* and tick the group. If something else already reads this bot's messages (such as Home Assistant's
+  Telegram bot), *Find groups* does not work: type the chat ID instead, or use a separate bot. Failed messages are
+  tried again for about a minute.
+- **WhatsApp** has no way for apps to send by themselves. The WhatsApp helper (accessibility service) opens each
+  chat and presses Send, so it must be switched on and the phone unlocked. The group is found by its exact name.
+- *Send a test* sends real messages marked TEST, sends event `sos_test`, and does not call.
