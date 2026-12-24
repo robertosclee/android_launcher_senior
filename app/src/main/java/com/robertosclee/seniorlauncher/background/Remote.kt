@@ -140,6 +140,7 @@ object RemoteConfigSync {
         remoteConfigEnabled = local.remoteConfigEnabled,
         commands = remote.commands ?: local.commands,
         heartbeat = remote.heartbeat ?: local.heartbeat,
+        contactPhotoRepo = remote.contactPhotoRepo ?: local.contactPhotoRepo,
         photoFolders = remote.photoFolders.ifEmpty { local.photoFolders },
     ).keepKeysOf(local)
 

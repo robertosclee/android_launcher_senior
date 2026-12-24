@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,9 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
-import com.robertosclee.seniorlauncher.actions.DeviceQueries
 import com.robertosclee.seniorlauncher.i18n.CallStrings
 import com.robertosclee.seniorlauncher.i18n.Strings
+import com.robertosclee.seniorlauncher.ui.rememberContactPhoto
 
 /** Full-screen incoming call: big photo + name, a big green and a big red button. No swiping. */
 class CallActivity : ComponentActivity() {
@@ -75,7 +74,7 @@ class CallActivity : ComponentActivity() {
 
     @Composable
     private fun CallScreen(call: IncomingCall, strings: Strings) {
-        val photo = remember(call.contactId) { call.contactId?.let { DeviceQueries.contactPhoto(this, it) } }
+        val photo = rememberContactPhoto(call.contactId)
         val callStrings = CallStrings.of(strings.locale)
         Column(
             Modifier.fillMaxSize().background(Color.Black).padding(24.dp),

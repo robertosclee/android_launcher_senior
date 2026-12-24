@@ -139,6 +139,8 @@ data class LauncherConfig(
     val favoriteActions: List<ContactAction> = listOf(ContactAction.PHONE_CALL),
     /** Per starred contact (key = contact id): one tile per method, in this order. */
     val favoriteActionsByContact: Map<String, List<ContactAction>> = emptyMap(),
+    /** GitHub repository with photos for contacts, see PhotoRepoSync. The photos and choices are not in these settings. */
+    val contactPhotoRepo: HttpTarget? = null,
     // --- calendar ---
     /** How many days (today included) the agenda behind the calendar tile shows. */
     val calendarDays: Int = 14,

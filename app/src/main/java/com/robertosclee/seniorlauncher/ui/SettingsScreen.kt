@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
@@ -124,6 +125,7 @@ import com.robertosclee.seniorlauncher.config.TileColors
 import com.robertosclee.seniorlauncher.config.TileSpacings
 import com.robertosclee.seniorlauncher.config.TileType
 import com.robertosclee.seniorlauncher.i18n.SettingsHelp
+import com.robertosclee.seniorlauncher.i18n.ContactPhotoStrings
 import com.robertosclee.seniorlauncher.i18n.Strings
 import java.util.UUID
 import androidx.compose.runtime.rememberCoroutineScope
@@ -403,6 +405,21 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                    }
+                }
+                item {
+                    val s = ContactPhotoStrings.of(strings.locale)
+                    SettingsSection(s.title, s.help, Icons.Filled.Face, SectionPurple) {
+                        ContactPhotoChooser(config, strings)
+                    }
+                }
+                item {
+                    val s = ContactPhotoStrings.of(strings.locale)
+                    SettingsSection(s.library, s.libraryHelp, Icons.Filled.PhotoLibrary, SectionPink) {
+                        PhotoLibrarySettings(config, strings)
+                        HorizontalDivider()
+                        Label(s.repo, s.repoHelp)
+                        PhotoRepoSettings(config, strings, repo)
                     }
                 }
                 item {

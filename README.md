@@ -225,7 +225,8 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
   tiles and the Apps button up or down. A slideshow narrower than the screen joins the first tile group after it.
 - **Calendar**: a colon after the time ("10:00: Dentist").
 - "All apps" is now **Apps**; the bottom Settings button (phone settings) is gone, the Apps button is full width.
-- **Log tile** (Buttons → "Add log", 2×2): the latest background events; tap for the full list (last 300).
+- **Log tile** (Buttons → "Add log"): the latest background events; tap for the full list (last 300). It only shows during
+  "No PIN for 1 hour", full width above the Settings button. Its height setting decides how many lines it has.
   Logged: update checks, weather/rain updates, status reports and events sent (or failed), remote commands,
   remote settings, reminders shown, volume and Wi-Fi changes, incoming calls, hourly checks.
 
@@ -257,7 +258,8 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
 - **Contacts screen**: contacts are no longer on the home screen. One **Contacts** tile, always right after the
   photos, opens them (one tap). It appears once a contact is added or starred contacts are switched on, and shows
   the missed calls and unread WhatsApp messages of all contacts together.
-- At the top a Back bar to the home screen, below it three filters: phone call, WhatsApp video, WhatsApp call.
+- At the top a Back bar to the home screen, below it three filters: WhatsApp video, WhatsApp call, phone call.
+  It opens on WhatsApp video (on all contacts when nobody is set up for that).
   A filter shows only the contact tiles set up for that method; tapping it again shows all of them. WhatsApp
   message tiles have no filter, so they are only in the full list.
 - Contact tiles work as before (tap twice). After starting a call, or with the Home button, the launcher is back
@@ -338,6 +340,19 @@ Settings → Contacts → Calls.
 - Phone calls come from the call log. WhatsApp calls come from its notifications (needs *Notification access*):
   ringing that stops without an answer, or WhatsApp's own "missed call" notification. This also works with the big
   call buttons switched off. A call declined on WhatsApp's own screen, or answered on another device, may show as missed.
+
+## Contact photos
+Settings → Contacts.
+- **Contact photos**: per contact, the photo from the phone's contacts or one from the photo library. It is shown on
+  the contact tiles, for missed calls and on the big call screen.
+- **Photo library**: add pictures and remove them. A sheet with several photos on an even background is cut into
+  separate photos (asks first). Every photo is cut to a square. Adding never replaces a photo that is there.
+- **Photos from GitHub**: downloads new pictures (JPG, PNG, WebP) from the top folder of a repository, four times a
+  day. Sheets are cut without asking. Pictures removed there stay on the phone; photos removed on the phone only come
+  back with *Save and download now*. For a private repository, make a fine-grained token for only that repository with
+  *Contents: read-only*. Settings JSON: `contactPhotoRepo`.
+- The photos and the choices are kept on the phone (`files/contact_photos`), not in the settings JSON, so downloaded
+  settings do not change them. Do not put family photos in this repository: it is public.
 
 ## Display options and settings tabs
 - **Settings** has 12 coloured tabs, all visible at once: Look, Home, Buttons, Contacts, Photos, Time and weather,

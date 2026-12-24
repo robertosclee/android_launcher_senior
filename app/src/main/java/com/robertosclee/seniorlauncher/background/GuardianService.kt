@@ -155,6 +155,14 @@ class GuardianService : Service() {
                 delay(15 * 60_000L)
             }
         }
+        // New contact photos: four times a day, sooner again when it failed.
+        scope.launch {
+            delay(60_000)
+            while (true) {
+                val result = runCatching { PhotoRepoSync.sync(this@GuardianService) }.getOrNull()
+                delay(if (result != null && PhotoRepoSync.failed(result)) 3_600_000L else 6 * 3_600_000L)
+            }
+        }
         // Remote settings file: stops when switched off, starts again (after 30 s) when switched on.
         scope.launch {
             (application as SeniorLauncherApp).configRepository.config
