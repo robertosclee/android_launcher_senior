@@ -15,11 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.security.MessageDigest
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +39,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.i18n.Strings
+import com.robertosclee.seniorlauncher.i18n.formatTime
+import com.robertosclee.seniorlauncher.i18n.timePattern
 
 /**
  * Shows one web page (e.g. instructions) full screen with a big Back bar. The page is kept in
@@ -61,31 +59,31 @@ class WebPageActivity : ComponentActivity() {
         val config = (application as SeniorLauncherApp).configRepository.config.value
         val strings = Strings.forLanguage(config.language)
         changedAt = PageChanges.changedAt(this, url)
-        val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.ROOT)
+        val datePattern = "dd-MM-yyyy " + timePattern(config.use24Hour, strings.locale)
 
-        setContent {
-            Column(Modifier.fillMaxSize().background(Color.Black)) {
+        setContent { SeniorTheme(config.theme, isDark(config.colorModeOrDefault()), config.textSizePercent / 100f, config.use24Hour) {
+            Column(Modifier.fillMaxSize().screenBackground()) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFF1E1E1E))
+                        .panelBackground()
                         .clickable { finish() }
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Color.White, modifier = Modifier.size(40.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Ink, modifier = Modifier.size(40.dp))
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
                             strings.back + if (title.isNotEmpty()) "   ·   $title" else "",
-                            color = Color.White,
+                            color = Ink,
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         changedAt?.let {
-                            Text(strings.pageChanged.format(dateFormat.format(Date(it))), color = Color.LightGray, fontSize = 16.sp)
+                            Text(strings.pageChanged.format(formatTime(it, datePattern, strings.locale)), color = dimInk(Color.LightGray), fontSize = 16.sp)
                         }
                     }
                 }
@@ -108,7 +106,7 @@ class WebPageActivity : ComponentActivity() {
                             settings.userAgentString = "${settings.userAgentString} ${UserAgent.value}"
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
-                            settings.textZoom = 140
+                            settings.textZoom = 140 * config.textSizePercent / 100
                             settings.cacheMode = if (isOnline(ctx)) WebSettings.LOAD_DEFAULT
                             else WebSettings.LOAD_CACHE_ELSE_NETWORK
                             loadUrl(url)
@@ -116,7 +114,7 @@ class WebPageActivity : ComponentActivity() {
                     },
                 )
             }
-        }
+        } }
     }
 
     @Deprecated("Deprecated in Java")

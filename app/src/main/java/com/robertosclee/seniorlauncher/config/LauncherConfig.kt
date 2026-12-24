@@ -13,6 +13,10 @@ enum class Language { EN, NL, ZH_HANS, ZH_HANT }
 @Serializable
 enum class AppTheme { DEFAULT, KEYS, HUD, EREADER, INK }
 
+/** Dark or light version of the [AppTheme]; SYSTEM follows the phone's own dark mode. */
+@Serializable
+enum class ColorMode { DARK, LIGHT, SYSTEM }
+
 @Serializable
 enum class TileType { APP, CONTACT, WEB, SOS, CALENDAR, LOG }
 
@@ -78,14 +82,24 @@ data class Reminder(
 data class LauncherConfig(
     val language: Language = Language.ZH_HANT,
     val theme: AppTheme = AppTheme.DEFAULT,
+    /** Null = never chosen: the look each theme was made for, see [colorModeOrDefault]. */
+    val colorMode: ColorMode? = null,
+    /** Size of the texts, on top of the phone's own font size. Calls and pop-ups are always very big. */
+    val textSizePercent: Int = 100,
+    /** 24-hour clock (14:05) or 12-hour (2:05 PM). */
+    val use24Hour: Boolean = true,
     val columns: Int = 3,
+    /** Space between the tiles, in dp. */
+    val tileSpacing: Int = 4,
     /** PIN that guards the settings screen. */
     val pin: String = "1234",
     val tiles: List<Tile> = emptyList(),
     /** Show the name bar at the bottom of each tile. */
     val showTileLabels: Boolean = false,
-    /** Half-height "Settings" and "All apps" buttons under the tiles. */
+    /** Half-height "All apps" button under the tiles. */
     val showBottomButtons: Boolean = true,
+    /** Flashlight on/off button at the bottom, next to "All apps". */
+    val showFlashlight: Boolean = true,
     /** Order of the home-screen parts; parts missing here are added at the end. */
     val homeOrder: List<HomeSection> = HomeSection.entries.toList(),
     /** "All apps" lists only [allAppsSelected] instead of every installed app. */
@@ -187,6 +201,10 @@ data class LauncherConfig(
     /** At least [MIN_UPDATE_CHECK_HOURS]. */
     val updateCheckHours: Int = MIN_UPDATE_CHECK_HOURS,
 ) {
+    /** E-reader and Ink started out as light themes, the others as dark ones. */
+    fun colorModeOrDefault(): ColorMode =
+        colorMode ?: if (theme == AppTheme.EREADER || theme == AppTheme.INK) ColorMode.LIGHT else ColorMode.DARK
+
     /** [homeOrder] with every part exactly once. */
     fun sections(): List<HomeSection> = (homeOrder + HomeSection.entries).distinct() - HomeSection.FAVORITES
 
@@ -212,6 +230,10 @@ data class LauncherConfig(
 
 /** App updates are checked at most twice a day. */
 const val MIN_UPDATE_CHECK_HOURS = 12
+
+/** Choices for [LauncherConfig.textSizePercent] and [LauncherConfig.tileSpacing]. */
+val TextSizes: List<Int> = listOf(85, 100, 115, 130, 150)
+val TileSpacings: List<Int> = listOf(0, 4, 8, 12, 16, 24)
 
 /** Palette offered in settings: high contrast, readable with white text. */
 val TileColors: List<Long> = listOf(

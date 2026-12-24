@@ -17,9 +17,10 @@ import kotlin.math.sqrt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,11 +58,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.robertosclee.seniorlauncher.actions.TileLauncher
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import com.robertosclee.seniorlauncher.i18n.Strings
+import com.robertosclee.seniorlauncher.i18n.formatTime
+import com.robertosclee.seniorlauncher.i18n.timePattern
 import com.robertosclee.seniorlauncher.photos.PhotoSource
 import com.robertosclee.seniorlauncher.weather.WeatherRepository
 import kotlinx.coroutines.delay
@@ -105,23 +109,25 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings, flip: FlipState, onCl
 
     val current = state?.current
     val rain = state?.rain
-    val timeFormat = remember(strings.locale) { SimpleDateFormat("HH:mm", strings.locale) }
+    val timeFormat = timePattern(LocalUse24Hour.current, strings.locale)
 
-    Row(Modifier.fillMaxWidth().height(124.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        ClockCard(config, strings, now, flip, onClockHeld, Modifier.weight(if (config.showWeather) 1.15f else 1f).fillMaxHeight())
-        if (!config.showWeather) return@Row
+    val scale = LocalTextScale.current
+    val gap = config.tileSpacing.dp
 
-        // ---- current weather ----
+    val clockCard: @Composable (Modifier) -> Unit = { ClockCard(config, strings, now, flip, onClockHeld, it) }
+
+    // ---- current weather ----
+    val weatherCard: @Composable (Modifier) -> Unit = { modifier ->
         val weatherTitle = current?.let { "${Math.round(it.temperatureC)}°" } ?: ""
         FlipCard(
             armed = flip.isArmed(ID_WEATHER),
             background = weatherColor(current?.weatherCode, wet = false),
-            modifier = Modifier.weight(1f).fillMaxHeight(),
+            modifier = modifier,
             onClick = { if (flip.tap(ID_WEATHER)) openApp(context, config.weatherAppPackage, null, strings) },
             back = { FlipBack(current?.let { weatherIcon(it.weatherCode) } ?: Icons.Filled.Cloud, weatherTitle, strings.tapAgainOpen) },
         ) {
             Column(
-                Modifier.fillMaxSize().padding(6.dp),
+                Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -130,13 +136,15 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings, flip: FlipState, onCl
                         current?.let { weatherIcon(it.weatherCode) } ?: Icons.Filled.Cloud,
                         contentDescription = null,
                         tint = legible(Color(0xFFFFD54F)),
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(32.dp),
                     )
                     Text(
                         current?.let { "${Math.round(it.temperatureC)}°" } ?: "–",
                         color = Ink,
                         fontSize = 30.sp,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
                 Text(
@@ -150,12 +158,15 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings, flip: FlipState, onCl
             }
         }
 
-        // ---- rain in the next 3 hours ----
+    }
+
+    // ---- rain in the next 3 hours ----
+    val rainCard: @Composable (Modifier) -> Unit = { modifier ->
         val rainText = when {
             rain == null -> strings.weatherUnavailable
             rain.rainingNow -> strings.rainNow
             rain.rainStartsAtMillis != null ->
-                strings.rainIn.format(duration(strings, rain.rainStartsAtMillis - now), timeFormat.format(Date(rain.rainStartsAtMillis)))
+                strings.rainIn.format(duration(strings, rain.rainStartsAtMillis - now), formatTime(rain.rainStartsAtMillis, timeFormat, strings.locale))
             else -> strings.noRain
         }
         val wet = rain?.rainStartsAtMillis != null
@@ -163,7 +174,7 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings, flip: FlipState, onCl
         FlipCard(
             armed = flip.isArmed(ID_RAIN),
             background = rainColor(rain, current?.weatherCode),
-            modifier = Modifier.weight(1.85f).fillMaxHeight(),
+            modifier = modifier,
             onClick = {
                 if (flip.tap(ID_RAIN)) {
                     val pkg = config.rainAppPackage
@@ -201,6 +212,30 @@ fun WeatherPanel(config: LauncherConfig, strings: Strings, flip: FlipState, onCl
             }
         }
     }
+
+    if (config.showWeather && scale >= LARGE_TEXT) {
+        // Big letters: the rain card moves to a row of its own.
+        val height = 124.dp * (1 + (scale - 1) / 2)
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            CardRow(height, gap) {
+                clockCard(Modifier.weight(1.15f).fillMaxHeight())
+                weatherCard(Modifier.weight(1f).fillMaxHeight())
+            }
+            CardRow(height, gap) { rainCard(Modifier.weight(1f).fillMaxHeight()) }
+        }
+    } else CardRow(124.dp * scale.coerceAtLeast(1f), gap) {
+        clockCard(Modifier.weight(1.15f).fillMaxHeight())
+        if (config.showWeather) {
+            weatherCard(Modifier.weight(1f).fillMaxHeight())
+            rainCard(Modifier.weight(1.85f).fillMaxHeight())
+        }
+    }
+}
+
+/** Cards next to each other, all [height] high. */
+@Composable
+private fun CardRow(height: Dp, gap: Dp, content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().height(height), horizontalArrangement = Arrangement.spacedBy(gap), content = content)
 }
 
 const val ID_CLOCK = "__clock__"
@@ -219,8 +254,9 @@ private fun duration(strings: Strings, millis: Long): String {
 @Composable
 private fun ClockCard(config: LauncherConfig, strings: Strings, now: Long, flip: FlipState, onHeld: () -> Unit, modifier: Modifier) {
     val context = LocalContext.current
-    val timeFormat = remember { SimpleDateFormat("HH:mm", java.util.Locale.ROOT) }
-    val dayFormat = remember(strings.locale) { SimpleDateFormat("EEEE", strings.locale) }
+    val use24Hour = LocalUse24Hour.current
+    // The 12-hour clock has AM/PM next to the (then short) weekday, so the time itself stays big.
+    val dayFormat = remember(strings.locale, use24Hour) { SimpleDateFormat(if (use24Hour) "EEEE" else "EEE · a", strings.locale) }
     val dateFormat = remember { SimpleDateFormat("dd-MM-yyyy", java.util.Locale.ROOT) }
     val date = Date(now)
     FlipCard(
@@ -238,16 +274,15 @@ private fun ClockCard(config: LauncherConfig, strings: Strings, now: Long, flip:
                 }
             }
         },
-        back = { FlipBack(Icons.Filled.Alarm, timeFormat.format(date), strings.tapAgainOpen) },
+        back = { FlipBack(Icons.Filled.Alarm, formatTime(now, timePattern(use24Hour, strings.locale), strings.locale), strings.tapAgainOpen) },
     ) {
-        Column(
-            Modifier.fillMaxSize().padding(4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            ClockText(timeFormat.format(date))
-            Text(dayFormat.format(date), color = Ink, fontSize = 15.sp, maxLines = 1)
-            Text(dateFormat.format(date), color = dimInk(Color.LightGray), fontSize = 15.sp, maxLines = 1)
+        BoxWithConstraints(Modifier.fillMaxSize().padding(4.dp), contentAlignment = Alignment.Center) {
+            val width = maxWidth
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                ClockText(formatTime(now, if (use24Hour) "HH:mm" else "h:mm", strings.locale), width)
+                Text(dayFormat.format(date), color = Ink, fontSize = 15.sp, maxLines = 1)
+                Text(dateFormat.format(date), color = dimInk(Color.LightGray), fontSize = 15.sp, maxLines = 1)
+            }
         }
     }
 }
@@ -289,9 +324,9 @@ private fun rainColor(rain: com.robertosclee.seniorlauncher.weather.RainOutlook?
 private fun RainGraph(points: List<RainPoint>, modifier: Modifier) {
     val now = System.currentTimeMillis()
     val horizon = 3 * 60 * 60 * 1000L
-    val hourLabels = remember(now / 60_000) {
-        val f = SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
-        (0..3).map { f.format(Date(now + it * 3_600_000L)) }
+    val pattern = if (LocalUse24Hour.current) "HH:mm" else "h:mm"
+    val hourLabels = remember(now / 60_000, pattern) {
+        (0..3).map { formatTime(now + it * 3_600_000L, pattern, java.util.Locale.ROOT) }
     }
     val ink = Ink
     val barColor = legible(Color(0xFFB3E5FC))
@@ -391,7 +426,7 @@ fun PhotoSlideshow(config: LauncherConfig, strings: Strings, flip: FlipState, mo
         val uri = currentUri
         if (armed && uri != null) value = PhotoSource.info(context, uri, strings.locale)
     }
-    val dateFormat = remember { SimpleDateFormat("dd-MM-yyyy HH:mm", java.util.Locale.ROOT) }
+    val datePattern = "dd-MM-yyyy " + timePattern(LocalUse24Hour.current, strings.locale)
 
     FlipCard(
         armed = armed,
@@ -428,7 +463,7 @@ fun PhotoSlideshow(config: LauncherConfig, strings: Strings, flip: FlipState, mo
             if (i?.takenMillis != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.CalendarMonth, null, tint = Ink, modifier = Modifier.size(30.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(dateFormat.format(Date(i.takenMillis)), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(formatTime(i.takenMillis, datePattern, strings.locale), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
             Text(strings.tapAgainOpen, color = Ink, fontSize = 16.sp, textAlign = TextAlign.Center)
         },

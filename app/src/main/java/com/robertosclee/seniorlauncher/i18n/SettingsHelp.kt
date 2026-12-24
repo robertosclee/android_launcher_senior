@@ -10,12 +10,12 @@ object SettingsHelp {
         return list[index(locale)]
     }
 
-    /** Names of the settings tabs, in order: screen, sound & calls, remote, system. */
+    /** Names of the settings tabs, in the order of ui.SettingsTab. Keep them short: 4 fit on a row. */
     fun tabs(locale: Locale): List<String> = when (index(locale)) {
-        1 -> listOf("Scherm", "Geluid", "Op afstand", "Systeem")
-        2 -> listOf("畫面", "聲音", "遙距", "系統")
-        3 -> listOf("屏幕", "声音", "远程", "系统")
-        else -> listOf("Screen", "Sound", "Remote", "System")
+        1 -> listOf("Uiterlijk", "Startscherm", "Knoppen", "Contacten", "Foto's", "Tijd en weer", "Geluid", "Herinneringen", "Veiligheid", "Meldingen", "Op afstand", "Systeem")
+        2 -> listOf("外觀", "主畫面", "按鈕", "聯絡人", "相片", "時間和天氣", "聲音", "提醒", "安全", "報告", "遙距", "系統")
+        3 -> listOf("外观", "主屏幕", "按钮", "联系人", "照片", "时间和天气", "声音", "提醒", "安全", "报告", "远程", "系统")
+        else -> listOf("Look", "Home", "Buttons", "Contacts", "Photos", "Time, weather", "Sound", "Reminders", "Safety", "Reports", "Remote", "System")
     }
 
     private fun index(locale: Locale) = when {
@@ -26,11 +26,41 @@ object SettingsHelp {
     }
 
     private val HELP: Map<String, List<String>> = mapOf(
+        "colorMode" to listOf(
+            "Each theme has a dark and a light version. Follow the phone: switches together with the phone's own dark mode.",
+            "Elk thema heeft een donkere en een lichte versie. Volg de telefoon: wisselt mee met de donkere modus van de telefoon.",
+            "每個主題都有深色和淺色版本。跟隨手機：隨手機的深色模式一起切換。",
+            "每个主题都有深色和浅色版本。跟随手机：随手机的深色模式一起切换。",
+        ),
+        "textSize" to listOf(
+            "Size of the texts in the launcher, on top of the font size set in the phone. Small texts grow more than big ones. From 130% the rain card gets its own row.",
+            "Grootte van de teksten in de launcher, bovenop de lettergrootte van de telefoon. Kleine teksten groeien meer dan grote. Vanaf 130% krijgt de regenkaart een eigen rij.",
+            "啟動器文字的大小，會與手機本身的字型大小疊加。小字比大字放大得更多。130% 或以上時，降雨卡會獨佔一行。",
+            "启动器文字的大小，会与手机本身的字体大小叠加。小字比大字放大得更多。130% 或以上时，降雨卡会独占一行。",
+        ),
+        "use24Hour" to listOf(
+            "On: 14:05. Off: 2:05 PM.",
+            "Aan: 14:05. Uit: 2:05 p.m.",
+            "開啟：14:05。關閉：下午2:05。",
+            "开启：14:05。关闭：下午2:05。",
+        ),
+        "tileSpacing" to listOf(
+            "0 = against each other. More space makes the tiles a little smaller.",
+            "0 = tegen elkaar aan. Meer ruimte maakt de tegels iets kleiner.",
+            "0 = 緊貼。距離越大，方塊會稍為縮小。",
+            "0 = 紧贴。距离越大，方块会稍微缩小。",
+        ),
+        "showFlashlight" to listOf(
+            "One tap switches the light on, another tap switches it off.",
+            "Eén tik zet het licht aan, nog een tik zet het uit.",
+            "按一下開燈，再按一下關燈。",
+            "按一下开灯，再按一下关灯。",
+        ),
         "theme" to listOf(
-            "Default: flat coloured tiles. Keys: tiles with a darker edge, like buttons. HUD: glowing outlines on black. E-reader: frosted colours on light grey. Ink: dark ink on paper with muted, frosted colours. They all work the same.",
-            "Standaard: vlakke gekleurde tegels. Toetsen: tegels met een donkere rand, als knoppen. HUD: lichtgevende randen op zwart. E-reader: matte, zachte kleuren op lichtgrijs. Inkt: donkere inkt op papier met gedempte, matte kleuren. Ze werken allemaal hetzelfde.",
-            "預設：平面彩色方塊。按鍵：帶深色底邊的方塊，像按鈕。HUD：黑底發光外框。電子書：淺灰底配柔和磨砂色。墨水：紙底深色墨水，配更淡的磨砂色。操作方式全部相同。",
-            "默认：平面彩色方块。按键：带深色底边的方块，像按钮。HUD：黑底发光外框。电子书：浅灰底配柔和磨砂色。墨水：纸底深色墨水，配更淡的磨砂色。操作方式全部相同。",
+            "Default: flat coloured tiles. Keys: tiles with a darker edge, like buttons. HUD: glowing outlines. E-reader: soft, frosted colours. Ink: ink on paper with muted, frosted colours. They all work the same.",
+            "Standaard: vlakke gekleurde tegels. Toetsen: tegels met een donkere rand, als knoppen. HUD: lichtgevende randen. E-reader: matte, zachte kleuren. Inkt: inkt op papier met gedempte, matte kleuren. Ze werken allemaal hetzelfde.",
+            "預設：平面彩色方塊。按鍵：帶深色底邊的方塊，像按鈕。HUD：發光外框。電子書：柔和磨砂色。墨水：紙和墨水，配更淡的磨砂色。操作方式全部相同。",
+            "默认：平面彩色方块。按键：带深色底边的方块，像按钮。HUD：发光外框。电子书：柔和磨砂色。墨水：纸和墨水，配更淡的磨砂色。操作方式全部相同。",
         ),
         "homeOrder" to listOf(
             "Move the parts of the home screen up or down. A photo slideshow narrower than the screen sits inside the first group of tiles after it. The Contacts tile always comes right after the photos.",
@@ -363,10 +393,10 @@ object SettingsHelp {
             "防止更改 Wi-Fi、移动数据和飞行模式。",
         ),
         "pin" to listOf(
-            "Code asked when opening these settings (hold the clock 3 seconds). At least 4 digits.",
-            "Code die gevraagd wordt bij het openen van deze instellingen (klok 3 seconden vasthouden). Minstens 4 cijfers.",
-            "開啟此設定時需要的密碼（長按時鐘 3 秒）。至少 4 位數字。",
-            "打开此设置时需要的密码（长按时钟 3 秒）。至少 4 位数字。",
+            "Code asked when opening these settings (hold the clock 3 seconds). At least 4 digits. While USB debugging is on, the top bar has a shortcut without PIN.",
+            "Code die gevraagd wordt bij het openen van deze instellingen (klok 3 seconden vasthouden). Minstens 4 cijfers. Zolang USB-foutopsporing aan staat, heeft de bovenste balk een snelkoppeling zonder pincode.",
+            "開啟此設定時需要的密碼（長按時鐘 3 秒）。至少 4 位數字。開啟 USB 偵錯時，頂部狀態列有免密碼的捷徑。",
+            "打开此设置时需要的密码（长按时钟 3 秒）。至少 4 位数字。开启 USB 调试时，顶部状态栏有免密码的快捷方式。",
         ),
         "backup" to listOf(
             "Make this the phone's home screen, or copy all settings to the clipboard as a backup.",

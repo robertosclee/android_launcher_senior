@@ -35,10 +35,34 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.BatteryAlert
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.SettingsRemote
+import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -46,13 +70,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -85,11 +108,14 @@ import com.robertosclee.seniorlauncher.config.HttpTarget
 import com.robertosclee.seniorlauncher.background.Scheduler
 import com.robertosclee.seniorlauncher.actions.InstalledApp
 import com.robertosclee.seniorlauncher.config.ConfigRepository
+import com.robertosclee.seniorlauncher.config.ColorMode
 import com.robertosclee.seniorlauncher.config.ContactAction
 import com.robertosclee.seniorlauncher.config.Language
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import com.robertosclee.seniorlauncher.config.Tile
+import com.robertosclee.seniorlauncher.config.TextSizes
 import com.robertosclee.seniorlauncher.config.TileColors
+import com.robertosclee.seniorlauncher.config.TileSpacings
 import com.robertosclee.seniorlauncher.config.TileType
 import com.robertosclee.seniorlauncher.i18n.SettingsHelp
 import com.robertosclee.seniorlauncher.i18n.Strings
@@ -137,7 +163,7 @@ fun SettingsScreen(
         scope.launch { testResult = HttpTester.run(context, kind, target) }
     }
     val h: (String) -> String? = { SettingsHelp.text(strings.locale, it) }
-    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(SettingsTab.LOOK) }
 
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -160,719 +186,688 @@ fun SettingsScreen(
         )
     }
 
-    Column(Modifier.fillMaxSize().background(Color.White)) {
+    Surface(Modifier.fillMaxSize()) { Column {
     // Title and tabs stay at the top; only the tab's content scrolls.
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, top = 12.dp, end = 16.dp)) {
-        IconButton(onClick = onClose) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
-        }
-        Text(strings.settings, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-    }
-    TabRow(selectedTabIndex = tab, containerColor = Color.White) {
-        SettingsHelp.tabs(strings.locale).forEachIndexed { i, name ->
-            Tab(
-                selected = tab == i,
-                onClick = { tab = i },
-                text = {
-                    Text(
-                        name,
-                        fontSize = 16.sp,
-                        lineHeight = 18.sp,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal,
-                    )
-                },
-            )
-        }
-    }
+    SettingsHeader(tab, strings, onSelect = { tab = it }, onClose = onClose)
     // Each tab opens at its top.
     val listState = remember(tab) { androidx.compose.foundation.lazy.LazyListState() }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxWidth().weight(1f),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 48.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-
-        if (tab == 0) {
-            // ---- Language ----
-            item { SectionTitle(strings.language, h("language")) }
-            item {
-                SettingsCard {
-                    ChipRow(
-                        options = Language.entries,
-                        selected = config.language,
-                        label = { Strings.languageName(it) },
-                        onSelect = { lang -> repo.update { it.copy(language = lang) } },
-                    )
-                }
-            }
-        }
-
-        if (tab == 0) {
-            // ---- Theme ----
-            item { SectionTitle(strings.theme, h("theme")) }
-            item {
-                SettingsCard {
-                    ChipRow(
-                        options = AppTheme.entries,
-                        selected = config.theme,
-                        label = { strings.themeName(it) },
-                        onSelect = { t -> repo.update { it.copy(theme = t) } },
-                    )
-                }
-            }
-        }
-
-        if (tab == 0) {
-            // ---- Order of the home screen ----
-            item { SectionTitle(strings.homeOrder, h("homeOrder")) }
-            item {
-                SettingsCard {
-                    val order = config.sections()
-                    Column {
-                        order.forEachIndexed { i, section ->
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                Text("${i + 1}.  " + strings.section(section), fontSize = 18.sp, modifier = Modifier.weight(1f))
-                                IconButton(enabled = i > 0, onClick = { repo.update { it.copy(homeOrder = order.move(i, i - 1)) } }) {
-                                    Icon(Icons.Filled.ArrowUpward, null)
-                                }
-                                IconButton(enabled = i < order.lastIndex, onClick = { repo.update { it.copy(homeOrder = order.move(i, i + 1)) } }) {
-                                    Icon(Icons.Filled.ArrowDownward, null)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        if (tab == 0) {
-            // ---- Columns ----
-            item { SectionTitle(strings.columns, h("columns")) }
-            item {
-                SettingsCard {
-                    ChipRow(
-                        options = listOf(1, 2, 3, 4),
-                        selected = config.columns,
-                        label = { it.toString() },
-                        onSelect = { n -> repo.update { it.copy(columns = n) } },
-                    )
-                    LabeledSwitch(strings.showTileLabels, h("showTileLabels"), config.showTileLabels) { on -> repo.update { it.copy(showTileLabels = on) } }
-                    LabeledSwitch(strings.showBottomButtons, h("showBottomButtons"), config.showBottomButtons) { on -> repo.update { it.copy(showBottomButtons = on) } }
-                    LabeledSwitch(strings.allAppsOnlySelected, h("allAppsOnlySelected"), config.allAppsOnlySelected) { on ->
-                        repo.update { it.copy(allAppsOnlySelected = on) }
-                    }
-                    if (config.allAppsOnlySelected) {
-                        OutlinedButton(onClick = { choosingAllApps = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text("${strings.chooseAllApps} (${config.allAppsSelected.size})", fontSize = 16.sp)
-                        }
-                    }
-                }
-            }
-            item {
-                SettingsCard {
-                    Label(strings.onlineColor, h("onlineColor"))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OnlineColors.forEach { c ->
-                            Spacer(
-                                Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(c))
-                                    .border(if (c == config.onlineColor) 4.dp else 1.dp, Color.Black, CircleShape)
-                                    .clickable { repo.update { it.copy(onlineColor = c) } },
-                            )
-                        }
-                    }
-                    AppSetting(strings.clockApp, h("clockApp"), config.clockAppPackage) { appPickTarget = "clock" }
-                    Label(strings.lowBatteryLevel, h("lowBatteryLevel"))
-                    ChipRow(
-                        options = listOf(0, 15, 20, 30),
-                        selected = config.lowBatteryPercent,
-                        label = { if (it == 0) "–" else it.toString() },
-                        onSelect = { n -> repo.update { it.copy(lowBatteryPercent = n) } },
-                    )
-                }
-            }
-        }
-
-        if (tab == 0) {
-            // ---- Tiles ----
-            item { SectionTitle(strings.tiles, h("tiles")) }
-            item {
-                SettingsCard {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(onClick = { pickingApp = true }) { Text(strings.addApp) }
-                        Button(onClick = { pickContact.launch(null) }) { Text(strings.addContact) }
-                    }
-                    Button(onClick = {
-                        editing = Tile(
-                            id = UUID.randomUUID().toString(),
-                            type = TileType.WEB,
-                            label = "",
-                            url = "https://",
-                            color = TileColors[config.tiles.size % TileColors.size],
+        when (tab) {
+            SettingsTab.LOOK -> {
+                item {
+                    SettingsSection(strings.language, h("language"), Icons.Filled.Language, SectionBlue) {
+                        ChipRow(
+                            options = Language.entries,
+                            selected = config.language,
+                            label = { Strings.languageName(it) },
+                            onSelect = { lang -> repo.update { it.copy(language = lang) } },
                         )
-                    }) { Text(strings.addWebPage) }
-                    Button(onClick = {
-                        editing = Tile(
-                            id = UUID.randomUUID().toString(),
-                            type = TileType.CALENDAR,
-                            label = strings.calendar,
-                            color = 0xFF1565C0,
-                            width = 2,
-                            height = 1,
+                    }
+                }
+                item {
+                    SettingsSection(strings.theme, h("theme"), Icons.Filled.Palette, SectionPurple) {
+                        ChipRow(
+                            options = AppTheme.entries,
+                            selected = config.theme,
+                            label = { strings.themeName(it) },
+                            onSelect = { t -> repo.update { it.copy(theme = t) } },
                         )
-                    }) { Text(strings.addCalendar) }
-                    Button(onClick = {
-                        editing = Tile(
-                            id = UUID.randomUUID().toString(),
-                            type = TileType.LOG,
-                            label = strings.log,
-                            color = 0xFF37474F,
-                            width = 2,
-                            height = 2,
+                        Label(strings.colorMode, h("colorMode"))
+                        ChipRow(
+                            options = ColorMode.entries,
+                            selected = config.colorModeOrDefault(),
+                            label = { strings.colorModeName(it) },
+                            onSelect = { m -> repo.update { it.copy(colorMode = m) } },
                         )
-                    }) { Text(strings.addLog) }
-                    Button(
-                        onClick = {
-                            editing = Tile(
-                                id = UUID.randomUUID().toString(),
-                                type = TileType.SOS,
-                                label = "SOS",
-                                color = 0xFFC62828,
-                            )
-                        },
-                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)),
-                    ) { Text(strings.addSos) }
+                    }
+                }
+                item {
+                    SettingsSection(strings.textSize, h("textSize"), Icons.Filled.FormatSize, SectionTeal) {
+                        ChipRow(
+                            options = TextSizes,
+                            selected = config.textSizePercent,
+                            label = { "$it%" },
+                            onSelect = { n -> repo.update { it.copy(textSizePercent = n) } },
+                        )
+                    }
                 }
             }
-            itemsIndexed(config.tiles, key = { _, t -> t.id }) { index, tile ->
-                TileRow(
-                    tile = tile,
-                    strings = strings,
-                    canMoveUp = index > 0,
-                    canMoveDown = index < config.tiles.lastIndex,
-                    onMove = { delta -> repo.update { it.copy(tiles = it.tiles.move(index, index + delta)) } },
-                    onEdit = { editing = tile },
-                    onDelete = { repo.update { c -> c.copy(tiles = c.tiles.filterNot { it.id == tile.id }) } },
-                )
-            }
-        }
 
-        if (tab == 0) {
-            // ---- Photos ----
-            item { SectionTitle(strings.photos, h("photos")) }
-            item {
-                SettingsCard {
-                    config.photoFolders.forEach { folder ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                Uri.parse(folder).lastPathSegment ?: folder,
-                                fontSize = 16.sp,
-                                modifier = Modifier.weight(1f),
-                            )
-                            IconButton(onClick = {
-                                runCatching {
-                                    context.contentResolver.releasePersistableUriPermission(Uri.parse(folder), Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                repo.update { c -> c.copy(photoFolders = c.photoFolders - folder) }
-                            }) { Icon(Icons.Filled.Delete, strings.delete) }
-                        }
-                    }
-                    OutlinedButton(onClick = { pickFolder.launch(null) }) { Text(strings.addPhotoFolder) }
-                    AppSetting(strings.photoApp, h("photoApp"), config.photoAppPackage ?: "com.google.android.apps.photos") { appPickTarget = "photo" }
-                    Label(strings.photoWidthLabel, h("photoSize"))
-                    ChipRow(
-                        options = (0 until config.columns.coerceIn(1, 4)).toList(),
-                        selected = config.photoWidth.takeIf { it < config.columns } ?: 0,
-                        label = { if (it == 0) strings.photoFullWidth else it.toString() },
-                        onSelect = { n -> repo.update { it.copy(photoWidth = n) } },
-                    )
-                    if (config.photoWidth in 1 until config.columns) {
-                        Label(strings.photoHeightLabel, h("photoHeightLabel"))
+            SettingsTab.HOME -> {
+                item {
+                    SettingsSection(strings.tileLayout, null, Icons.Filled.GridView, SectionGreen) {
+                        Label(strings.columns, h("columns"))
                         ChipRow(
                             options = listOf(1, 2, 3, 4),
-                            selected = config.photoHeight,
+                            selected = config.columns,
                             label = { it.toString() },
-                            onSelect = { n -> repo.update { it.copy(photoHeight = n) } },
+                            onSelect = { n -> repo.update { it.copy(columns = n) } },
                         )
+                        Label(strings.tileSpacing, h("tileSpacing"))
+                        ChipRow(
+                            options = TileSpacings,
+                            selected = config.tileSpacing,
+                            label = { it.toString() },
+                            onSelect = { n -> repo.update { it.copy(tileSpacing = n) } },
+                        )
+                        LabeledSwitch(strings.showTileLabels, h("showTileLabels"), config.showTileLabels) { on -> repo.update { it.copy(showTileLabels = on) } }
                     }
-                    Label(strings.photoInterval, h("photoInterval"))
-                    ChipRow(
-                        options = listOf(5, 10, 30, 60),
-                        selected = config.photoIntervalSeconds,
-                        label = { it.toString() },
-                        onSelect = { n -> repo.update { it.copy(photoIntervalSeconds = n) } },
+                }
+                item {
+                    SettingsSection(strings.secBottomButtons, null, Icons.Filled.Apps, SectionOrange) {
+                        LabeledSwitch(strings.showFlashlight, h("showFlashlight"), config.showFlashlight) { on -> repo.update { it.copy(showFlashlight = on) } }
+                        LabeledSwitch(strings.showBottomButtons, h("showBottomButtons"), config.showBottomButtons) { on -> repo.update { it.copy(showBottomButtons = on) } }
+                        LabeledSwitch(strings.allAppsOnlySelected, h("allAppsOnlySelected"), config.allAppsOnlySelected) { on ->
+                            repo.update { it.copy(allAppsOnlySelected = on) }
+                        }
+                        if (config.allAppsOnlySelected) {
+                            OutlinedButton(onClick = { choosingAllApps = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("${strings.chooseAllApps} (${config.allAppsSelected.size})", fontSize = 16.sp)
+                            }
+                        }
+                    }
+                }
+                item {
+                    SettingsSection(strings.homeOrder, h("homeOrder"), Icons.Filled.SwapVert, SectionBrown) {
+                        val order = config.sections()
+                        Column {
+                            order.forEachIndexed { i, section ->
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Text("${i + 1}.  " + strings.section(section), fontSize = 18.sp, modifier = Modifier.weight(1f))
+                                    IconButton(enabled = i > 0, onClick = { repo.update { it.copy(homeOrder = order.move(i, i - 1)) } }) {
+                                        Icon(Icons.Filled.ArrowUpward, null)
+                                    }
+                                    IconButton(enabled = i < order.lastIndex, onClick = { repo.update { it.copy(homeOrder = order.move(i, i + 1)) } }) {
+                                        Icon(Icons.Filled.ArrowDownward, null)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
+                    SettingsSection(strings.statusBar, null, Icons.Filled.SignalCellularAlt, SectionGrey) {
+                        Label(strings.onlineColor, h("onlineColor"))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OnlineColors.forEach { c ->
+                                Spacer(
+                                    Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(c))
+                                        .border(if (c == config.onlineColor) 4.dp else 1.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                        .clickable { repo.update { it.copy(onlineColor = c) } },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsTab.TILES -> {
+                item {
+                    SettingsSection(strings.tiles, h("tiles"), Icons.Filled.Dashboard, SectionOrange) {
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(onClick = { pickingApp = true }) { Text(strings.addApp) }
+                            Button(onClick = { pickContact.launch(null) }) { Text(strings.addContact) }
+                            Button(onClick = {
+                                editing = Tile(
+                                    id = UUID.randomUUID().toString(),
+                                    type = TileType.WEB,
+                                    label = "",
+                                    url = "https://",
+                                    color = TileColors[config.tiles.size % TileColors.size],
+                                )
+                            }) { Text(strings.addWebPage) }
+                            Button(onClick = {
+                                editing = Tile(
+                                    id = UUID.randomUUID().toString(),
+                                    type = TileType.CALENDAR,
+                                    label = strings.calendar,
+                                    color = 0xFF1565C0,
+                                    width = 2,
+                                    height = 1,
+                                )
+                            }) { Text(strings.addCalendar) }
+                            Button(onClick = {
+                                editing = Tile(
+                                    id = UUID.randomUUID().toString(),
+                                    type = TileType.LOG,
+                                    label = strings.log,
+                                    color = 0xFF37474F,
+                                    width = 2,
+                                    height = 2,
+                                )
+                            }) { Text(strings.addLog) }
+                            Button(
+                                onClick = {
+                                    editing = Tile(
+                                        id = UUID.randomUUID().toString(),
+                                        type = TileType.SOS,
+                                        label = "SOS",
+                                        color = 0xFFC62828,
+                                    )
+                                },
+                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)),
+                            ) { Text(strings.addSos) }
+                        }
+                    }
+                }
+                itemsIndexed(config.tiles, key = { _, t -> t.id }) { index, tile ->
+                    TileRow(
+                        tile = tile,
+                        strings = strings,
+                        canMoveUp = index > 0,
+                        canMoveDown = index < config.tiles.lastIndex,
+                        onMove = { delta -> repo.update { it.copy(tiles = it.tiles.move(index, index + delta)) } },
+                        onEdit = { editing = tile },
+                        onDelete = { repo.update { c -> c.copy(tiles = c.tiles.filterNot { it.id == tile.id }) } },
                     )
                 }
             }
-        }
 
-        if (tab == 0) {
-            // ---- Favourite contacts ----
-            item { SectionTitle(strings.favorites, h("favorites")) }
-            item {
-                SettingsCard {
-                    LabeledSwitch(strings.showFavorites, null, config.showFavorites) { on -> repo.update { it.copy(showFavorites = on) } }
-                    if (config.showFavorites) {
-                        val favorites by rememberFavorites(true)
-                        Label(strings.favoriteMethods, h("favoriteMethods"))
-                        if (favorites.isEmpty()) HelpText(strings.noFavorites)
-                        favorites.forEach { fav ->
+            SettingsTab.CONTACTS -> {
+                item {
+                    SettingsSection(strings.favorites, h("favorites"), Icons.Filled.Star, SectionTeal) {
+                        LabeledSwitch(strings.showFavorites, null, config.showFavorites) { on -> repo.update { it.copy(showFavorites = on) } }
+                        if (config.showFavorites) {
+                            val favorites by rememberFavorites(true)
+                            Label(strings.favoriteMethods, h("favoriteMethods"))
+                            if (favorites.isEmpty()) HelpText(strings.noFavorites)
+                            favorites.forEach { fav ->
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(fav.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                                    ActionChips(
+                                        options = ContactAction.entries.filter { fav.supports(it) },
+                                        selected = config.favoriteActionsFor(fav.contactId),
+                                        strings = strings,
+                                    ) { chosen ->
+                                        repo.update { c ->
+                                            c.copy(favoriteActionsByContact = c.favoriteActionsByContact + (fav.contactId.toString() to chosen))
+                                        }
+                                    }
+                                }
+                            }
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(fav.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                                ActionChips(
-                                    options = ContactAction.entries.filter { fav.supports(it) },
-                                    selected = config.favoriteActionsFor(fav.contactId),
-                                    strings = strings,
-                                ) { chosen ->
-                                    repo.update { c ->
-                                        c.copy(favoriteActionsByContact = c.favoriteActionsByContact + (fav.contactId.toString() to chosen))
-                                    }
-                                }
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Label(strings.favoriteDefault, null)
-                            ActionChips(ContactAction.entries, config.favoriteActions, strings) { chosen ->
-                                repo.update { it.copy(favoriteActions = chosen) }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        if (tab == 0) {
-            // ---- Calendar ----
-            item { SectionTitle(strings.calendar, h("calendar")) }
-            item {
-                val calendars = remember(tab) { com.robertosclee.seniorlauncher.calendar.CalendarSource.calendars(context) }
-                SettingsCard {
-                    Label(strings.calendarDays, null)
-                    ChipRow(
-                        options = listOf(3, 7, 14, 21, 31),
-                        selected = config.calendarDays,
-                        label = { it.toString() },
-                        onSelect = { n -> repo.update { it.copy(calendarDays = n) } },
-                    )
-                    Column {
-                        Label(strings.calendarsToShow, null)
-                        if (calendars.isEmpty()) HelpText(strings.calendarNoAccess)
-                        calendars.forEach { cal ->
-                            val checked = cal.id !in config.calendarHidden
-                            val toggle = {
-                                repo.update { c ->
-                                    c.copy(calendarHidden = if (checked) c.calendarHidden + cal.id else c.calendarHidden - cal.id)
-                                }
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth().clickable(onClick = toggle),
-                            ) {
-                                androidx.compose.material3.Checkbox(checked = checked, onCheckedChange = { toggle() })
-                                Spacer(Modifier.size(16.dp).clip(CircleShape).background(Color(cal.color or 0xFF000000.toInt())))
-                                Spacer(Modifier.width(8.dp))
-                                Column {
-                                    Text(cal.name, fontSize = 18.sp)
-                                    if (cal.account.isNotBlank() && cal.account != cal.name) {
-                                        Text(cal.account, fontSize = 14.sp, color = Color(0xFF616161))
-                                    }
+                                Label(strings.favoriteDefault, null)
+                                ActionChips(ContactAction.entries, config.favoriteActions, strings) { chosen ->
+                                    repo.update { it.copy(favoriteActions = chosen) }
                                 }
                             }
                         }
                     }
                 }
-            }
-        }
-
-        if (tab == 0) {
-            // ---- Weather ----
-            item { SectionTitle(strings.weather, h("weather")) }
-            item {
-                SettingsCard {
-                    LabeledSwitch(strings.showWeather, h("showWeather"), config.showWeather) { on -> repo.update { it.copy(showWeather = on) } }
-                    LabeledSwitch(strings.useDeviceLocation, h("useDeviceLocation"), config.useDeviceLocation) { on ->
-                        repo.update { it.copy(useDeviceLocation = on) }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = latText,
-                            onValueChange = { latText = it },
-                            label = { Text(strings.latitude, fontSize = 14.sp) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(1f),
-                        )
-                        OutlinedTextField(
-                            value = lonText,
-                            onValueChange = { lonText = it },
-                            label = { Text(strings.longitude, fontSize = 14.sp) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Button(onClick = {
-                        repo.update {
-                            it.copy(
-                                latitude = latText.replace(',', '.').toDoubleOrNull(),
-                                longitude = lonText.replace(',', '.').toDoubleOrNull(),
-                            )
+                item {
+                    SettingsSection(strings.calls, h("calls"), Icons.Filled.Call, SectionGreen) {
+                        LabeledSwitch(strings.bigCallButtons, h("bigCallButtons"), config.bigCallButtons) { on -> repo.update { it.copy(bigCallButtons = on) } }
+                        Label(strings.permissions, h("permissions"))
+                        PermissionButton(strings.permNotifications, h("permNotifications"), Permissions.hasNotificationAccess(context)) {
+                            Permissions.openNotificationAccess(context)
                         }
-                    }) { Text(strings.save) }
-                    OutlinedButton(onClick = {
-                        val here = WeatherRepository.location(context, config.copy(useDeviceLocation = true, latitude = null, longitude = null))
-                            ?: GuardianService.lastLocation?.let { LatLon(it.latitude, it.longitude) }
-                        if (here == null) {
-                            Toast.makeText(context, strings.noLocation, Toast.LENGTH_LONG).show()
-                        } else {
-                            latText = "%.4f".format(java.util.Locale.US, here.lat)
-                            lonText = "%.4f".format(java.util.Locale.US, here.lon)
-                            repo.update { it.copy(latitude = here.lat, longitude = here.lon) }
+                        PermissionButton(strings.permCallHelper, h("permCallHelper"), Permissions.hasCallHelper(context)) {
+                            Permissions.openAccessibilitySettings(context)
                         }
-                    }) { Text(strings.useCurrentLocation) }
-                    AppSetting(strings.weatherApp, h("weatherApp"), config.weatherAppPackage) { appPickTarget = "weather" }
-                    AppSetting(strings.rainApp, h("rainApp"), config.rainAppPackage ?: "Buienradar") { appPickTarget = "rain" }
-                }
-            }
-        }
-
-        if (tab == 1) {
-            // ---- Volume ----
-            item { SectionTitle(strings.volume, h("volume")) }
-            item {
-                SettingsCard {
-                    ChipRow(
-                        options = listOf(40, 60, 80, 100),
-                        selected = config.volumePercent,
-                        label = { it.toString() },
-                        onSelect = { n -> repo.update { it.copy(volumePercent = n) } },
-                    )
-                    Label(strings.nightVolume, h("nightVolume"))
-                    ChipRow(
-                        options = listOf(0, 20, 30, 40, 60),
-                        selected = config.nightVolumePercent,
-                        label = { it.toString() },
-                        onSelect = { n -> repo.update { it.copy(nightVolumePercent = n) } },
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = wakeText,
-                            onValueChange = { wakeText = it.take(5) },
-                            label = { Text(strings.wakeTime, fontSize = 14.sp) },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        OutlinedTextField(
-                            value = sleepText,
-                            onValueChange = { sleepText = it.take(5) },
-                            label = { Text(strings.sleepTime, fontSize = 14.sp) },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Button(
-                        enabled = Maintenance.parseTime(wakeText) != null && Maintenance.parseTime(sleepText) != null &&
-                            (wakeText != config.wakeTime || sleepText != config.sleepTime),
-                        onClick = { repo.update { it.copy(wakeTime = wakeText.trim(), sleepTime = sleepText.trim()) } },
-                    ) { Text(strings.save) }
-                    HorizontalDivider()
-                    LabeledSwitch(strings.autoVolume, h("autoVolume"), config.autoVolume) { on -> repo.update { it.copy(autoVolume = on) } }
-                    LabeledSwitch(strings.autoWifi, h("autoWifi"), config.autoWifi) { on -> repo.update { it.copy(autoWifi = on) } }
-                }
-            }
-        }
-
-        if (tab == 2) {
-            // ---- Status report ----
-            item { SectionTitle(strings.statusRequest, h("statusRequest")) }
-            item {
-                SettingsCard {
-                    LabeledSwitch(strings.reportsEnabled, h("reportsEnabled"), config.reportsEnabled) { on -> repo.update { it.copy(reportsEnabled = on) } }
-                    OutlinedTextField(
-                        value = httpText,
-                        onValueChange = { httpText = it },
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                        minLines = 6,
-                        keyboardOptions = JsonKeyboard,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
-                            if (httpText.isBlank()) {
-                                repo.update { it.copy(heartbeat = null) }
-                            } else {
-                                parseTarget(context, httpText, strings)?.let { parsed -> repo.update { it.copy(heartbeat = parsed) } }
-                            }
-                        }) { Text(strings.save) }
-                        TestButton(strings, { httpText }) { runTest(TestKind.STATUS, it) }
-                        OutlinedButton(onClick = { httpText = HTTP_EXAMPLE }) { Text(strings.insertExample, fontSize = 16.sp) }
-                        OutlinedButton(onClick = { httpText = HTTP_FORM_EXAMPLE }) { Text(strings.insertFormExample, fontSize = 16.sp) }
-                    }
-                    HelpText(strings.statusBodyHelp + "\n" + STATUS_PLACEHOLDERS)
-                    Label(strings.movingInterval, h("movingInterval"))
-                    ChipRow(
-                        options = listOf(2, 5, 10, 15),
-                        selected = config.movingIntervalMinutes,
-                        label = { it.toString() },
-                        onSelect = { n -> repo.update { it.copy(movingIntervalMinutes = n) } },
-                    )
-                    Label(strings.stillInterval, h("stillInterval"))
-                    ChipRow(
-                        options = listOf(15, 30, 60, 120),
-                        selected = config.stillIntervalMinutes,
-                        label = { it.toString() },
-                        onSelect = { n -> repo.update { it.copy(stillIntervalMinutes = n) } },
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(onClick = {
-                            Scheduler.runNow(context)
-                            Toast.makeText(context, strings.runStarted, Toast.LENGTH_SHORT).show()
-                        }) { Text(strings.runNow) }
-                        TextButton(onClick = { lastRun = LastRun.get(context) }) { Text("↻") }
-                    }
-                    Text("${strings.lastRun}: ${lastRun ?: "–"}", fontSize = 14.sp, color = Color.DarkGray)
-                }
-            }
-        }
-
-        if (tab == 2) {
-            // ---- Location tracking ----
-            item { SectionTitle(strings.tracking, h("tracking")) }
-            item {
-                SettingsCard {
-                    LabeledSwitch(strings.trackLocation, h("trackLocation"), config.trackLocation) { on -> repo.update { it.copy(trackLocation = on) } }
-                    if (config.trackLocation) {
-                        PermissionButton(strings.permLocationAlways, h("permLocationAlways"), Permissions.hasLocationAlways(context)) {
-                            Permissions.openAppSettings(context)
+                        PermissionButton(strings.permOverlay, h("permOverlay"), Permissions.canDrawOverlays(context)) {
+                            Permissions.openOverlaySettings(context)
                         }
                         PermissionButton(strings.permBattery, h("permBattery"), Permissions.ignoresBatteryOptimizations(context)) {
                             Permissions.openBatterySettings(context)
                         }
-                        HorizontalDivider()
-                        Label(strings.trackAddress, h("trackAddress"))
-                        HttpTargetEditor(config.trackTarget, HTTP_FORM_EXAMPLE, strings, onTest = { runTest(TestKind.TRACKING, it) }) { t -> repo.update { it.copy(trackTarget = t) } }
-                        LabeledSwitch(strings.trackAnyCertificate, h("trackAnyCertificate"), config.trackTrustAnyCertificate) { on ->
-                            repo.update { it.copy(trackTrustAnyCertificate = on) }
+                    }
+                }
+            }
+
+            SettingsTab.PHOTOS -> {
+                item {
+                    SettingsSection(strings.photos, h("photos"), Icons.Filled.PhotoLibrary, SectionPink) {
+                        config.photoFolders.forEach { folder ->
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    Uri.parse(folder).lastPathSegment ?: folder,
+                                    fontSize = 16.sp,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IconButton(onClick = {
+                                    runCatching {
+                                        context.contentResolver.releasePersistableUriPermission(Uri.parse(folder), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    repo.update { c -> c.copy(photoFolders = c.photoFolders - folder) }
+                                }) { Icon(Icons.Filled.Delete, strings.delete) }
+                            }
                         }
-                        HorizontalDivider()
-                        LabeledSwitch(strings.trackMotion, h("trackMotion"), config.trackSignificantMotion) { on ->
-                            repo.update { it.copy(trackSignificantMotion = on) }
-                        }
-                        Label(strings.trackSteps, h("trackSteps"))
+                        OutlinedButton(onClick = { pickFolder.launch(null) }) { Text(strings.addPhotoFolder) }
+                        AppSetting(strings.photoApp, h("photoApp"), config.photoAppPackage ?: "com.google.android.apps.photos") { appPickTarget = "photo" }
+                        Label(strings.photoWidthLabel, h("photoSize"))
                         ChipRow(
-                            options = listOf(0, 25, 50, 100, 250),
-                            selected = config.trackSteps,
-                            label = { if (it == 0) "–" else it.toString() },
-                            onSelect = { n -> repo.update { it.copy(trackSteps = n) } },
+                            options = (0 until config.columns.coerceIn(1, 4)).toList(),
+                            selected = config.photoWidth.takeIf { it < config.columns } ?: 0,
+                            label = { if (it == 0) strings.photoFullWidth else it.toString() },
+                            onSelect = { n -> repo.update { it.copy(photoWidth = n) } },
                         )
-                        Label(strings.trackInterval, h("trackInterval"))
+                        if (config.photoWidth in 1 until config.columns) {
+                            Label(strings.photoHeightLabel, h("photoHeightLabel"))
+                            ChipRow(
+                                options = listOf(1, 2, 3, 4),
+                                selected = config.photoHeight,
+                                label = { it.toString() },
+                                onSelect = { n -> repo.update { it.copy(photoHeight = n) } },
+                            )
+                        }
+                        Label(strings.photoInterval, h("photoInterval"))
                         ChipRow(
-                            options = listOf(0, 5, 15, 30, 60),
-                            selected = config.trackIntervalMinutes,
-                            label = { if (it == 0) "–" else it.toString() },
-                            onSelect = { n -> repo.update { it.copy(trackIntervalMinutes = n) } },
+                            options = listOf(5, 10, 30, 60),
+                            selected = config.photoIntervalSeconds,
+                            label = { it.toString() },
+                            onSelect = { n -> repo.update { it.copy(photoIntervalSeconds = n) } },
                         )
-                        LabeledSwitch(strings.trackEnableLocation, h("trackEnableLocation"), config.trackEnableLocation) { on ->
-                            repo.update { it.copy(trackEnableLocation = on) }
+                    }
+                }
+            }
+
+            SettingsTab.TIME_WEATHER -> {
+                item {
+                    SettingsSection(strings.clock, null, Icons.Filled.Schedule, SectionIndigo) {
+                        LabeledSwitch(strings.use24Hour, h("use24Hour"), config.use24Hour) { on -> repo.update { it.copy(use24Hour = on) } }
+                        AppSetting(strings.clockApp, h("clockApp"), config.clockAppPackage) { appPickTarget = "clock" }
+                    }
+                }
+                item {
+                    SettingsSection(strings.weather, h("weather"), Icons.Filled.WbSunny, SectionSky) {
+                        LabeledSwitch(strings.showWeather, h("showWeather"), config.showWeather) { on -> repo.update { it.copy(showWeather = on) } }
+                        LabeledSwitch(strings.useDeviceLocation, h("useDeviceLocation"), config.useDeviceLocation) { on ->
+                            repo.update { it.copy(useDeviceLocation = on) }
                         }
-                        if (config.trackEnableLocation && !LocationTracker.canSwitchLocationOn(context)) {
-                            h("trackNeedsAdb")?.let { HelpText(it) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = latText,
+                                onValueChange = { latText = it },
+                                label = { Text(strings.latitude, fontSize = 14.sp) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedTextField(
+                                value = lonText,
+                                onValueChange = { lonText = it },
+                                label = { Text(strings.longitude, fontSize = 14.sp) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier.weight(1f),
+                            )
                         }
+                        Button(onClick = {
+                            repo.update {
+                                it.copy(
+                                    latitude = latText.replace(',', '.').toDoubleOrNull(),
+                                    longitude = lonText.replace(',', '.').toDoubleOrNull(),
+                                )
+                            }
+                        }) { Text(strings.save) }
+                        OutlinedButton(onClick = {
+                            val here = WeatherRepository.location(context, config.copy(useDeviceLocation = true, latitude = null, longitude = null))
+                                ?: GuardianService.lastLocation?.let { LatLon(it.latitude, it.longitude) }
+                            if (here == null) {
+                                Toast.makeText(context, strings.noLocation, Toast.LENGTH_LONG).show()
+                            } else {
+                                latText = "%.4f".format(java.util.Locale.US, here.lat)
+                                lonText = "%.4f".format(java.util.Locale.US, here.lon)
+                                repo.update { it.copy(latitude = here.lat, longitude = here.lon) }
+                            }
+                        }) { Text(strings.useCurrentLocation) }
+                        AppSetting(strings.weatherApp, h("weatherApp"), config.weatherAppPackage) { appPickTarget = "weather" }
+                        AppSetting(strings.rainApp, h("rainApp"), config.rainAppPackage ?: "Buienradar") { appPickTarget = "rain" }
+                    }
+                }
+                item {
+                    SettingsSection(strings.calendar, h("calendar"), Icons.Filled.CalendarMonth, SectionRed) {
+                        val calendars = remember(tab) { com.robertosclee.seniorlauncher.calendar.CalendarSource.calendars(context) }
+                        Label(strings.calendarDays, null)
+                        ChipRow(
+                            options = listOf(3, 7, 14, 21, 31),
+                            selected = config.calendarDays,
+                            label = { it.toString() },
+                            onSelect = { n -> repo.update { it.copy(calendarDays = n) } },
+                        )
+                        Column {
+                            Label(strings.calendarsToShow, null)
+                            if (calendars.isEmpty()) HelpText(strings.calendarNoAccess)
+                            calendars.forEach { cal ->
+                                val checked = cal.id !in config.calendarHidden
+                                val toggle = {
+                                    repo.update { c ->
+                                        c.copy(calendarHidden = if (checked) c.calendarHidden + cal.id else c.calendarHidden - cal.id)
+                                    }
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth().clickable(onClick = toggle),
+                                ) {
+                                    androidx.compose.material3.Checkbox(checked = checked, onCheckedChange = { toggle() })
+                                    Spacer(Modifier.size(16.dp).clip(CircleShape).background(Color(cal.color or 0xFF000000.toInt())))
+                                    Spacer(Modifier.width(8.dp))
+                                    Column {
+                                        Text(cal.name, fontSize = 18.sp)
+                                        if (cal.account.isNotBlank() && cal.account != cal.name) {
+                                            Text(cal.account, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsTab.SOUND -> {
+                item {
+                    SettingsSection(strings.volume, h("volume"), Icons.Filled.NotificationsActive, SectionPurple) {
+                        ChipRow(
+                            options = listOf(40, 60, 80, 100),
+                            selected = config.volumePercent,
+                            label = { it.toString() },
+                            onSelect = { n -> repo.update { it.copy(volumePercent = n) } },
+                        )
+                        Label(strings.nightVolume, h("nightVolume"))
+                        ChipRow(
+                            options = listOf(0, 20, 30, 40, 60),
+                            selected = config.nightVolumePercent,
+                            label = { it.toString() },
+                            onSelect = { n -> repo.update { it.copy(nightVolumePercent = n) } },
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = wakeText,
+                                onValueChange = { wakeText = it.take(5) },
+                                label = { Text(strings.wakeTime, fontSize = 14.sp) },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedTextField(
+                                value = sleepText,
+                                onValueChange = { sleepText = it.take(5) },
+                                label = { Text(strings.sleepTime, fontSize = 14.sp) },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Button(
+                            enabled = Maintenance.parseTime(wakeText) != null && Maintenance.parseTime(sleepText) != null &&
+                                (wakeText != config.wakeTime || sleepText != config.sleepTime),
+                            onClick = { repo.update { it.copy(wakeTime = wakeText.trim(), sleepTime = sleepText.trim()) } },
+                        ) { Text(strings.save) }
                         HorizontalDivider()
-                        OutlinedButton(onClick = {
-                            trackResult = "…"
-                            scope.launch { trackResult = LocationTracker.report(context, "tracking_manual") }
-                        }) { Text(strings.trackSendNow) }
-                        Text("${strings.lastRun}: ${trackResult ?: "–"}", fontSize = 14.sp, color = Color.DarkGray)
+                        LabeledSwitch(strings.autoVolume, h("autoVolume"), config.autoVolume) { on -> repo.update { it.copy(autoVolume = on) } }
                     }
                 }
             }
-        }
 
-        if (tab == 1) {
-            // ---- Reminders ----
-            item { SectionTitle(strings.reminders, h("reminders")) }
-            items(config.reminders, key = { it.id }) { r ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFF2F2F2))
-                        .padding(8.dp),
-                ) {
-                    Switch(checked = r.enabled, onCheckedChange = { on ->
-                        repo.update { c -> c.copy(reminders = c.reminders.map { if (it.id == r.id) it.copy(enabled = on) else it }) }
-                    })
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("${r.time}  ${r.text}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            if (r.days.isEmpty()) strings.everyDay else r.days.sorted().joinToString(" ") { strings.dayNames[it - 1] },
-                            fontSize = 14.sp,
-                            color = Color.DarkGray,
+            SettingsTab.REMINDERS -> {
+                item {
+                    SettingsSection(strings.reminders, h("reminders"), Icons.Filled.Alarm, SectionAmber) {
+                        Button(onClick = {
+                            editingReminder = Reminder(id = UUID.randomUUID().toString(), time = "09:00", text = "")
+                        }, modifier = Modifier.fillMaxWidth()) { Text(strings.addReminder, fontSize = 16.sp) }
+                    }
+                }
+                items(config.reminders, key = { it.id }) { r ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(8.dp),
+                    ) {
+                        Switch(checked = r.enabled, onCheckedChange = { on ->
+                            repo.update { c -> c.copy(reminders = c.reminders.map { if (it.id == r.id) it.copy(enabled = on) else it }) }
+                        })
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("${r.time}  ${r.text}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (r.days.isEmpty()) strings.everyDay else r.days.sorted().joinToString(" ") { strings.dayNames[it - 1] },
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = { editingReminder = r }) { Icon(Icons.Filled.Edit, null) }
+                        IconButton(onClick = { repo.update { c -> c.copy(reminders = c.reminders.filterNot { it.id == r.id }) } }) {
+                            Icon(Icons.Filled.Delete, strings.delete)
+                        }
+                    }
+                }
+            }
+
+            SettingsTab.SAFETY -> {
+                // SOS settings (contacts, Telegram and WhatsApp groups) go here, above the battery.
+                item {
+                    SettingsSection(strings.battery, null, Icons.Filled.BatteryAlert, SectionAmber) {
+                        Label(strings.lowBatteryLevel, h("lowBatteryLevel"))
+                        ChipRow(
+                            options = listOf(0, 15, 20, 30),
+                            selected = config.lowBatteryPercent,
+                            label = { if (it == 0) "–" else it.toString() },
+                            onSelect = { n -> repo.update { it.copy(lowBatteryPercent = n) } },
                         )
                     }
-                    IconButton(onClick = { editingReminder = r }) { Icon(Icons.Filled.Edit, null) }
-                    IconButton(onClick = { repo.update { c -> c.copy(reminders = c.reminders.filterNot { it.id == r.id }) } }) {
-                        Icon(Icons.Filled.Delete, strings.delete)
+                }
+            }
+
+            SettingsTab.REPORTS -> {
+                item {
+                    SettingsSection(strings.statusRequest, h("statusRequest"), Icons.Filled.Upload, SectionIndigo) {
+                        LabeledSwitch(strings.reportsEnabled, h("reportsEnabled"), config.reportsEnabled) { on -> repo.update { it.copy(reportsEnabled = on) } }
+                        OutlinedTextField(
+                            value = httpText,
+                            onValueChange = { httpText = it },
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                            minLines = 6,
+                            keyboardOptions = JsonKeyboard,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = {
+                                if (httpText.isBlank()) {
+                                    repo.update { it.copy(heartbeat = null) }
+                                } else {
+                                    parseTarget(context, httpText, strings)?.let { parsed -> repo.update { it.copy(heartbeat = parsed) } }
+                                }
+                            }) { Text(strings.save) }
+                            TestButton(strings, { httpText }) { runTest(TestKind.STATUS, it) }
+                            OutlinedButton(onClick = { httpText = HTTP_EXAMPLE }) { Text(strings.insertExample, fontSize = 16.sp) }
+                            OutlinedButton(onClick = { httpText = HTTP_FORM_EXAMPLE }) { Text(strings.insertFormExample, fontSize = 16.sp) }
+                        }
+                        HelpText(strings.statusBodyHelp + "\n" + STATUS_PLACEHOLDERS)
+                        Label(strings.movingInterval, h("movingInterval"))
+                        ChipRow(
+                            options = listOf(2, 5, 10, 15),
+                            selected = config.movingIntervalMinutes,
+                            label = { it.toString() },
+                            onSelect = { n -> repo.update { it.copy(movingIntervalMinutes = n) } },
+                        )
+                        Label(strings.stillInterval, h("stillInterval"))
+                        ChipRow(
+                            options = listOf(15, 30, 60, 120),
+                            selected = config.stillIntervalMinutes,
+                            label = { it.toString() },
+                            onSelect = { n -> repo.update { it.copy(stillIntervalMinutes = n) } },
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton(onClick = {
+                                Scheduler.runNow(context)
+                                Toast.makeText(context, strings.runStarted, Toast.LENGTH_SHORT).show()
+                            }) { Text(strings.runNow) }
+                            TextButton(onClick = { lastRun = LastRun.get(context) }) { Text("↻") }
+                        }
+                        Text("${strings.lastRun}: ${lastRun ?: "–"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                item {
+                    SettingsSection(strings.tracking, h("tracking"), Icons.Filled.LocationOn, SectionGreen) {
+                        LabeledSwitch(strings.trackLocation, h("trackLocation"), config.trackLocation) { on -> repo.update { it.copy(trackLocation = on) } }
+                        if (config.trackLocation) {
+                            PermissionButton(strings.permLocationAlways, h("permLocationAlways"), Permissions.hasLocationAlways(context)) {
+                                Permissions.openAppSettings(context)
+                            }
+                            PermissionButton(strings.permBattery, h("permBattery"), Permissions.ignoresBatteryOptimizations(context)) {
+                                Permissions.openBatterySettings(context)
+                            }
+                            HorizontalDivider()
+                            Label(strings.trackAddress, h("trackAddress"))
+                            HttpTargetEditor(config.trackTarget, HTTP_FORM_EXAMPLE, strings, onTest = { runTest(TestKind.TRACKING, it) }) { t -> repo.update { it.copy(trackTarget = t) } }
+                            LabeledSwitch(strings.trackAnyCertificate, h("trackAnyCertificate"), config.trackTrustAnyCertificate) { on ->
+                                repo.update { it.copy(trackTrustAnyCertificate = on) }
+                            }
+                            HorizontalDivider()
+                            LabeledSwitch(strings.trackMotion, h("trackMotion"), config.trackSignificantMotion) { on ->
+                                repo.update { it.copy(trackSignificantMotion = on) }
+                            }
+                            Label(strings.trackSteps, h("trackSteps"))
+                            ChipRow(
+                                options = listOf(0, 25, 50, 100, 250),
+                                selected = config.trackSteps,
+                                label = { if (it == 0) "–" else it.toString() },
+                                onSelect = { n -> repo.update { it.copy(trackSteps = n) } },
+                            )
+                            Label(strings.trackInterval, h("trackInterval"))
+                            ChipRow(
+                                options = listOf(0, 5, 15, 30, 60),
+                                selected = config.trackIntervalMinutes,
+                                label = { if (it == 0) "–" else it.toString() },
+                                onSelect = { n -> repo.update { it.copy(trackIntervalMinutes = n) } },
+                            )
+                            LabeledSwitch(strings.trackEnableLocation, h("trackEnableLocation"), config.trackEnableLocation) { on ->
+                                repo.update { it.copy(trackEnableLocation = on) }
+                            }
+                            if (config.trackEnableLocation && !LocationTracker.canSwitchLocationOn(context)) {
+                                h("trackNeedsAdb")?.let { HelpText(it) }
+                            }
+                            HorizontalDivider()
+                            OutlinedButton(onClick = {
+                                trackResult = "…"
+                                scope.launch { trackResult = LocationTracker.report(context, "tracking_manual") }
+                            }) { Text(strings.trackSendNow) }
+                            Text("${strings.lastRun}: ${trackResult ?: "–"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
-            item {
-                Button(onClick = {
-                    editingReminder = Reminder(id = UUID.randomUUID().toString(), time = "09:00", text = "")
-                }, modifier = Modifier.fillMaxWidth()) { Text(strings.addReminder, fontSize = 16.sp) }
-            }
-        }
 
-        if (tab == 2) {
-            // ---- Remote control ----
-            item { SectionTitle(strings.remote, h("remote")) }
-            item {
-                SettingsCard {
-                    Label(strings.commandsUrl, h("commandsUrl"))
-                    HttpTargetEditor(config.commands, COMMANDS_EXAMPLE, strings, onTest = { runTest(TestKind.COMMANDS, it) }) { t -> repo.update { it.copy(commands = t) } }
-                    Label(strings.pollMinutes, h("pollMinutes"))
-                    ChipRow(
-                        options = listOf(1, 2, 5, 15),
-                        selected = config.commandPollMinutes,
-                        label = { it.toString() },
-                        onSelect = { n -> repo.update { it.copy(commandPollMinutes = n) } },
-                    )
-                    HorizontalDivider()
-                    Label(strings.remoteConfigUrl, h("remoteConfigUrl"))
-                    HttpTargetEditor(config.remoteConfig, REMOTE_CONFIG_EXAMPLE, strings, onTest = { runTest(TestKind.REMOTE_SETTINGS, it) }) { t -> repo.update { it.copy(remoteConfig = t) } }
-                    Label(strings.pollMinutes, h("pollMinutes"))
-                    ChipRow(
-                        options = listOf(15, 60, 240, 1440),
-                        selected = config.remoteConfigMinutes,
-                        label = { it.toString() },
-                        onSelect = { n -> repo.update { it.copy(remoteConfigMinutes = n) } },
-                    )
-                    OutlinedButton(onClick = {
-                        scope.launch { remoteResult = RemoteConfigSync.fetch(context) }
-                    }) { Text(strings.fetchNow) }
-                    Text("${strings.lastRun}: ${remoteResult ?: "–"}", fontSize = 14.sp, color = Color.DarkGray)
-                }
-            }
-        }
-
-        if (tab == 2) {
-            // ---- App updates ----
-            item { SectionTitle(strings.appUpdates, h("appUpdates")) }
-            item {
-                SettingsCard {
-                    Text("${strings.currentVersion}: v${com.robertosclee.seniorlauncher.BuildConfig.VERSION_CODE}", fontSize = 16.sp)
-                    Label(strings.updatesHint, h("updatesHint"))
-                    HttpTargetEditor(config.updates, UPDATES_EXAMPLE, strings, onTest = { runTest(TestKind.UPDATES, it) }) { t -> repo.update { it.copy(updates = t) } }
-                    PermissionButton(strings.permInstall, h("permInstall"), Permissions.canInstallUpdates(context) || DeviceOwner.isOwner(context)) {
-                        Permissions.openInstallSettings(context)
-                    }
-                    OutlinedButton(onClick = {
-                        updateResult = "…"
-                        scope.launch { updateResult = Updater.check(context) }
-                    }) { Text(strings.checkUpdate) }
-                    Text("${strings.lastRun}: ${updateResult ?: "–"}", fontSize = 14.sp, color = Color.DarkGray)
-                }
-            }
-        }
-
-        if (tab == 1) {
-            // ---- Calls & permissions ----
-            item { SectionTitle(strings.calls, h("calls")) }
-            item {
-                SettingsCard {
-                    LabeledSwitch(strings.bigCallButtons, h("bigCallButtons"), config.bigCallButtons) { on -> repo.update { it.copy(bigCallButtons = on) } }
-                    Label(strings.permissions, h("permissions"))
-                    PermissionButton(strings.permNotifications, h("permNotifications"), Permissions.hasNotificationAccess(context)) {
-                        Permissions.openNotificationAccess(context)
-                    }
-                    PermissionButton(strings.permCallHelper, h("permCallHelper"), Permissions.hasCallHelper(context)) {
-                        Permissions.openAccessibilitySettings(context)
-                    }
-                    PermissionButton(strings.permOverlay, h("permOverlay"), Permissions.canDrawOverlays(context)) {
-                        Permissions.openOverlaySettings(context)
-                    }
-                    PermissionButton(strings.permBattery, h("permBattery"), Permissions.ignoresBatteryOptimizations(context)) {
-                        Permissions.openBatterySettings(context)
+            SettingsTab.REMOTE -> {
+                item {
+                    SettingsSection(strings.remote, h("remote"), Icons.Filled.SettingsRemote, SectionBrown) {
+                        Label(strings.commandsUrl, h("commandsUrl"))
+                        HttpTargetEditor(config.commands, COMMANDS_EXAMPLE, strings, onTest = { runTest(TestKind.COMMANDS, it) }) { t -> repo.update { it.copy(commands = t) } }
+                        Label(strings.pollMinutes, h("pollMinutes"))
+                        ChipRow(
+                            options = listOf(1, 2, 5, 15),
+                            selected = config.commandPollMinutes,
+                            label = { it.toString() },
+                            onSelect = { n -> repo.update { it.copy(commandPollMinutes = n) } },
+                        )
+                        HorizontalDivider()
+                        Label(strings.remoteConfigUrl, h("remoteConfigUrl"))
+                        HttpTargetEditor(config.remoteConfig, REMOTE_CONFIG_EXAMPLE, strings, onTest = { runTest(TestKind.REMOTE_SETTINGS, it) }) { t -> repo.update { it.copy(remoteConfig = t) } }
+                        Label(strings.pollMinutes, h("pollMinutes"))
+                        ChipRow(
+                            options = listOf(15, 60, 240, 1440),
+                            selected = config.remoteConfigMinutes,
+                            label = { it.toString() },
+                            onSelect = { n -> repo.update { it.copy(remoteConfigMinutes = n) } },
+                        )
+                        OutlinedButton(onClick = {
+                            scope.launch { remoteResult = RemoteConfigSync.fetch(context) }
+                        }) { Text(strings.fetchNow) }
+                        Text("${strings.lastRun}: ${remoteResult ?: "–"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-            }
-        }
-
-        if (tab == 3) {
-            // ---- Device owner ----
-            item { SectionTitle(strings.deviceOwner, h("deviceOwner")) }
-            item {
-                SettingsCard {
-                    Text(if (isOwner) strings.deviceOwnerOn else strings.deviceOwnerOff, fontSize = 14.sp)
-                    if (isOwner) {
-                        LabeledSwitch(strings.kioskMode, h("kioskMode"), config.kioskMode) { on -> repo.update { it.copy(kioskMode = on) } }
-                    } else {
-                        Text(strings.kioskNeedsOwner, fontSize = 14.sp, color = Color.DarkGray)
-                    }
-                    if (isOwner) {
-                        LabeledSwitch(strings.lockConnectivity, h("lockConnectivity"), config.lockConnectivity) { on ->
-                            repo.update { it.copy(lockConnectivity = on) }
-                            DeviceOwner.applyRestrictions(context, on)
+                item {
+                    SettingsSection(strings.appUpdates, h("appUpdates"), Icons.Filled.SystemUpdate, SectionBlue) {
+                        Text("${strings.currentVersion}: v${com.robertosclee.seniorlauncher.BuildConfig.VERSION_CODE}", fontSize = 16.sp)
+                        Label(strings.updatesHint, h("updatesHint"))
+                        HttpTargetEditor(config.updates, UPDATES_EXAMPLE, strings, onTest = { runTest(TestKind.UPDATES, it) }) { t -> repo.update { it.copy(updates = t) } }
+                        PermissionButton(strings.permInstall, h("permInstall"), Permissions.canInstallUpdates(context) || DeviceOwner.isOwner(context)) {
+                            Permissions.openInstallSettings(context)
                         }
                         OutlinedButton(onClick = {
-                            DeviceOwner.release(context)
-                            isOwner = DeviceOwner.isOwner(context)
-                        }) { Text(strings.releaseOwner, color = Color(0xFFC62828)) }
+                            updateResult = "…"
+                            scope.launch { updateResult = Updater.check(context) }
+                        }) { Text(strings.checkUpdate) }
+                        Text("${strings.lastRun}: ${updateResult ?: "–"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
+            SettingsTab.SYSTEM -> {
+                item {
+                    SettingsSection(strings.connection, null, Icons.Filled.Wifi, SectionSky) {
+                        LabeledSwitch(strings.autoWifi, h("autoWifi"), config.autoWifi) { on -> repo.update { it.copy(autoWifi = on) } }
+                    }
+                }
+                item {
+                    SettingsSection(strings.pin, h("pin"), Icons.Filled.Lock, SectionRed) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = pinText,
+                                onValueChange = { pinText = it.filter(Char::isDigit).take(8) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                modifier = Modifier.width(160.dp),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Button(
+                                enabled = pinText.length >= 4 && pinText != config.pin,
+                                onClick = { repo.update { it.copy(pin = pinText) } },
+                            ) { Text(strings.save) }
+                        }
+                    }
+                }
+                item {
+                    SettingsSection(strings.setAsHome, h("backup"), Icons.Filled.Home, SectionGreen) {
+                        OutlinedButton(onClick = {
+                            context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }, modifier = Modifier.fillMaxWidth()) { Text(strings.setAsHome, fontSize = 16.sp) }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
+                                copyToClipboard(context, repo.exportJson())
+                                Toast.makeText(context, strings.configCopied, Toast.LENGTH_SHORT).show()
+                            }) { Text(strings.copyConfig, fontSize = 16.sp) }
+                            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
+                                val ok = readClipboard(context)?.let(repo::importJson) == true
+                                Toast.makeText(context, if (ok) strings.configImported else strings.configInvalid, Toast.LENGTH_LONG).show()
+                            }) { Text(strings.pasteConfig, fontSize = 16.sp) }
+                        }
+                    }
+                }
+                item {
+                    SettingsSection(strings.deviceOwner, h("deviceOwner"), Icons.Filled.AdminPanelSettings, SectionGrey) {
+                        Text(if (isOwner) strings.deviceOwnerOn else strings.deviceOwnerOff, fontSize = 14.sp)
+                        if (isOwner) {
+                            LabeledSwitch(strings.kioskMode, h("kioskMode"), config.kioskMode) { on -> repo.update { it.copy(kioskMode = on) } }
+                        } else {
+                            Text(strings.kioskNeedsOwner, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (isOwner) {
+                            LabeledSwitch(strings.lockConnectivity, h("lockConnectivity"), config.lockConnectivity) { on ->
+                                repo.update { it.copy(lockConnectivity = on) }
+                                DeviceOwner.applyRestrictions(context, on)
+                            }
+                            OutlinedButton(onClick = {
+                                DeviceOwner.release(context)
+                                isOwner = DeviceOwner.isOwner(context)
+                            }) { Text(strings.releaseOwner, color = dangerColor()) }
+                        }
                     }
                 }
             }
         }
-
-        if (tab == 3) {
-            // ---- PIN ----
-            item { SectionTitle(strings.pin, h("pin")) }
-            item { SettingsCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = pinText,
-                        onValueChange = { pinText = it.filter(Char::isDigit).take(8) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        modifier = Modifier.width(160.dp),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Button(
-                        enabled = pinText.length >= 4 && pinText != config.pin,
-                        onClick = { repo.update { it.copy(pin = pinText) } },
-                    ) { Text(strings.save) }
-                }
-            } }
-        }
-
-        if (tab == 3) {
-            // ---- Phone setup & backup ----
-            item { SectionTitle(strings.setAsHome, h("backup")) }
-            item { SettingsCard {
-                OutlinedButton(onClick = {
-                    context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }, modifier = Modifier.fillMaxWidth()) { Text(strings.setAsHome, fontSize = 16.sp) }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
-                        copyToClipboard(context, repo.exportJson())
-                        Toast.makeText(context, strings.configCopied, Toast.LENGTH_SHORT).show()
-                    }) { Text(strings.copyConfig, fontSize = 16.sp) }
-                    OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
-                        val ok = readClipboard(context)?.let(repo::importJson) == true
-                        Toast.makeText(context, if (ok) strings.configImported else strings.configInvalid, Toast.LENGTH_LONG).show()
-                    }) { Text(strings.pasteConfig, fontSize = 16.sp) }
-                }
-            } }
-        }
-
     }
-    }
+    } }
 
     if (pickingApp) {
         AppPickerDialog(
@@ -1135,7 +1130,7 @@ private fun AppSetting(title: String, help: String?, packageName: String?, onCli
 private fun PermissionButton(title: String, help: String?, granted: Boolean, onClick: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-            Text((if (granted) "✓  " else "✗  ") + title, fontSize = 16.sp, color = if (granted) Color(0xFF2E7D32) else Color(0xFFC62828))
+            Text((if (granted) "✓  " else "✗  ") + title, fontSize = 16.sp, color = if (granted) allowedColor() else dangerColor())
         }
         if (help != null) HelpText(help)
     }
@@ -1162,22 +1157,8 @@ private fun Label(text: String, help: String?) {
 }
 
 @Composable
-private fun HelpText(text: String) {
-    Text(text, fontSize = 14.sp, color = Color(0xFF616161), lineHeight = 18.sp)
-}
-
-/** Light grey rounded block that groups the settings of one section. */
-@Composable
-private fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFF3F4F6))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-        content = content,
-    )
+internal fun HelpText(text: String) {
+    Text(text, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 18.sp)
 }
 
 private fun appLabel(context: Context, packageName: String): String = try {
@@ -1185,18 +1166,6 @@ private fun appLabel(context: Context, packageName: String): String = try {
     pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
 } catch (e: Exception) {
     packageName
-}
-
-@Composable
-private fun SectionTitle(text: String, help: String? = null) {
-    Column(Modifier.fillMaxWidth().padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.width(5.dp).height(26.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF1565C0)))
-            Spacer(Modifier.width(10.dp))
-            Text(text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        if (help != null) HelpText(help)
-    }
 }
 
 @Composable
@@ -1228,7 +1197,7 @@ private fun TileRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFFF2F2F2))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(8.dp),
     ) {
         Spacer(Modifier.size(28.dp).clip(CircleShape).background(Color(tile.color)))
@@ -1245,7 +1214,7 @@ private fun TileRow(
                     TileType.APP -> tile.packageName ?: ""
                 } + "  ·  ${tile.width}×${tile.height}",
                 fontSize = 14.sp,
-                color = Color.DarkGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) { Icon(Icons.Filled.ArrowUpward, null) }
@@ -1262,7 +1231,7 @@ private fun AppPickerDialog(strings: Strings, onPick: (InstalledApp) -> Unit, on
     androidx.compose.runtime.LaunchedEffect(Unit) { com.robertosclee.seniorlauncher.actions.AppCache.refresh(context, iconPx) }
     val apps = com.robertosclee.seniorlauncher.actions.AppCache.apps.collectAsState().value.orEmpty()
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(24.dp), color = Color.White) {
+        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.padding(20.dp)) {
                 Text(strings.chooseApp, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.size(8.dp))
@@ -1304,7 +1273,7 @@ private fun ActionChips(
                     val next = if (on) selected - action else selected + action
                     onChange(ContactAction.entries.filter { it in next })
                 },
-                leadingIcon = { Icon(icon, null, tint = bg) },
+                leadingIcon = { Icon(icon, null, tint = if (on) MaterialTheme.colorScheme.onSecondaryContainer else bg) },
                 label = { Text(strings.action(action), fontSize = 16.sp) },
             )
         }
@@ -1325,7 +1294,7 @@ private fun MultiAppPickerDialog(
     val apps = com.robertosclee.seniorlauncher.actions.AppCache.apps.collectAsState().value.orEmpty()
     var chosen by remember { mutableStateOf(initial) }
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(24.dp), color = Color.White) {
+        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.padding(20.dp)) {
                 Text(strings.chooseAllApps, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.size(8.dp))
@@ -1441,7 +1410,7 @@ private fun ColorPicker(selected: Long, onSelect: (Long) -> Unit) {
                             .size(44.dp)
                             .clip(CircleShape)
                             .background(Color(c))
-                            .border(if (c == selected) 4.dp else 0.dp, Color.Black, CircleShape)
+                            .border(if (c == selected) 4.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
                             .clickable { onSelect(c) },
                     )
                 }

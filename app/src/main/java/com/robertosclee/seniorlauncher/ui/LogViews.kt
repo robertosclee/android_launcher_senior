@@ -50,10 +50,11 @@ import com.robertosclee.seniorlauncher.background.LogEntry
 import com.robertosclee.seniorlauncher.background.LogKind
 import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.i18n.Strings
+import com.robertosclee.seniorlauncher.i18n.formatTime
+import com.robertosclee.seniorlauncher.i18n.timePattern
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 @Suppress("DEPRECATION")
 private fun kindIcon(kind: LogKind): Pair<ImageVector, Color> = when (kind) {
@@ -70,15 +71,16 @@ private fun kindIcon(kind: LogKind): Pair<ImageVector, Color> = when (kind) {
 }
 
 /** "14:05" for today, else "09-12 14:05". */
-private fun whenText(time: Long): String {
-    val t = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault())
-    val pattern = if (t.toLocalDate() == LocalDate.now()) "HH:mm" else "dd-MM HH:mm"
-    return t.format(DateTimeFormatter.ofPattern(pattern))
+@Composable
+private fun whenText(time: Long, strings: Strings): String {
+    val today = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate() == LocalDate.now()
+    val pattern = timePattern(LocalUse24Hour.current, strings.locale)
+    return formatTime(time, if (today) pattern else "dd-MM $pattern", strings.locale)
 }
 
 /** Home-screen tile with the most recent background events. A tap opens the full log. */
 @Composable
-fun LogTile(tile: Tile, strings: Strings, compact: Boolean, onOpen: () -> Unit) {
+fun LogTile(tile: Tile, strings: Strings, compact: Boolean, onOpen: () -> Unit) = OnTile(Color(tile.color)) {
     val context = LocalContext.current
     val entries by remember { EventLog.entries(context) }.collectAsState()
     val size = if (compact) 13.sp else 16.sp
@@ -104,7 +106,7 @@ fun LogTile(tile: Tile, strings: Strings, compact: Boolean, onOpen: () -> Unit) 
                 Icon(icon, null, tint = legible(tint), modifier = Modifier.size(if (compact) 14.dp else 18.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    whenText(e.time) + ": " + e.text,
+                    whenText(e.time, strings) + ": " + e.text,
                     color = Ink,
                     fontSize = size,
                     maxLines = 1,
@@ -144,13 +146,13 @@ fun LogScreen(strings: Strings, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            items(entries) { e -> LogRow(e) }
+            items(entries) { e -> LogRow(e, strings) }
         }
     }
 }
 
 @Composable
-private fun LogRow(e: LogEntry) {
+private fun LogRow(e: LogEntry, strings: Strings) {
     val (icon, tint) = kindIcon(e.kind)
     Row(
         Modifier.fillMaxWidth().panelBackground().padding(10.dp),
@@ -159,7 +161,7 @@ private fun LogRow(e: LogEntry) {
         Icon(icon, null, tint = legible(tint), modifier = Modifier.size(28.dp))
         Spacer(Modifier.width(10.dp))
         Column {
-            Text(whenText(e.time), color = dimInk(Color(0xFFBDBDBD)), fontSize = 15.sp)
+            Text(whenText(e.time, strings), color = dimInk(Color(0xFFBDBDBD)), fontSize = 15.sp)
             Text(e.text, color = Ink, fontSize = 19.sp)
         }
     }

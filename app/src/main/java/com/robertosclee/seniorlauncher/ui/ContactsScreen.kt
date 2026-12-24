@@ -59,7 +59,7 @@ private val Filters = listOf(
 /** Home-screen tile that opens [ContactsScreen] with one tap. */
 @Composable
 fun ContactsTile(strings: Strings, compact: Boolean, badge: BadgeCounts, onOpen: () -> Unit) {
-    Box(Modifier.fillMaxSize().keyTile(ContactsColor).clickable(onClick = onOpen)) {
+    OnTile(ContactsColor) { Box(Modifier.fillMaxSize().keyTile(ContactsColor).clickable(onClick = onOpen)) {
         Column(
             Modifier.fillMaxSize().padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -77,7 +77,7 @@ fun ContactsTile(strings: Strings, compact: Boolean, badge: BadgeCounts, onOpen:
             )
         }
         CountBadges(badge, Modifier.align(Alignment.TopStart))
-    }
+    } }
 }
 
 /**
@@ -103,6 +103,7 @@ fun ContactsScreen(
         }
     }
     val shown = remember(contacts, filter) { contacts.filter { filter == null || it.action == filter } }
+    val gap = config.tileSpacing.dp
     BackHandler(onBack = onClose)
 
     // The empty pointerInput keeps taps between the buttons from reaching the home screen underneath.
@@ -116,8 +117,8 @@ fun ContactsScreen(
             Text(strings.back + "   ·   " + strings.contacts, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp).height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            Modifier.fillMaxWidth().padding(horizontal = gap.coerceAtLeast(4.dp), vertical = 8.dp).height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
             Filters.forEach { (action, color) ->
                 FilterButton(
@@ -130,7 +131,7 @@ fun ContactsScreen(
                 ) { filter = if (filter == action) null else action }
             }
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(gap.coerceAtLeast(4.dp))) {
             if (shown.isEmpty()) {
                 Text(
                     strings.noContactsHere,
@@ -141,7 +142,7 @@ fun ContactsScreen(
                 )
             }
             val entries = shown.map { GridEntry(it.id, it.width, it.height, it) }
-            TileGrid(entries, config.columns.coerceIn(1, 4), gap = 4.dp) { entry, cellWidth ->
+            TileGrid(entries, config.columns.coerceIn(1, 4), gap = gap) { entry, cellWidth ->
                 val tile = entry.tile ?: return@TileGrid
                 TileButton(
                     tile = tile,
@@ -170,7 +171,7 @@ private fun FilterButton(
     selected: Boolean,
     modifier: Modifier,
     onClick: () -> Unit,
-) {
+) = OnTile(color) {
     Column(
         modifier
             .keyTile(color)

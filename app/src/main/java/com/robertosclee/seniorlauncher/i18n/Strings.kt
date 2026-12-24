@@ -1,6 +1,7 @@
 package com.robertosclee.seniorlauncher.i18n
 
 import com.robertosclee.seniorlauncher.config.AppTheme
+import com.robertosclee.seniorlauncher.config.ColorMode
 import com.robertosclee.seniorlauncher.config.ContactAction
 import com.robertosclee.seniorlauncher.config.HomeSection
 import com.robertosclee.seniorlauncher.config.Language
@@ -205,7 +206,21 @@ data class Strings(
     val themeInk: String,
     val homeOrder: String,
     val secClockWeather: String,
-    val secAppsButton: String,
+    val textSize: String,
+    val colorMode: String,
+    val colorDark: String,
+    val colorLight: String,
+    val colorSystem: String,
+    val use24Hour: String,
+    val clock: String,
+    val tileLayout: String,
+    val tileSpacing: String,
+    val flashlight: String,
+    val showFlashlight: String,
+    val statusBar: String,
+    val battery: String,
+    val connection: String,
+    val secBottomButtons: String,
     val test: String,
     val testResult: String,
     val testing: String,
@@ -237,12 +252,18 @@ data class Strings(
         AppTheme.INK -> themeInk
     }
 
+    fun colorModeName(m: ColorMode): String = when (m) {
+        ColorMode.DARK -> colorDark
+        ColorMode.LIGHT -> colorLight
+        ColorMode.SYSTEM -> colorSystem
+    }
+
     fun section(s: HomeSection): String = when (s) {
         HomeSection.CLOCK_WEATHER -> secClockWeather
         HomeSection.PHOTOS -> photos
         HomeSection.FAVORITES -> favorites
         HomeSection.TILES -> tiles
-        HomeSection.BUTTONS -> secAppsButton
+        HomeSection.BUTTONS -> secBottomButtons
     }
 
     fun action(a: ContactAction): String = when (a) {
@@ -462,7 +483,21 @@ private val EN = Strings(
     themeInk = "Ink",
     homeOrder = "Order on the home screen",
     secClockWeather = "Clock and weather",
-    secAppsButton = "Apps button",
+    textSize = "Text size",
+    colorMode = "Dark or light",
+    colorDark = "Dark",
+    colorLight = "Light",
+    colorSystem = "Follow the phone",
+    use24Hour = "24-hour clock",
+    clock = "Clock",
+    tileLayout = "Tile layout",
+    tileSpacing = "Space between tiles",
+    flashlight = "Flashlight",
+    showFlashlight = "Show the flashlight button",
+    statusBar = "Status bar",
+    battery = "Battery",
+    connection = "Connection",
+    secBottomButtons = "Buttons at the bottom",
     test = "Test",
     testResult = "Test result",
     testing = "Testing…",
@@ -665,7 +700,21 @@ private val NL = EN.copy(
     themeInk = "Inkt",
     homeOrder = "Volgorde op het startscherm",
     secClockWeather = "Klok en weer",
-    secAppsButton = "Knop Apps",
+    textSize = "Tekstgrootte",
+    colorMode = "Donker of licht",
+    colorDark = "Donker",
+    colorLight = "Licht",
+    colorSystem = "Volg de telefoon",
+    use24Hour = "24-uursklok",
+    clock = "Klok",
+    tileLayout = "Indeling van de tegels",
+    tileSpacing = "Ruimte tussen de tegels",
+    flashlight = "Zaklamp",
+    showFlashlight = "Knop Zaklamp tonen",
+    statusBar = "Statusbalk",
+    battery = "Batterij",
+    connection = "Verbinding",
+    secBottomButtons = "Knoppen onderaan",
     test = "Testen",
     testResult = "Testresultaat",
     testing = "Bezig met testen…",
@@ -869,7 +918,21 @@ private val ZH_HANT = EN.copy(
     themeInk = "墨水",
     homeOrder = "主畫面的次序",
     secClockWeather = "時鐘及天氣",
-    secAppsButton = "「應用程式」按鈕",
+    textSize = "文字大小",
+    colorMode = "深色或淺色",
+    colorDark = "深色",
+    colorLight = "淺色",
+    colorSystem = "跟隨手機",
+    use24Hour = "24 小時制",
+    clock = "時鐘",
+    tileLayout = "方塊排列",
+    tileSpacing = "方塊之間的距離",
+    flashlight = "手電筒",
+    showFlashlight = "顯示「手電筒」按鈕",
+    statusBar = "狀態列",
+    battery = "電池",
+    connection = "連線",
+    secBottomButtons = "底部按鈕",
     test = "測試",
     testResult = "測試結果",
     testing = "測試中…",
@@ -1073,7 +1136,21 @@ private val ZH_HANS = EN.copy(
     themeInk = "墨水",
     homeOrder = "主屏幕的顺序",
     secClockWeather = "时钟和天气",
-    secAppsButton = "“应用”按钮",
+    textSize = "文字大小",
+    colorMode = "深色或浅色",
+    colorDark = "深色",
+    colorLight = "浅色",
+    colorSystem = "跟随手机",
+    use24Hour = "24 小时制",
+    clock = "时钟",
+    tileLayout = "方块排列",
+    tileSpacing = "方块之间的距离",
+    flashlight = "手电筒",
+    showFlashlight = "显示“手电筒”按钮",
+    statusBar = "状态栏",
+    battery = "电池",
+    connection = "连接",
+    secBottomButtons = "底部按钮",
     test = "测试",
     testResult = "测试结果",
     testing = "测试中…",
