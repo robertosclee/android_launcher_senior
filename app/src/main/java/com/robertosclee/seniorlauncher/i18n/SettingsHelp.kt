@@ -212,6 +212,12 @@ object SettingsHelp {
             "Wi-Fi 被關閉時自動重新開啟（飛航模式除外）。",
             "Wi-Fi 被关闭时自动重新开启（飞行模式除外）。",
         ),
+        "wifiHelper" to listOf(
+            "Needed once: Android only lets this small extra app switch Wi-Fi on. It has no screen of its own.",
+            "Eén keer nodig: Android laat alleen deze kleine extra app wifi aanzetten. Hij heeft geen eigen scherm.",
+            "只需安裝一次：Android 只允許這個小型附加程式開啟 Wi-Fi。它沒有自己的畫面。",
+            "只需安装一次：Android 只允许这个小型附加程序开启 Wi-Fi。它没有自己的界面。",
+        ),
         "nightVolume" to listOf(
             "Quieter ringing between the sleep and wake times below.",
             "Zachter bellen tussen de slaap- en wektijd hieronder.",

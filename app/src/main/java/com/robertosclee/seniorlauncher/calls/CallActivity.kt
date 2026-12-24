@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.robertosclee.seniorlauncher.ui.keepClearOfSystemBars
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.i18n.CallStrings
 import com.robertosclee.seniorlauncher.i18n.Strings
@@ -49,6 +50,7 @@ class CallActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        keepClearOfSystemBars()
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)

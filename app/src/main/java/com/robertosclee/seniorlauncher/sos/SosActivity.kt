@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.robertosclee.seniorlauncher.ui.keepClearOfSystemBars
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.i18n.SosStrings
 import com.robertosclee.seniorlauncher.i18n.Strings
@@ -50,6 +51,7 @@ class SosActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        keepClearOfSystemBars()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val config = (application as SeniorLauncherApp).configRepository.config.value
         val s = SosStrings.of(Strings.forLanguage(config.language).locale)

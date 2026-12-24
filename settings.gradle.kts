@@ -16,4 +16,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "SeniorLauncher"
-include(":app")
+include(":app", ":wifihelper")

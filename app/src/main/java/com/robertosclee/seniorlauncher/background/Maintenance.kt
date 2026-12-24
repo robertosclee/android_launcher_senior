@@ -116,7 +116,7 @@ object Maintenance {
     fun isAirplaneMode(ctx: Context): Boolean =
         Settings.Global.getInt(ctx.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0
 
-    /** Switches Wi-Fi on unless airplane mode is on. Works because targetSdk is 28. */
+    /** Switches Wi-Fi on unless airplane mode is on. Android 10+ leaves that to the helper app or the device owner. */
     @Suppress("DEPRECATION")
     fun ensureWifiOn(ctx: Context, force: Boolean = false): String? {
         val auto = runCatching { (ctx.applicationContext as SeniorLauncherApp).configRepository.config.value.autoWifi }.getOrDefault(true)
@@ -124,7 +124,7 @@ object Maintenance {
         if (isAirplaneMode(ctx)) return null
         val wm = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         if (wm.isWifiEnabled || wm.wifiState == WifiManager.WIFI_STATE_ENABLING) return null
-        val ok = runCatching { wm.setWifiEnabled(true) }.getOrDefault(false)
+        val ok = runCatching { wm.setWifiEnabled(true) }.getOrDefault(false) || WifiHelper.switchOn(ctx)
         EventLog.add(ctx, if (ok) LogKind.WIFI else LogKind.PROBLEM, if (ok) "Wi-Fi switched on" else "Could not switch Wi-Fi on")
         return if (ok) null else "could not switch Wi-Fi on"
     }

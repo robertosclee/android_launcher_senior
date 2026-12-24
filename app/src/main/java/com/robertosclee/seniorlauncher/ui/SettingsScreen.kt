@@ -1,5 +1,8 @@
 package com.robertosclee.seniorlauncher.ui
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.produceState
+import android.os.Build
 import com.robertosclee.seniorlauncher.config.AppTheme
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -132,6 +135,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.robertosclee.seniorlauncher.background.RemoteConfigSync
 import com.robertosclee.seniorlauncher.background.Updater
+import com.robertosclee.seniorlauncher.background.WifiHelper
 import com.robertosclee.seniorlauncher.background.HttpTester
 import com.robertosclee.seniorlauncher.background.TestKind
 import com.robertosclee.seniorlauncher.config.Reminder
@@ -794,6 +798,22 @@ fun SettingsScreen(
                 item {
                     SettingsSection(strings.connection, null, Icons.Filled.Wifi, SectionSky) {
                         LabeledSwitch(strings.autoWifi, h("autoWifi"), config.autoWifi) { on -> repo.update { it.copy(autoWifi = on) } }
+                        if (Build.VERSION.SDK_INT >= 29 && !DeviceOwner.isOwner(context)) {
+                            // Keeps looking: the installation finishes while this screen is open.
+                            val installed by produceState(WifiHelper.isInstalled(context)) {
+                                while (true) {
+                                    delay(2_000)
+                                    value = WifiHelper.isInstalled(context)
+                                }
+                            }
+                            PermissionButton(strings.wifiHelper, h("wifiHelper"), installed) {
+                                runCatching { WifiHelper.install(context) }
+                                    .onFailure { Toast.makeText(context, it.message, Toast.LENGTH_LONG).show() }
+                            }
+                        }
+                        PermissionButton(strings.permBattery, h("permBattery"), Permissions.ignoresBatteryOptimizations(context)) {
+                            Permissions.openBatterySettings(context)
+                        }
                     }
                 }
                 item {

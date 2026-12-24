@@ -270,10 +270,10 @@ object Updater {
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun installApk(ctx: Context, apk: File, silent: Boolean) {
+    internal fun installApk(ctx: Context, apk: File, silent: Boolean, packageName: String = ctx.packageName) {
         val installer = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(ctx.packageName)
+            setAppPackageName(packageName)
             if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         val id = installer.createSession(params)
@@ -283,7 +283,10 @@ object Updater {
                 session.fsync(out)
             }
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-            val pi = PendingIntent.getBroadcast(ctx, id, Intent(ctx, UpdateStatusReceiver::class.java).putExtra(UpdateStatusReceiver.EXTRA_SILENT, silent), flags)
+            val answer = Intent(ctx, UpdateStatusReceiver::class.java)
+                .putExtra(UpdateStatusReceiver.EXTRA_SILENT, silent)
+                .putExtra(UpdateStatusReceiver.EXTRA_PACKAGE, packageName)
+            val pi = PendingIntent.getBroadcast(ctx, id, answer, flags)
             session.commit(pi.intentSender)
         }
     }
@@ -318,6 +321,9 @@ class UpdateStatusReceiver : BroadcastReceiver() {
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
                 Log.w("Updater", "Install failed: $status $msg")
+                val app = intent.getStringExtra(EXTRA_PACKAGE)
+                EventLog.add(context, LogKind.PROBLEM, "Install failed: ${app.orEmpty()} $msg")
+                if (app == WifiHelper.PACKAGE) return
                 Events.send(context, "update_failed", mapOf("status" to status.toString(), "message" to msg), retries = 0)
             }
         }
@@ -325,6 +331,7 @@ class UpdateStatusReceiver : BroadcastReceiver() {
 
     companion object {
         const val EXTRA_SILENT = "silent"
+        const val EXTRA_PACKAGE = "package"
     }
 }
 

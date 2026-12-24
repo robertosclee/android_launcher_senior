@@ -21,13 +21,14 @@ Weather: Open-Meteo (current conditions). Rain in the next 3 hours: Buienradar r
 Settings are stored in one JSON file; "Copy settings" / "Paste settings" in the settings screen back it up via the clipboard.
 
 ## Notes
-- `targetSdk` is deliberately 28 so the later "keep Wi-Fi on" job can use `WifiManager.setWifiEnabled`.
+- `targetSdk` is 35, which Android 17 requires for silent self-updates. Android lets only apps targeting 28 or lower
+  switch Wi-Fi on, so that is done by a second small app, see [Wi-Fi helper](#wi-fi-helper).
 - WhatsApp call/video buttons use WhatsApp's contact-data rows (no official API). The contact must be in the phone's contacts and on WhatsApp.
 
 ## Every hour (step 3)
 A background job (WorkManager, survives reboots) runs hourly and when you press **Run now** in settings:
 1. Ringer back to normal, ring/notification/media/call volume to the chosen percentage.
-2. Wi-Fi switched on if it was off (works because `targetSdk` is 28).
+2. Wi-Fi switched on if it was off (by the [Wi-Fi helper](#wi-fi-helper)).
 3. If the app is device owner: re-applies the locks below.
 4. POSTs a JSON status to the **Status URL**, if set:
 
@@ -196,8 +197,13 @@ downloads the APK and checks its sha256. The person using the phone never sees t
   `update_available` once per version.
 
 Android allows a silent install when the app is device owner, or when the new version has a recent target SDK
-(35 or higher on Android 17). The app now targets 28, because Android lets only such apps switch Wi-Fi on, so
-without device owner every update waits for the button.
+(35 on Android 17, and each new Android version is expected to ask for one more: raise `targetSdk` in
+`app/build.gradle.kts` before the phone gets the next Android version, or updates wait for the button again).
+
+### Wi-Fi helper
+`wifihelper/` is a small app without a screen or icon that switches Wi-Fi on when the launcher asks. It must stay on
+`targetSdk` 28. Its APK is packed inside the launcher: install it once with Settings → System → *Install the Wi-Fi
+helper app*. It only answers an app signed with the same key. Without it the launcher works, but cannot switch Wi-Fi on.
 
 One-time setup:
 1. **Signing key secret.** The APK must be signed with the same key as the installed app (the PC's debug

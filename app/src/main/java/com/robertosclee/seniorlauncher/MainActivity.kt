@@ -12,7 +12,12 @@ import android.graphics.drawable.ColorDrawable
 import androidx.compose.runtime.LaunchedEffect
 import com.robertosclee.seniorlauncher.background.DeviceOwner
 import com.robertosclee.seniorlauncher.config.LauncherConfig
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import androidx.core.content.ContextCompat
+import com.robertosclee.seniorlauncher.ui.colorBehindSystemBars
+import com.robertosclee.seniorlauncher.ui.keepClearOfSystemBars
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -36,27 +41,18 @@ class MainActivity : ComponentActivity() {
     private var homePresses by mutableIntStateOf(0)
 
     private val permissionRequest =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+            // The background service starts what it can now do: location, step counter.
+            if (answers.values.any { it }) GuardianService.start(this, permissionsChanged = true)
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val repo = (application as SeniorLauncherApp).configRepository
 
-        permissionRequest.launch(
-            arrayOf(
-                Manifest.permission.CALL_PHONE,
-                Manifest.permission.READ_CONTACTS,
-                Manifest.permission.READ_CALENDAR,
-                Manifest.permission.ACCESS_COARSE_LOCATION,
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.READ_PHONE_STATE,
-                Manifest.permission.READ_CALL_LOG,
-                Manifest.permission.ANSWER_PHONE_CALLS,
-                Manifest.permission.READ_EXTERNAL_STORAGE,
-                Manifest.permission.CAMERA, // SOS photos
-                "android.permission.ACCESS_MEDIA_LOCATION",
-            )
-        )
+        val missing = PERMISSIONS.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) permissionRequest.launch(missing.toTypedArray())
+        keepClearOfSystemBars()
 
         setContent {
             val config by repo.config.collectAsStateWithLifecycle()
@@ -108,6 +104,8 @@ class MainActivity : ComponentActivity() {
         window.setBackgroundDrawable(ColorDrawable(skin.background.toArgb()))
         window.statusBarColor = skin.header.toArgb()
         window.navigationBarColor = skin.header.toArgb()
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        colorBehindSystemBars(skin.background.toArgb(), skin.header.toArgb())
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = skin.light
             isAppearanceLightNavigationBars = skin.light
@@ -131,6 +129,27 @@ class MainActivity : ComponentActivity() {
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             showSettings = false
             homePresses++
+        }
+    }
+
+    private companion object {
+        val PERMISSIONS = buildList {
+            add(Manifest.permission.CALL_PHONE)
+            add(Manifest.permission.READ_CONTACTS)
+            add(Manifest.permission.READ_CALENDAR)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.READ_PHONE_STATE)
+            add(Manifest.permission.READ_CALL_LOG)
+            add(Manifest.permission.ANSWER_PHONE_CALLS)
+            add(Manifest.permission.CAMERA) // SOS photos
+            // To read where a photo was taken.
+            add(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE)
+            if (Build.VERSION.SDK_INT >= 29) {
+                add(Manifest.permission.ACCESS_MEDIA_LOCATION)
+                add(Manifest.permission.ACTIVITY_RECOGNITION) // step counter
+            }
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 }
