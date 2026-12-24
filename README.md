@@ -257,7 +257,8 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
 - **Contacts screen**: contacts are no longer on the home screen. One **Contacts** tile, always right after the
   photos, opens them (one tap). It appears once a contact is added or starred contacts are switched on, and shows
   the missed calls and unread WhatsApp messages of all contacts together.
-- At the top a Back bar to the home screen, below it three filters: phone call, WhatsApp video, WhatsApp call.
+- At the top a Back bar to the home screen, below it three filters: WhatsApp video, WhatsApp call, phone call.
+  It opens on WhatsApp video (on all contacts when nobody is set up for that).
   A filter shows only the contact tiles set up for that method; tapping it again shows all of them. WhatsApp
   message tiles have no filter, so they are only in the full list.
 - Contact tiles work as before (tap twice). After starting a call, or with the Home button, the launcher is back
