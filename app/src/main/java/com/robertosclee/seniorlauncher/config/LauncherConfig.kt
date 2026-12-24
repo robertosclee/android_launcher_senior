@@ -221,6 +221,8 @@ data class LauncherConfig(
     val commandPollMinutes: Int = 1,
     /** Polled with GET; the answer is a full settings JSON (same as "Copy settings"). */
     val remoteConfig: HttpTarget? = null,
+    /** Off = the address is kept but never downloaded. Only changed on the phone, never by the remote file. */
+    val remoteConfigEnabled: Boolean = true,
     val remoteConfigMinutes: Int = 60,
     // --- app updates ---
     /** Latest GitHub release (API URL + token header) or a small JSON file; see Updater. */

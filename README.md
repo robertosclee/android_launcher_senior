@@ -148,6 +148,9 @@ Remote settings URL (GET) returns the same JSON as "Copy settings". Fetched ever
 `reload_config`); applied only when changed. Status/commands URLs and photo folders are kept from the
 phone when the remote file leaves them out. Easy place: HA `/config/www/senior-launcher.json` →
 `https://YOUR-HA/local/senior-launcher.json`.
+Switch **Use remote settings** (Settings → Remote) off to stop the downloads; the address is kept, and
+`reload_config` is skipped too. The remote file cannot change this switch. Switched on again, the phone
+downloads the file after 30 seconds.
 
 ## Round 6
 - Clock, weekday and date are now a card next to the weather and rain cards (header keeps Wi-Fi, mobile

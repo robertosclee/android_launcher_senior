@@ -773,19 +773,24 @@ fun SettingsScreen(
                             onSelect = { n -> repo.update { it.copy(commandPollMinutes = n) } },
                         )
                         HorizontalDivider()
-                        Label(strings.remoteConfigUrl, h("remoteConfigUrl"))
-                        HttpTargetEditor(config.remoteConfig, REMOTE_CONFIG_EXAMPLE, strings, onTest = { runTest(TestKind.REMOTE_SETTINGS, it) }) { t -> repo.update { it.copy(remoteConfig = t) } }
-                        Label(strings.pollMinutes, h("pollMinutes"))
-                        ChipRow(
-                            options = listOf(15, 60, 240, 1440),
-                            selected = config.remoteConfigMinutes,
-                            label = { it.toString() },
-                            onSelect = { n -> repo.update { it.copy(remoteConfigMinutes = n) } },
-                        )
-                        OutlinedButton(onClick = {
-                            scope.launch { remoteResult = RemoteConfigSync.fetch(context) }
-                        }) { Text(strings.fetchNow) }
-                        Text("${strings.lastRun}: ${remoteResult ?: "–"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        LabeledSwitch(strings.remoteConfigEnabled, h("remoteConfigEnabled"), config.remoteConfigEnabled) { on ->
+                            repo.update { it.copy(remoteConfigEnabled = on) }
+                        }
+                        if (config.remoteConfigEnabled) {
+                            Label(strings.remoteConfigUrl, h("remoteConfigUrl"))
+                            HttpTargetEditor(config.remoteConfig, REMOTE_CONFIG_EXAMPLE, strings, onTest = { runTest(TestKind.REMOTE_SETTINGS, it) }) { t -> repo.update { it.copy(remoteConfig = t) } }
+                            Label(strings.pollMinutes, h("pollMinutes"))
+                            ChipRow(
+                                options = listOf(15, 60, 240, 1440),
+                                selected = config.remoteConfigMinutes,
+                                label = { it.toString() },
+                                onSelect = { n -> repo.update { it.copy(remoteConfigMinutes = n) } },
+                            )
+                            OutlinedButton(onClick = {
+                                scope.launch { remoteResult = RemoteConfigSync.fetch(context) }
+                            }) { Text(strings.fetchNow) }
+                            Text("${strings.lastRun}: ${remoteResult ?: "–"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
                 item {

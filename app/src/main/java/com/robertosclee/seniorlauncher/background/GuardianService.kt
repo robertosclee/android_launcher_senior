@@ -32,7 +32,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -150,13 +153,19 @@ class GuardianService : Service() {
                 delay(15 * 60_000L)
             }
         }
-        // Remote settings file.
+        // Remote settings file: stops when switched off, starts again (after 30 s) when switched on.
         scope.launch {
-            delay(30_000)
-            while (true) {
-                if (config.remoteConfig != null) runCatching { RemoteConfigSync.fetch(this@GuardianService) }
-                delay(config.remoteConfigMinutes.coerceAtLeast(5) * 60_000L)
-            }
+            (application as SeniorLauncherApp).configRepository.config
+                .map { it.remoteConfigEnabled }
+                .distinctUntilChanged()
+                .collectLatest { enabled ->
+                    if (!enabled) return@collectLatest
+                    delay(30_000)
+                    while (true) {
+                        if (config.remoteConfig != null) runCatching { RemoteConfigSync.fetch(this@GuardianService) }
+                        delay(config.remoteConfigMinutes.coerceAtLeast(5) * 60_000L)
+                    }
+                }
         }
     }
 

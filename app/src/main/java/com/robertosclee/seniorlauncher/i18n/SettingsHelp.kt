@@ -326,6 +326,12 @@ object SettingsHelp {
             "手機多久查看一次上面的網址（分鐘）。",
             "手机多久查看一次上面的网址（分钟）。",
         ),
+        "remoteConfigEnabled" to listOf(
+            "Off: the phone no longer downloads its settings from the internet. The address is kept.",
+            "Uit: de telefoon haalt geen instellingen meer van internet. Het adres blijft bewaard.",
+            "關閉後，手機不再從網上下載設定。網址會保留。",
+            "关闭后，手机不再从网上下载设置。网址会保留。",
+        ),
         "remoteConfigUrl" to listOf(
             "Address of a settings file; when it changes, the phone takes over the new settings.",
             "Adres van een instellingenbestand; als het verandert, neemt de telefoon de nieuwe instellingen over.",
