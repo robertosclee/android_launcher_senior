@@ -59,6 +59,8 @@ fun AllAppsScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit)
         val list = all.orEmpty()
         if (config.allAppsOnlySelected) list.filter { it.packageName in config.allAppsSelected } else list
     }
+    // App names need some room around them, also when the tiles are close together.
+    val gap = config.tileSpacing.dp.coerceAtLeast(8.dp)
     BackHandler(onBack = onClose)
 
     Column(Modifier.fillMaxSize().screenBackground()) {
@@ -81,9 +83,9 @@ fun AllAppsScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit)
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
-            contentPadding = PaddingValues(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(gap),
+            verticalArrangement = Arrangement.spacedBy(gap),
+            horizontalArrangement = Arrangement.spacedBy(gap),
             modifier = Modifier.fillMaxSize(),
         ) {
             items(apps, key = { it.packageName }) { app ->

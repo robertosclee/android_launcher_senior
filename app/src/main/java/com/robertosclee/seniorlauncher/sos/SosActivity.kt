@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.i18n.SosStrings
 import com.robertosclee.seniorlauncher.i18n.Strings
+import com.robertosclee.seniorlauncher.ui.SeniorTheme
 
 /** Full-screen progress of the SOS alert. Has to be visible while the photos are taken. */
 class SosActivity : ComponentActivity() {
@@ -55,7 +56,9 @@ class SosActivity : ComponentActivity() {
         setContent {
             val status by SosAlert.status.collectAsState()
             BackHandler { if (!status.running) finish() }
-            SosProgress(status, s, onStop = { SosAlert.stop(); finish() }, onClose = { finish() })
+            SeniorTheme(config.theme, dark = true, config.textSizePercent / 100f, config.use24Hour) {
+                SosProgress(status, s, onStop = { SosAlert.stop(); finish() }, onClose = { finish() })
+            }
         }
         // Not again when Android rebuilds this screen.
         if (savedInstanceState == null) begin(intent)

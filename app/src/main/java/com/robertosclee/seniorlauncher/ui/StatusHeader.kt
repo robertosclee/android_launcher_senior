@@ -7,8 +7,11 @@ import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
+import android.database.ContentObserver
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.AlarmClock
 import android.provider.Settings
 import androidx.compose.material.icons.filled.BatteryAlert
@@ -34,6 +37,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.SignalCellularOff
 import androidx.compose.material.icons.filled.Wifi
@@ -41,9 +45,12 @@ import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -119,9 +126,28 @@ private fun reconnect(ctx: Context, status: PhoneStatus, mobile: Boolean) {
     openInternetPanel(ctx)
 }
 
-/** Top bar: Wi-Fi, mobile data (coloured = online, red = not) and battery. The clock is a card below. */
+/** True while "USB debugging" is on in the phone's developer options. */
 @Composable
-fun StatusHeader(strings: Strings, config: LauncherConfig) {
+private fun rememberUsbDebugging(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    fun isOn() = Settings.Global.getInt(resolver, Settings.Global.ADB_ENABLED, 0) != 0
+    var on by remember { mutableStateOf(isOn()) }
+    DisposableEffect(resolver) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) { on = isOn() }
+        }
+        resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false, observer)
+        onDispose { resolver.unregisterContentObserver(observer) }
+    }
+    return on
+}
+
+/**
+ * Top bar: Wi-Fi, mobile data (coloured = online, red = not) and battery. The clock is a card below.
+ * While USB debugging is on there is also a shortcut to the settings, without PIN.
+ */
+@Composable
+fun StatusHeader(strings: Strings, config: LauncherConfig, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val onlineColor = legible(Color(config.onlineColor))
     val status = rememberPhoneStatus()
@@ -145,6 +171,14 @@ fun StatusHeader(strings: Strings, config: LauncherConfig) {
         )
         Spacer(Modifier.width(14.dp))
         BatteryIcon(status.batteryPercent, status.charging)
+        if (rememberUsbDebugging()) {
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.clickable(onClick = onOpenSettings), verticalAlignment = Alignment.CenterVertically) {
+                Text("USB", color = dimInk(Color.LightGray), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Filled.Settings, strings.settings, tint = Ink, modifier = Modifier.size(36.dp))
+            }
+        }
     }
 }
 
@@ -154,7 +188,7 @@ private fun BatteryIcon(percent: Int, charging: Boolean) {
         percent < 0 -> Color.Gray
         percent <= 15 -> Offline
         percent <= 30 -> Color(0xFFFFA000)
-        LocalSkin.current.mono -> MonoFill
+        LocalSkin.current.mono -> if (LocalSkin.current.light) MonoFill else MonoFillDark
         else -> Online
     }
     Row(verticalAlignment = Alignment.CenterVertically) {

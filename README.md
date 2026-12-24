@@ -274,7 +274,7 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
   the same in all of them.
 
 ## SOS alert
-Settings → Sound → SOS. Tap the red SOS tile twice and the phone:
+Settings → Safety. Tap the red SOS tile twice and the phone:
 1. gets a new location (10 seconds at most, switching location on when it may; otherwise the last known one with
    its time) and takes a picture with the front and the back camera;
 2. sends the message, a map link and the photos to the ticked Telegram chats, and event `sos` to the status URL;
@@ -289,3 +289,14 @@ Settings → Sound → SOS. Tap the red SOS tile twice and the phone:
 - **WhatsApp** has no way for apps to send by themselves. The WhatsApp helper (accessibility service) opens each
   chat and presses Send, so it must be switched on and the phone unlocked. The group is found by its exact name.
 - *Send a test* sends real messages marked TEST, sends event `sos_test`, and does not call.
+
+## Display options and settings tabs
+- **Settings** has 12 coloured tabs, all visible at once: Look, Home, Buttons, Contacts, Photos, Time and weather,
+  Sound, Reminders, Safety, Reports, Remote, System. Each group of settings has its own colour.
+- **Dark / light / follow the phone** (Look): every theme has a dark and a light version. Settings files from before
+  this option keep their look (E-reader and Ink light, the others dark).
+- **Text size** (Look): 85–150%, on top of the phone's own font size. **24-hour clock** (Time and weather): on by default.
+- **Space between tiles** (Home): 0–24 dp.
+- **Flashlight** button at the bottom, next to Apps (Home → Buttons at the bottom). One tap on, one tap off.
+- **Settings shortcut**: while USB debugging is on, the top bar shows "USB" with a gear that opens the settings
+  without PIN. Switch USB debugging off when the phone goes back to its user.

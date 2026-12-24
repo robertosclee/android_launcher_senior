@@ -45,7 +45,7 @@ fun FlipCard(
 ) {
     val rotation by animateFloatAsState(if (armed) 180f else 0f, animationSpec = tween(400), label = "flip")
     val density = LocalDensity.current.density
-    Box(
+    OnTile(background) { Box(
         modifier
             .graphicsLayer {
                 rotationY = rotation
@@ -68,7 +68,7 @@ fun FlipCard(
                 content = back,
             )
         }
-    }
+    } }
 }
 
 /** Standard back side: icon, title and "tap again" hint. */

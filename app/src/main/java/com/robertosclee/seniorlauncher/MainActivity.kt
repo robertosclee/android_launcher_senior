@@ -2,11 +2,13 @@ package com.robertosclee.seniorlauncher
 
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.toArgb
+import com.robertosclee.seniorlauncher.ui.isDark
 import com.robertosclee.seniorlauncher.ui.skinFor
 import com.robertosclee.seniorlauncher.config.AppTheme
 import android.Manifest
 import android.app.ActivityManager
 import android.content.Intent
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.runtime.LaunchedEffect
 import com.robertosclee.seniorlauncher.background.DeviceOwner
 import com.robertosclee.seniorlauncher.config.LauncherConfig
@@ -60,10 +62,11 @@ class MainActivity : ComponentActivity() {
             val config by repo.config.collectAsStateWithLifecycle()
             val strings = Strings.forLanguage(config.language)
             LaunchedEffect(config.kioskMode, config.tiles) { applyKiosk(config) }
-            // The settings screen always keeps the plain light look.
+            // The settings screen always keeps the plain look, dark or light like the rest.
             val theme = if (showSettings) AppTheme.DEFAULT else config.theme
-            LaunchedEffect(theme) { colorSystemBars(theme) }
-            SeniorTheme(theme) {
+            val dark = isDark(config.colorModeOrDefault())
+            LaunchedEffect(theme, dark) { colorSystemBars(theme, dark) }
+            SeniorTheme(theme, dark, config.textSizePercent / 100f, config.use24Hour) {
                 if (showSettings) {
                     BackHandler { showSettings = false }
                     SettingsScreen(
@@ -100,8 +103,9 @@ class MainActivity : ComponentActivity() {
 
     /** The phone's own status bar continues the theme's background, with readable icons. */
     @Suppress("DEPRECATION")
-    private fun colorSystemBars(theme: AppTheme) {
-        val skin = skinFor(theme)
+    private fun colorSystemBars(theme: AppTheme, dark: Boolean) {
+        val skin = skinFor(theme, dark)
+        window.setBackgroundDrawable(ColorDrawable(skin.background.toArgb()))
         window.statusBarColor = skin.header.toArgb()
         window.navigationBarColor = skin.header.toArgb()
         WindowCompat.getInsetsController(window, window.decorView).apply {

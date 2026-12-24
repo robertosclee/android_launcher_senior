@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import com.robertosclee.seniorlauncher.config.AppTheme
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.ColorMatrix
@@ -15,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -43,6 +45,9 @@ val HudDim = Color(0xFF8FD3DE)
 val HudBackground = Color(0xFF01070B)
 val HudPanel = Color(0xFF04161E)
 
+/** Lines in the light HUD theme. */
+val HudTeal = Color(0xFF00839A)
+
 /** Built into Android; slightly narrow, so the small cards hold as much text as in the default theme. */
 val HudFont = FontFamily(
     Font(DeviceFontFamilyName("sans-serif-condensed"), weight = FontWeight.Normal),
@@ -59,8 +64,9 @@ val DarkCard = Color(0xFF1E1E1E)
 private val InkDark = Color(0xFF3A2F31)
 private val InkPaper = Color(0xFFF8F3F0)
 
-/** Battery fill in the INK theme, light enough for the dark percentage on top of it. */
+/** Battery fill in the INK theme (light / dark version), so that the percentage on top stays readable. */
 val MonoFill = Color(0xFFD3CAC6)
+val MonoFillDark = Color(0xFF6A5E60)
 
 /**
  * Looks at a picture as if through frosted glass: softer colours ([saturation] 0..1), mixed with
@@ -114,10 +120,15 @@ data class Skin(
     val clockScaleX: Float = 1f,
     val clockWeight: FontWeight = FontWeight.Bold,
 ) {
+    /** The same theme for the content of a tile in [color]; see [OnTile]. */
+    fun onTile(color: Color): Skin =
+        if (!light || (tiles != TileStyle.FLAT && tiles != TileStyle.KEY) || isColorless(color)) this
+        else copy(ink = Color.White, dim = null, light = false, labelStrip = Color.Black.copy(alpha = 0.55f))
+
     /** The same theme for the content of a solid tile (SOS): light text in the light themes. */
     fun onStrong(): Skin =
         if (!light) this
-        else copy(ink = if (mono) InkPaper else Color.White, light = false, mono = false, labelStrip = Color.Black.copy(alpha = 0.25f))
+        else copy(ink = if (mono) InkPaper else Color.White, panel = HudPanel, light = false, mono = false, labelStrip = Color.Black.copy(alpha = 0.25f))
 }
 
 val DefaultSkin = Skin(tiles = TileStyle.FLAT, ink = Color.White)
@@ -173,12 +184,77 @@ val InkSkin = Skin(
     clockWeight = FontWeight.Black,
 )
 
-fun skinFor(theme: AppTheme): Skin = when (theme) {
-    AppTheme.DEFAULT -> DefaultSkin
-    AppTheme.KEYS -> KeysSkin
-    AppTheme.HUD -> HudSkin
-    AppTheme.EREADER -> EreaderSkin
-    AppTheme.INK -> InkSkin
+// ---- The other version of each theme: light for the dark ones, dark for the light ones ----
+
+/** Coloured tiles stay as they are (see [Skin.onTile]); the page and colourless tiles are light. */
+private fun lightTiles(style: TileStyle) = Skin(
+    tiles = style,
+    ink = Color(0xFF1B1C1E),
+    dim = Color(0xFF5A5D63),
+    background = Color(0xFFE9EBEE),
+    panel = Color.White,
+    header = Color(0xFFE9EBEE),
+    line = Color(0xFFD0D3D8),
+    light = true,
+)
+val DefaultLightSkin = lightTiles(TileStyle.FLAT)
+val KeysLightSkin = lightTiles(TileStyle.KEY)
+val HudLightSkin = HudSkin.copy(
+    ink = Color(0xFF05303B),
+    dim = Color(0xFF3F6A75),
+    background = Color(0xFFEAF6F9),
+    panel = Color(0xFFFAFEFF),
+    header = Color(0xFFEAF6F9),
+    line = HudTeal.copy(alpha = 0.6f),
+    labelStrip = Color.White.copy(alpha = 0.7f),
+    light = true,
+)
+val EreaderDarkSkin = EreaderSkin.copy(
+    ink = Color(0xFFE8E8EA),
+    dim = Color(0xFFA9ABB1),
+    background = Color(0xFF151618),
+    panel = Color(0xFF222428),
+    header = Color(0xFF151618),
+    line = Color(0xFF43464D),
+    labelStrip = Color.Black.copy(alpha = 0.6f),
+    light = false,
+    imageFilter = frostedImage(saturation = 0.7f, milk = 0.15f, paper = Color(0xFF222428)),
+)
+private val InkNight = Color(0xFF211C1D)
+val InkDarkSkin = InkSkin.copy(
+    ink = Color(0xFFEFE7E3),
+    dim = Color(0xFFB5A9A8),
+    background = InkNight,
+    panel = InkNight,
+    header = InkNight,
+    line = Color(0xFF6F6464),
+    labelStrip = InkNight.copy(alpha = 0.6f),
+    light = false,
+    imageFilter = frostedImage(saturation = 0.45f, milk = 0.15f, paper = InkNight),
+)
+
+fun skinFor(theme: AppTheme, dark: Boolean): Skin = when (theme) {
+    AppTheme.DEFAULT -> if (dark) DefaultSkin else DefaultLightSkin
+    AppTheme.KEYS -> if (dark) KeysSkin else KeysLightSkin
+    AppTheme.HUD -> if (dark) HudSkin else HudLightSkin
+    AppTheme.EREADER -> if (dark) EreaderDarkSkin else EreaderSkin
+    AppTheme.INK -> if (dark) InkDarkSkin else InkSkin
+}
+
+/** Black, white and pure greys: tiles without a colour of their own, such as the clock. */
+fun isColorless(color: Color): Boolean {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(color.toArgb(), hsv)
+    return hsv[1] < 0.1f || hsv[2] < 0.05f
+}
+
+/**
+ * Wrap a tile in this, [keyTile] included. In the light flat and keys themes the coloured tiles
+ * keep their full colour, so what is on them needs light text while the page has dark text.
+ */
+@Composable
+fun OnTile(color: Color, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalSkin provides LocalSkin.current.onTile(color), content = content)
 }
 
 val LocalSkin = staticCompositionLocalOf { DefaultSkin }
@@ -211,23 +287,28 @@ fun legible(color: Color): Color {
 @ReadOnlyComposable
 fun tileIcon(tileColor: Color): Color = if (LocalSkin.current.light) legible(tileColor) else Ink
 
-/** The big clock. Themes with their own clock size ignore the phone's font size, so it always fits. */
+/**
+ * The big clock. Themes with their own clock size ignore the phone's font size but follow the
+ * launcher's. It never gets wider than [maxWidth]. Sizes are worked out in dp, because Android
+ * hardly enlarges an sp size that is already big.
+ */
 @Composable
-fun ClockText(text: String) {
+fun ClockText(text: String, maxWidth: Dp) {
     val skin = LocalSkin.current
-    if (skin.clockSize == 0.dp) {
-        Text(text, color = Ink, fontSize = 36.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp, maxLines = 1)
-        return
+    val ownSize = skin.clockSize != 0.dp
+    val size = with(LocalDensity.current) {
+        val wanted = if (ownSize) skin.clockSize * LocalTextScale.current else 36.dp * fontScale
+        // A digit is about 0.6 of the font size wide, the colon at most as much.
+        minOf(wanted, maxWidth / (text.length * 0.6f * skin.clockScaleX)).toSp()
     }
-    val size = with(LocalDensity.current) { skin.clockSize.toSp() }
     Text(
         text,
         color = Ink,
         fontSize = size,
-        lineHeight = size,
+        lineHeight = size * 1.05f,
         fontFamily = skin.clockFont,
         fontWeight = skin.clockWeight,
-        letterSpacing = 0.sp,
+        letterSpacing = if (ownSize) 0.sp else TextUnit.Unspecified,
         maxLines = 1,
         softWrap = false,
         style = LocalTextStyle.current.copy(textGeometricTransform = TextGeometricTransform(scaleX = skin.clockScaleX)),
@@ -240,7 +321,7 @@ fun Modifier.screenBackground(): Modifier = composed {
     if (skin.tiles != TileStyle.HUD) background(skin.background)
     else background(skin.background).drawBehind {
         val step = 28.dp.toPx()
-        val line = HudCyan.copy(alpha = 0.07f)
+        val line = if (skin.light) HudTeal.copy(alpha = 0.1f) else HudCyan.copy(alpha = 0.07f)
         var x = step
         while (x < size.width) { drawLine(line, Offset(x, 0f), Offset(x, size.height)); x += step }
         var y = step
@@ -259,11 +340,12 @@ private fun Modifier.underline(color: Color) = drawBehind {
     drawLine(color, Offset(0f, size.height - w / 2), Offset(size.width, size.height - w / 2), w)
 }
 
-/** Bright version of a tile colour that shows up on black. Greys and black become cyan. */
-fun hudAccent(color: Color): Color {
+/** Version of a tile colour that shows up on black (or, with [light], on white). Greys become cyan. */
+fun hudAccent(color: Color, light: Boolean = false): Color {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(color.toArgb(), hsv)
-    if (hsv[1] < 0.15f || hsv[2] < 0.05f) return HudCyan
+    if (hsv[1] < 0.15f || hsv[2] < 0.05f) return if (light) HudTeal else HudCyan
+    if (light) return Color.hsv(hsv[0], hsv[1].coerceIn(0.7f, 0.95f), 0.62f)
     return Color.hsv(hsv[0], hsv[1].coerceIn(0.45f, 0.78f), 1f)
 }
 
@@ -284,15 +366,15 @@ fun Modifier.frostedCard(skin: Skin, color: Color, strong: Boolean): Modifier {
         return background(Brush.verticalGradient(listOf(lerp(fill, Color.White, 0.08f), fill)))
             .border(1.5.dp, lerp(fill, Color.White, 0.35f), skin.cardShape)
     }
-    val tint = Color.hsv(hue, saturation * skin.frost, 0.88f)
+    val tint = Color.hsv(hue, saturation * skin.frost, if (skin.light) 0.88f else 0.75f)
     return background(Brush.verticalGradient(listOf(lerp(skin.panel, tint, 0.18f), lerp(skin.panel, tint, 0.42f))))
         .border(1.5.dp, lerp(skin.line, tint, 0.6f), skin.cardShape)
 }
 
 /** Dark glass tile with a glowing [accent] outline and corner brackets. [glow]: 0 = idle, 1 = pressed. */
-fun Modifier.hudFrame(accent: Color, strong: Boolean, glow: () -> Float): Modifier = this
+fun Modifier.hudFrame(panel: Color, accent: Color, strong: Boolean, glow: () -> Float): Modifier = this
     .clip(HudShape)
-    .background(HudPanel)
+    .background(panel)
     .drawWithContent {
         val g = glow()
         val top = if (strong) 0.45f else 0.08f

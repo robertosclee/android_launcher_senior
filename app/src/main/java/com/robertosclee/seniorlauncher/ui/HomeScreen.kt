@@ -34,6 +34,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.FlashlightOff
+import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Videocam
@@ -53,6 +55,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.robertosclee.seniorlauncher.actions.DeviceQueries
 import com.robertosclee.seniorlauncher.actions.TileLauncher
+import com.robertosclee.seniorlauncher.actions.rememberFlashlight
 import com.robertosclee.seniorlauncher.config.ContactAction
 import com.robertosclee.seniorlauncher.config.HomeSection
 import com.robertosclee.seniorlauncher.config.LauncherConfig
@@ -117,7 +123,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
     }
 
     Column(Modifier.fillMaxSize().screenBackground()) {
-        StatusHeader(strings, config)
+        StatusHeader(strings, config, onOpenSettings)
         OfflineBanner(strings)
         LowBatteryBanner(strings, config.lowBatteryPercent)
 
@@ -126,9 +132,10 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
         LaunchedEffect(Unit) { com.robertosclee.seniorlauncher.actions.AppCache.refresh(context, appIconPx) }
 
         val columns = config.columns.coerceIn(1, 4)
+        val gap = config.tileSpacing.dp
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(gap.coerceAtLeast(4.dp)),
+            verticalArrangement = Arrangement.spacedBy(gap),
         ) {
             val photoInGrid = config.photoFolders.isNotEmpty() && config.photoWidth in 1 until columns + 1
             val photoEntry = GridEntry(PHOTO_KEY, config.photoWidth, config.photoHeight.coerceIn(1, 4), null)
@@ -175,7 +182,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
             for (section in config.sections()) {
                 // Under a full-width slideshow nothing may come between the photos and the Contacts tile.
                 if (!photoInGrid && section != HomeSection.TILES && waiting.isNotEmpty()) {
-                    TileGrid(gridEntries(emptyList()), columns, gap = 4.dp, content = tileContent)
+                    TileGrid(gridEntries(emptyList()), columns, gap = gap, content = tileContent)
                 }
                 when (section) {
                     HomeSection.CLOCK_WEATHER -> WeatherPanel(config, strings, flip, onClockHeld = { askPin = true })
@@ -199,15 +206,13 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
                             )
                         }
                         val entries = gridEntries(homeTiles)
-                        if (entries.isNotEmpty()) TileGrid(entries, columns, gap = 4.dp, content = tileContent)
+                        if (entries.isNotEmpty()) TileGrid(entries, columns, gap = gap, content = tileContent)
                     }
-                    HomeSection.BUTTONS -> if (config.showBottomButtons && !config.kioskMode) {
-                        HalfButton(Icons.Filled.Apps, strings.allApps, Modifier.fillMaxWidth()) { showAllApps = true }
-                    }
+                    HomeSection.BUTTONS -> BottomButtons(config, strings, gap, onAllApps = { showAllApps = true })
                 }
             }
             // Photos placed last, with no tile grid after them.
-            if (waiting.isNotEmpty()) TileGrid(gridEntries(emptyList()), columns, gap = 4.dp, content = tileContent)
+            if (waiting.isNotEmpty()) TileGrid(gridEntries(emptyList()), columns, gap = gap, content = tileContent)
         }
     }
 
@@ -248,13 +253,48 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
     }
 }
 
-/** Half-height wide button under the tiles (Settings / All apps). */
+/** Flashlight and "All apps", next to each other. */
 @Composable
-private fun HalfButton(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+private fun BottomButtons(config: LauncherConfig, strings: Strings, gap: Dp, onAllApps: () -> Unit) {
+    val torch = if (config.showFlashlight) rememberFlashlight() else null
+    val buttons = listOfNotNull<@Composable (Modifier) -> Unit>(
+        torch?.let {
+            { modifier ->
+                HalfButton(
+                    if (it.on) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
+                    strings.flashlight,
+                    modifier,
+                    color = if (it.on) FlashlightColor else ButtonColor,
+                    on = it.on,
+                    onClick = it::toggle,
+                )
+            }
+        },
+        if (config.showBottomButtons && !config.kioskMode) {
+            { modifier -> HalfButton(Icons.Filled.Apps, strings.allApps, modifier, onClick = onAllApps) }
+        } else null,
+    )
+    if (buttons.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(gap)) { buttons.forEach { it(Modifier.weight(1f)) } }
+}
+
+private val ButtonColor = Color(0xFF3A3A3A)
+private val FlashlightColor = Color(0xFFB26A00)
+
+/** Half-height wide button under the tiles. [on] is for switches: whether it is on now. */
+@Composable
+private fun HalfButton(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier,
+    color: Color = ButtonColor,
+    on: Boolean? = null,
+    onClick: () -> Unit,
+) = OnTile(color) {
     Row(
         modifier
             .height(64.dp + KeyEdge)
-            .keyTile(Color(0xFF3A3A3A))
+            .keyTile(color)
+            .then(if (on != null) Modifier.semantics { toggleableState = ToggleableState(on) } else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -358,7 +398,7 @@ internal fun TileButton(
     val density = LocalDensity.current.density
     val labelSize = if (compact) 16.sp else 22.sp
     // SOS is a solid tile in every theme, so its text colour can differ from the other tiles'.
-    val skin = LocalSkin.current.let { if (tile.type == TileType.SOS) it.onStrong() else it }
+    val skin = LocalSkin.current.let { if (tile.type == TileType.SOS) it.onStrong() else it.onTile(Color(tile.color)) }
 
     CompositionLocalProvider(LocalSkin provides skin) { Box(
         modifier = Modifier
@@ -510,7 +550,7 @@ private fun ActionBadge(action: ContactAction) {
         Modifier.size(34.dp).clip(CircleShape).background(if (LocalSkin.current.mono) Ink else bg),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = if (LocalSkin.current.mono) LocalSkin.current.background else Color.White, modifier = Modifier.size(22.dp))
     }
 }
 

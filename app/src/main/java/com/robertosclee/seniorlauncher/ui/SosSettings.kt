@@ -1,19 +1,17 @@
 package com.robertosclee.seniorlauncher.ui
 
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -29,7 +27,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -59,11 +56,15 @@ fun SosSettings(config: LauncherConfig, strings: Strings, repo: ConfigRepository
     val sos = config.sos
     val change: ((SosConfig) -> SosConfig) -> Unit = { f -> repo.update { it.copy(sos = f(it.sos)) } }
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Block { ButtonSettings(config, s, repo); MessageSettings(sos, s, change) }
-            Block { WhatsAppSettings(config, s, change) }
-            Block { TelegramSettings(sos, s, change) }
-            Block { TestSettings(s) }
+        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            ButtonSettings(config, s, repo)
+            MessageSettings(sos, s, change)
+            HorizontalDivider()
+            WhatsAppSettings(config, s, change)
+            HorizontalDivider()
+            TelegramSettings(sos, s, change)
+            HorizontalDivider()
+            TestSettings(s)
         }
     }
 }
@@ -196,19 +197,6 @@ private fun TestSettings(s: SosStrings) {
 }
 
 // ---------------------------------------------------------------------- building blocks
-
-@Composable
-private fun Block(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-        content = content,
-    )
-}
 
 @Composable
 private fun Title(text: String, help: String) {
