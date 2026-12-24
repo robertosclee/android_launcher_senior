@@ -260,7 +260,7 @@ fun PhotoRepoSettings(config: LauncherConfig, strings: Strings, repo: ConfigRepo
 }
 
 @Composable
-private fun KeyField(value: String, label: String, example: String, onChange: (String) -> Unit) {
+internal fun KeyField(value: String, label: String, example: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = { typed -> onChange(typed.filterNot { it.isWhitespace() }) },

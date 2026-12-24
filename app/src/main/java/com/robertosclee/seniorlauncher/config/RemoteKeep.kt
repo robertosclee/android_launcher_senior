@@ -7,8 +7,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 
-/** Settings the remote file can never change, whatever is chosen: they decide about the remote file itself. */
-private val PhoneOnly = setOf("remoteConfigEnabled", "remoteChoice", "remoteKeep")
+/**
+ * Settings the remote file can never change, whatever is chosen: they decide about the remote file itself, or
+ * where the settings of this phone are sent.
+ */
+private val PhoneOnly = setOf("remoteConfigEnabled", "remoteChoice", "remoteKeep", "settingsRepo", "secretsRemoved")
 
 /** Old settings that are only read to migrate them, see [LauncherConfig.migrated]. */
 private val Legacy = setOf("photoFolder", "heartbeatUrl", "reportsEnabled", "trackLocation", "trackTarget", "bigCallButtons")

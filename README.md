@@ -385,6 +385,20 @@ Settings → Contacts.
 - The photos and the choices are kept on the phone (`files/contact_photos`), not in the settings JSON, so downloaded
   settings do not change them. Do not put family photos in this repository: it is public.
 
+## Save settings to GitHub
+Settings → System → *Save settings to GitHub*: fill in a repository and token, then **Save to GitHub now**.
+- Saves `senior-launcher-settings.json` in the top folder. Every save is a commit, so older versions stay available.
+  Nothing is saved by itself; without changes there is no new commit.
+- **Left out**: the PIN, the Telegram token, all access keys and headers, body templates, shared album links, addresses
+  after the server name (a webhook address is a secret; GitHub API addresses are kept), and logins and everything after
+  `?` or `#` in web page tiles.
+- **Still in it**: names, phone numbers, location, reminders and the names of the Telegram and WhatsApp groups. The app
+  therefore refuses a public repository, such as this one.
+- Token: fine-grained, only that repository, *Contents: read and write*.
+- **Put back**: copy the text of the file and use *Paste settings*. The phone keeps its own values for what was left
+  out. On a new phone fill those in again; `REMOVED` marks an incomplete address.
+- Settings JSON: `settingsRepo`. A remote settings file cannot change it.
+
 ## Shared Google Photos albums
 Settings → Photos → *Shared Google Photos albums*: paste the link of an album (in Google Photos: Share → Create link).
 The photos come by in the slideshow, together with those from the folders.

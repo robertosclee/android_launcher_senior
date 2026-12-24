@@ -239,6 +239,11 @@ data class LauncherConfig(
     val remoteChoice: Map<String, Boolean> = emptyMap(),
     /** Old form of [remoteChoice]: only the settings that do not follow the file; migrated on load. */
     val remoteKeep: List<String>? = null,
+    // --- settings saved to GitHub ---
+    /** Private GitHub repository the settings are saved to without secrets, see SettingsBackup. */
+    val settingsRepo: HttpTarget? = null,
+    /** Only true in a file made by [withoutSecrets]: what is missing there is kept from the phone. */
+    val secretsRemoved: Boolean = false,
     // --- app updates ---
     /** Latest GitHub release (API URL + token header) or a small JSON file; see Updater. */
     val updates: HttpTarget? = null,

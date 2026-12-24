@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocationOn
@@ -128,6 +129,7 @@ import com.robertosclee.seniorlauncher.config.TextSizes
 import com.robertosclee.seniorlauncher.config.TileColors
 import com.robertosclee.seniorlauncher.config.TileSpacings
 import com.robertosclee.seniorlauncher.config.TileType
+import com.robertosclee.seniorlauncher.i18n.SettingsBackupStrings
 import com.robertosclee.seniorlauncher.i18n.SettingsHelp
 import com.robertosclee.seniorlauncher.i18n.ContactPhotoStrings
 import com.robertosclee.seniorlauncher.i18n.RemoteChoiceStrings
@@ -873,6 +875,12 @@ fun SettingsScreen(
                         RemoteUpdateSettings(config, strings)
                         HorizontalDivider()
                         RemoteChoice(config, strings, repo)
+                    }
+                }
+                item {
+                    val backup = SettingsBackupStrings.of(strings.locale)
+                    SettingsSection(backup.title, backup.help, Icons.Filled.CloudUpload, SectionBlue) {
+                        SettingsBackupSettings(config, strings, repo)
                     }
                 }
                 item {

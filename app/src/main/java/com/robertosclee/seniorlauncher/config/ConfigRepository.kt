@@ -53,6 +53,10 @@ class ConfigRepository(context: Context) {
         return ConfigJson.decodeFromString(LauncherConfig.serializer(), cleanJsonText(text))
     }
 
+    /** Like [exportJson], for a file that is kept outside the phone; see [withoutSecrets]. */
+    fun exportWithoutSecrets(): String =
+        ConfigJson.encodeToString(LauncherConfig.serializer(), _config.value.withoutSecrets())
+
     /** Parses a settings JSON, or returns null when it is not valid. */
     fun parse(text: String): LauncherConfig? = try {
         decode(text).migrated()

@@ -94,11 +94,16 @@ private fun origin(url: String): String? = runCatching {
     "${u.protocol}://${u.host.lowercase()}:${if (u.port == -1) u.defaultPort else u.port}"
 }.getOrNull()
 
-/** [keepKeysOf] for every address in the settings. */
-fun LauncherConfig.keepKeysOf(local: LauncherConfig): LauncherConfig = copy(
+/** [keepKeysOf] for every address in the settings, and the other secrets when the file was saved without them. */
+fun LauncherConfig.keepKeysOf(local: LauncherConfig): LauncherConfig = fillInFrom(local).keepAddressKeysOf(local)
+
+private fun LauncherConfig.keepAddressKeysOf(local: LauncherConfig): LauncherConfig = copy(
+    // Never without a PIN.
+    pin = pin.ifBlank { local.pin },
     heartbeat = heartbeat?.keepKeysOf(local.heartbeat),
     commands = commands?.keepKeysOf(local.commands),
     remoteConfig = remoteConfig?.keepKeysOf(local.remoteConfig),
     updates = updates?.keepKeysOf(local.updates),
     contactPhotoRepo = contactPhotoRepo?.keepKeysOf(local.contactPhotoRepo),
+    settingsRepo = settingsRepo?.keepKeysOf(local.settingsRepo),
 )
