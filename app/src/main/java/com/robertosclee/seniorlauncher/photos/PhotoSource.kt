@@ -14,7 +14,9 @@ import android.provider.MediaStore
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.security.SecureRandom
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 /** Where and when a photo was taken (from its EXIF data). */
 data class PhotoInfo(val takenMillis: Long?, val place: String?)
@@ -24,21 +26,28 @@ object PhotoSource {
 
     private const val TAG = "PhotoSource"
 
-    /** All images directly inside the folder (no sub-folders), as document URIs. */
-    suspend fun listImages(context: Context, treeUri: Uri): List<Uri> = withContext(Dispatchers.IO) {
+    /** All images directly inside the folder (no sub-folders). */
+    suspend fun listImages(context: Context, treeUri: Uri): List<SlidePhoto> = withContext(Dispatchers.IO) {
         try {
             val treeDocId = DocumentsContract.getTreeDocumentId(treeUri)
             val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeDocId)
-            val result = mutableListOf<Uri>()
+            val result = mutableListOf<SlidePhoto>()
             context.contentResolver.query(
                 childrenUri,
-                arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_MIME_TYPE),
+                arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                ),
                 null, null, null,
             )?.use { c ->
                 while (c.moveToNext()) {
                     val mime = c.getString(1) ?: continue
                     if (mime.startsWith("image/")) {
-                        result += DocumentsContract.buildDocumentUriUsingTree(treeUri, c.getString(0))
+                        val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, c.getString(0))
+                        // Android does not tell when a file was added; when it last changed comes closest.
+                        val changed = if (c.isNull(2)) null else c.getLong(2)
+                        result += SlidePhoto(uri.toString(), changed, uri = uri)
                     }
                 }
             }
@@ -49,25 +58,13 @@ object PhotoSource {
         }
     }
 
-    private val random = SecureRandom()
-    private const val PREFS = "photos"
-
-    /**
-     * Picks a random photo that was not among the recently shown ones (the last 2/3 of the
-     * collection, max 500), so every photo comes by before one repeats, in a new order each
-     * time. The history survives restarts of the launcher.
-     */
-    fun pickRandom(context: Context, photos: List<Uri>): Uri {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val recent = prefs.getString("recent", "").orEmpty().split('\n').filter { it.isNotEmpty() }
-        val keep = (photos.size * 2 / 3).coerceIn(0, 500)
-        val recentSet = recent.takeLast(keep).toHashSet()
-        val candidates = photos.filter { it.toString() !in recentSet }.ifEmpty { photos }
-        val pick = candidates[random.nextInt(candidates.size)]
-        val updated = (recent + pick.toString()).takeLast(maxOf(keep, 1))
-        prefs.edit().putString("recent", updated.joinToString("\n")).apply()
-        return pick
-    }
+    /** Shared albums tell when a photo was taken, but not where. */
+    fun info(photo: SharedPhoto): PhotoInfo = PhotoInfo(
+        photo.takenLocal?.let {
+            LocalDateTime.ofEpochSecond(Math.floorDiv(it, 1000L), 0, ZoneOffset.UTC).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        },
+        null,
+    )
 
     /**
      * Reads the date/time and GPS position from the photo's EXIF data and turns the position into
