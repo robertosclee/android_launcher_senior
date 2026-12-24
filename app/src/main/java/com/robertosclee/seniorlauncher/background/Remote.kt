@@ -142,6 +142,7 @@ object RemoteConfigSync {
         heartbeat = remote.heartbeat ?: local.heartbeat,
         contactPhotoRepo = remote.contactPhotoRepo ?: local.contactPhotoRepo,
         photoFolders = remote.photoFolders.ifEmpty { local.photoFolders },
+        photoAlbums = remote.photoAlbums.ifEmpty { local.photoAlbums },
     ).keepKeysOf(local)
 
     private fun skipped(ctx: Context): String {

@@ -152,6 +152,12 @@ object SettingsHelp {
             "幻燈片從這些資料夾隨機挑選相片。",
             "幻灯片从这些文件夹随机挑选照片。",
         ),
+        "photoRecent" to listOf(
+            "Photos added in the last month come by up to 5 times as often. Older ones still get at least half of the time.",
+            "Foto's van de laatste maand komen tot 5 keer zo vaak langs. Oudere krijgen nog minstens de helft van de tijd.",
+            "最近一個月加入的相片，出現次數最多為其他相片的 5 倍。較舊的相片仍佔至少一半時間。",
+            "最近一个月添加的照片，出现次数最多为其他照片的 5 倍。较旧的照片仍占至少一半时间。",
+        ),
         "photoApp" to listOf(
             "App that opens the photo when the slideshow is tapped twice.",
             "App die de foto opent als de diavoorstelling twee keer wordt aangetikt.",

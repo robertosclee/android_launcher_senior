@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import com.robertosclee.seniorlauncher.MainActivity
 import com.robertosclee.seniorlauncher.R
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
+import com.robertosclee.seniorlauncher.photos.SharedAlbums
 import com.robertosclee.seniorlauncher.calls.CallSource
 import com.robertosclee.seniorlauncher.calls.IncomingCalls
 import com.robertosclee.seniorlauncher.calls.MissedCalls
@@ -162,6 +163,20 @@ class GuardianService : Service() {
                 val result = runCatching { PhotoRepoSync.sync(this@GuardianService) }.getOrNull()
                 delay(if (result != null && PhotoRepoSync.failed(result)) 3_600_000L else 6 * 3_600_000L)
             }
+        }
+        // Lists of the shared photo albums; also right after an album was added or removed in the settings.
+        scope.launch {
+            val albums = SharedAlbums.get(this@GuardianService)
+            (application as SeniorLauncherApp).configRepository.config
+                .map { it.photoAlbums }
+                .distinctUntilChanged()
+                .collectLatest {
+                    albums.cleanUp()
+                    while (true) {
+                        albums.syncWhenDue()
+                        delay(10 * 60_000L)
+                    }
+                }
         }
         // Remote settings file: stops when switched off, starts again (after 30 s) when switched on.
         scope.launch {

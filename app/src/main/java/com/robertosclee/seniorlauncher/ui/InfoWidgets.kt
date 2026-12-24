@@ -66,9 +66,15 @@ import com.robertosclee.seniorlauncher.config.LauncherConfig
 import com.robertosclee.seniorlauncher.i18n.Strings
 import com.robertosclee.seniorlauncher.i18n.formatTime
 import com.robertosclee.seniorlauncher.i18n.timePattern
+import com.robertosclee.seniorlauncher.photos.PhotoPicker
 import com.robertosclee.seniorlauncher.photos.PhotoSource
+import com.robertosclee.seniorlauncher.photos.SharedAlbums
+import com.robertosclee.seniorlauncher.photos.SharedPhoto
+import com.robertosclee.seniorlauncher.photos.SlidePhoto
 import com.robertosclee.seniorlauncher.weather.WeatherRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import android.provider.AlarmClock
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -387,33 +393,51 @@ private fun weatherIcon(code: Int): ImageVector = when (code) {
     else -> Icons.Filled.Cloud
 }
 
-/** Random photos from the chosen folders. First tap: where/when it was taken. Second tap: open it. */
+/** Random photos from the chosen folders and shared albums. First tap: where/when it was taken. Second tap: open it. */
 @Composable
 fun PhotoSlideshow(config: LauncherConfig, strings: Strings, flip: FlipState, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var currentUri by remember { mutableStateOf<Uri?>(null) }
+    var currentShared by remember { mutableStateOf<SharedPhoto?>(null) }
     var empty by remember { mutableStateOf(false) }
     val armed = flip.isArmed(ID_PHOTO)
     val armedNow by rememberUpdatedState(armed)
 
-    LaunchedEffect(config.photoFolders, config.photoIntervalSeconds) {
+    LaunchedEffect(config.photoFolders, config.photoAlbums, config.photoPreferRecent, config.photoIntervalSeconds) {
         val folders = config.photoFolders.map(Uri::parse)
-        if (folders.isEmpty()) { empty = true; return@LaunchedEffect }
-        var photos = emptyList<Uri>()
+        if (!config.hasPhotos()) { empty = true; return@LaunchedEffect }
+        val albums = withContext(Dispatchers.IO) { SharedAlbums.get(context) }
+        var files = emptyList<SlidePhoto>()
         var listedAt = 0L
+        var downloadsFrom = 0L
         while (true) {
             // Re-read the folders every 10 minutes so newly added photos show up.
-            if (photos.isEmpty() || System.currentTimeMillis() - listedAt > 10 * 60_000) {
-                photos = folders.flatMap { PhotoSource.listImages(context, it) }.distinct()
+            if (files.isEmpty() || System.currentTimeMillis() - listedAt > 10 * 60_000) {
+                files = folders.flatMap { PhotoSource.listImages(context, it) }.distinctBy { it.id }
                 listedAt = System.currentTimeMillis()
             }
+            // Without Wi-Fi, or just after a failed download, only the shared photos that are already on the phone.
+            val shared = withContext(Dispatchers.IO) {
+                val all = System.currentTimeMillis() >= downloadsFrom && albums.canDownload()
+                val here = if (all) emptySet() else albums.downloaded()
+                albums.photos(config.photoAlbums).filter { all || it.id in here }.map { SlidePhoto(it.id, it.added, shared = it) }
+            }
+            val photos = files + shared
             empty = photos.isEmpty()
-            if (photos.isEmpty()) { delay(60_000); continue }
-            val uri = PhotoSource.pickRandom(context, photos)
+            // The list of an album that was just added comes in soon.
+            if (photos.isEmpty()) { delay(if (config.photoAlbums.isEmpty()) 60_000 else 5_000); continue }
+            val photo = PhotoPicker.pick(context, photos, config.photoPreferRecent)
+            val uri = photo.uri ?: photo.shared?.let { albums.open(it) }
+            if (uri == null) {
+                downloadsFrom = System.currentTimeMillis() + 60_000
+                delay(500)
+                continue
+            }
             val bmp = PhotoSource.load(context, uri, 1280)
             if (bmp == null) { delay(500); continue }
             bitmap = bmp
+            currentShared = photo.shared
             currentUri = uri
             delay(config.photoIntervalSeconds.coerceAtLeast(3) * 1000L)
             while (armedNow) delay(500) // keep this photo while it is turned around
@@ -424,7 +448,9 @@ fun PhotoSlideshow(config: LauncherConfig, strings: Strings, flip: FlipState, mo
     val info by produceState<PhotoInfo?>(null, armed, currentUri) {
         value = null
         val uri = currentUri
-        if (armed && uri != null) value = PhotoSource.info(context, uri, strings.locale)
+        if (armed && uri != null) {
+            value = currentShared?.let { PhotoSource.info(it) } ?: PhotoSource.info(context, uri, strings.locale)
+        }
     }
     val datePattern = "dd-MM-yyyy " + timePattern(LocalUse24Hour.current, strings.locale)
 
