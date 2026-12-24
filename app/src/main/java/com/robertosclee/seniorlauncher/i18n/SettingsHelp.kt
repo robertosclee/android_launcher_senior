@@ -393,10 +393,10 @@ object SettingsHelp {
             "打开此设置时需要的密码（长按时钟 3 秒）。至少 4 位数字。开启 USB 调试时，顶部状态栏有免密码的快捷方式。",
         ),
         "pinOff" to listOf(
-            "These settings open without PIN for an hour. Meanwhile the home screen has a Settings button at the bottom. After the hour the PIN is asked again.",
-            "Deze instellingen gaan een uur lang open zonder pincode. Het startscherm heeft dan onderaan een knop Instellingen. Na het uur wordt de pincode weer gevraagd.",
-            "一小時內開啟此設定不需要密碼，主畫面底部會顯示「設定」按鈕。一小時後會再次要求密碼。",
-            "一小时内打开此设置不需要密码，主屏幕底部会显示“设置”按钮。一小时后会再次要求密码。",
+            "These settings open without PIN for an hour. Meanwhile the home screen has a Settings button at the bottom, with the log tile above it if you added one. After the hour the PIN is asked again.",
+            "Deze instellingen gaan een uur lang open zonder pincode. Het startscherm heeft dan onderaan een knop Instellingen, met daarboven de logboektegel als je die hebt toegevoegd. Na het uur wordt de pincode weer gevraagd.",
+            "一小時內開啟此設定不需要密碼，主畫面底部會顯示「設定」按鈕，如已加入記錄，會顯示在按鈕上方。一小時後會再次要求密碼。",
+            "一小时内打开此设置不需要密码，主屏幕底部会显示“设置”按钮，如已添加记录，会显示在按钮上方。一小时后会再次要求密码。",
         ),
         "backup" to listOf(
             "Make this the phone's home screen, or copy all settings to the clipboard as a backup.",

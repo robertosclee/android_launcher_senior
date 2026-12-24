@@ -225,7 +225,8 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
   tiles and the Apps button up or down. A slideshow narrower than the screen joins the first tile group after it.
 - **Calendar**: a colon after the time ("10:00: Dentist").
 - "All apps" is now **Apps**; the bottom Settings button (phone settings) is gone, the Apps button is full width.
-- **Log tile** (Buttons → "Add log", 2×2): the latest background events; tap for the full list (last 300).
+- **Log tile** (Buttons → "Add log"): the latest background events; tap for the full list (last 300). It only shows during
+  "No PIN for 1 hour", full width above the Settings button. Its height setting decides how many lines it has.
   Logged: update checks, weather/rain updates, status reports and events sent (or failed), remote commands,
   remote settings, reminders shown, volume and Wi-Fi changes, incoming calls, hourly checks.
 
