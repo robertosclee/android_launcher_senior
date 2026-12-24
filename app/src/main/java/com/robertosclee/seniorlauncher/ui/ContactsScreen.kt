@@ -51,9 +51,9 @@ private val FilterOff = Color(0xFF3A3A3A)
 
 /** The filter buttons, left to right. */
 private val Filters = listOf(
-    ContactAction.PHONE_CALL to Color(0xFF1565C0),
     ContactAction.WHATSAPP_VIDEO to Color(0xFF2E7D32),
     ContactAction.WHATSAPP_CALL to Color(0xFF2E7D32),
+    ContactAction.PHONE_CALL to Color(0xFF1565C0),
 )
 
 /** Home-screen tile that opens [ContactsScreen] with one tap. */
@@ -82,7 +82,8 @@ fun ContactsTile(strings: Strings, compact: Boolean, badge: BadgeCounts, onOpen:
 
 /**
  * All contact tiles, with a big Back bar and three filter buttons on top. A filter shows only the
- * tiles for that way of contacting; tapping it again shows all of them.
+ * tiles for that way of contacting; tapping it again shows all of them. The screen opens on WhatsApp
+ * video, or on all tiles when nobody is set up for that.
  */
 @Composable
 fun ContactsScreen(
@@ -93,7 +94,9 @@ fun ContactsScreen(
     onUsed: (Tile) -> Unit,
     onClose: () -> Unit,
 ) {
-    var filter by remember { mutableStateOf<ContactAction?>(null) }
+    var filter by remember {
+        mutableStateOf(ContactAction.WHATSAPP_VIDEO.takeIf { video -> contacts.any { it.action == video } })
+    }
     /** The tile that was tapped once and now waits for a confirming second tap. */
     var armedTileId by remember(filter) { mutableStateOf<String?>(null) }
     LaunchedEffect(armedTileId) {
