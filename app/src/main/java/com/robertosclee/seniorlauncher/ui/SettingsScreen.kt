@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.GridView
@@ -129,6 +130,7 @@ import com.robertosclee.seniorlauncher.config.TileSpacings
 import com.robertosclee.seniorlauncher.config.TileType
 import com.robertosclee.seniorlauncher.i18n.SettingsHelp
 import com.robertosclee.seniorlauncher.i18n.ContactPhotoStrings
+import com.robertosclee.seniorlauncher.i18n.RemoteChoiceStrings
 import com.robertosclee.seniorlauncher.i18n.SharedAlbumStrings
 import com.robertosclee.seniorlauncher.i18n.Strings
 import java.util.UUID
@@ -853,20 +855,24 @@ fun SettingsScreen(
                     }
                 }
                 item {
-                    SettingsSection(strings.setAsHome, h("backup"), Icons.Filled.Home, SectionGreen) {
+                    SettingsSection(strings.setAsHome, h("setAsHome"), Icons.Filled.Home, SectionGreen) {
                         OutlinedButton(onClick = {
                             context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }, modifier = Modifier.fillMaxWidth()) { Text(strings.setAsHome, fontSize = 16.sp) }
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
-                                copyToClipboard(context, repo.exportJson())
-                                Toast.makeText(context, strings.configCopied, Toast.LENGTH_SHORT).show()
-                            }) { Text(strings.copyConfig, fontSize = 16.sp) }
-                            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
-                                val ok = readClipboard(context)?.let(repo::importJson) == true
-                                Toast.makeText(context, if (ok) strings.configImported else strings.configInvalid, Toast.LENGTH_LONG).show()
-                            }) { Text(strings.pasteConfig, fontSize = 16.sp) }
-                        }
+                    }
+                }
+                item {
+                    val s = RemoteChoiceStrings.of(strings.locale)
+                    SettingsSection(s.jsonTitle, s.jsonHelp, Icons.Filled.DataObject, SectionIndigo) {
+                        JsonSettings(config, strings, repo)
+                    }
+                }
+                item {
+                    val s = RemoteChoiceStrings.of(strings.locale)
+                    SettingsSection(s.title, s.help, Icons.Filled.SettingsRemote, SectionBrown) {
+                        RemoteUpdateSettings(config, strings)
+                        HorizontalDivider()
+                        RemoteChoice(config, strings, repo)
                     }
                 }
                 item {
@@ -1199,7 +1205,7 @@ private fun PermissionButton(title: String, help: String?, granted: Boolean, onC
 }
 
 @Composable
-private fun LabeledSwitch(text: String, help: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun LabeledSwitch(text: String, help: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -1486,12 +1492,12 @@ private fun <T> List<T>.move(from: Int, to: Int): List<T> {
     return toMutableList().apply { add(to, removeAt(from)) }
 }
 
-private fun copyToClipboard(context: Context, text: String) {
+internal fun copyToClipboard(context: Context, text: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText("Senior launcher settings", text))
 }
 
-private fun readClipboard(context: Context): String? {
+internal fun readClipboard(context: Context): String? {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     return cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
 }

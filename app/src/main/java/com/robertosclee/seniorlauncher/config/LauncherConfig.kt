@@ -232,6 +232,13 @@ data class LauncherConfig(
     /** Off = the address is kept but never downloaded. Only changed on the phone, never by the remote file. */
     val remoteConfigEnabled: Boolean = true,
     val remoteConfigMinutes: Int = 60,
+    /**
+     * JSON name of a setting to whether it follows the remote file, for settings where that was chosen on the
+     * phone; see [followsRemote]. Only changed on the phone, too.
+     */
+    val remoteChoice: Map<String, Boolean> = emptyMap(),
+    /** Old form of [remoteChoice]: only the settings that do not follow the file; migrated on load. */
+    val remoteKeep: List<String>? = null,
     // --- app updates ---
     /** Latest GitHub release (API URL + token header) or a small JSON file; see Updater. */
     val updates: HttpTarget? = null,
@@ -271,6 +278,7 @@ data class LauncherConfig(
         if (!c.bigCallButtons) {
             c = c.copy(bigButtonsPhone = false, bigButtonsWhatsapp = false, bigButtonsWhatsappVideo = false, bigCallButtons = true)
         }
+        c.remoteKeep?.let { old -> c = c.copy(remoteChoice = old.associateWith { false } + c.remoteChoice, remoteKeep = null) }
         // Older settings files have 6 hours saved.
         return c.copy(heartbeatUrl = null, updateCheckHours = c.updateCheckHours.coerceAtLeast(MIN_UPDATE_CHECK_HOURS))
     }
