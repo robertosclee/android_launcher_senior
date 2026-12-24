@@ -66,12 +66,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.robertosclee.seniorlauncher.actions.DeviceQueries
 import com.robertosclee.seniorlauncher.actions.TileLauncher
 import com.robertosclee.seniorlauncher.actions.rememberFlashlight
 import com.robertosclee.seniorlauncher.config.ContactAction
 import com.robertosclee.seniorlauncher.config.HomeSection
 import com.robertosclee.seniorlauncher.config.LauncherConfig
+import com.robertosclee.seniorlauncher.config.PinOff
 import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.config.TileType
 import com.robertosclee.seniorlauncher.background.SoundOff
@@ -115,6 +117,9 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
     }
 
     val context = LocalContext.current
+    val pinOffUntil = rememberPinOffUntil()
+    // Checked at the tap itself: the hour can be over before the screen has noticed.
+    val openSettings = { if (PinOff.isActive(context)) onOpenSettings() else askPin = true }
     val unread by Badges.whatsapp.collectAsState()
     var badgeTick by remember { mutableStateOf(0) }
     val missedCalls by MissedCalls.calls.collectAsState()
@@ -149,7 +154,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
         val columns = config.columns.coerceIn(1, 4)
         val gap = config.tileSpacing.dp
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(gap.coerceAtLeast(4.dp)),
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(gap.coerceAtLeast(4.dp)),
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
             val photoInGrid = config.photoFolders.isNotEmpty() && config.photoWidth in 1 until columns + 1
@@ -215,7 +220,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
                     TileGrid(gridEntries(emptyList()), columns, gap = gap, content = tileContent)
                 }
                 when (section) {
-                    HomeSection.CLOCK_WEATHER -> WeatherPanel(config, strings, flip, onClockHeld = { askPin = true })
+                    HomeSection.CLOCK_WEATHER -> WeatherPanel(config, strings, flip, onClockHeld = openSettings)
                     HomeSection.PHOTOS -> {
                         if (photoInGrid) {
                             waiting += photoEntry
@@ -245,6 +250,17 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
             }
             // Photos placed last, with no tile grid after them.
             if (waiting.isNotEmpty()) TileGrid(gridEntries(emptyList()), columns, gap = gap, content = tileContent)
+        }
+
+        // Below the scrolling part, so it is always in view.
+        if (pinOffUntil != null) {
+            HalfButton(
+                Icons.Filled.Settings,
+                strings.settings,
+                Modifier.fillMaxWidth().padding(gap.coerceAtLeast(4.dp)),
+                color = SettingsButtonColor,
+                onClick = openSettings,
+            )
         }
     }
 
@@ -282,6 +298,24 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
             onDismiss = { askPin = false },
         )
     }
+}
+
+/** Until when the settings open without PIN, or null. Goes back to null by itself when the hour is over. */
+@Composable
+internal fun rememberPinOffUntil(): Long? {
+    val context = LocalContext.current
+    // Timers stand still while the phone sleeps, so also look when the screen comes back.
+    LifecycleResumeEffect(Unit) {
+        PinOff.isActive(context)
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            PinOff.isActive(context)
+            delay(10_000)
+        }
+    }
+    return PinOff.until.collectAsState().value
 }
 
 /** Flashlight and "All apps" next to each other, and "Sound off" below them: its text needs the full width. */
@@ -335,6 +369,7 @@ private fun SoundOffButton(config: LauncherConfig, strings: Strings, until: Long
 private val ButtonColor = Color(0xFF3A3A3A)
 private val FlashlightColor = Color(0xFFB26A00)
 private val SoundOffColor = Color(0xFFB3261E)
+private val SettingsButtonColor = Color(0xFF1565C0)
 
 /** Half-height wide button under the tiles. [on] is for switches: whether it is on now. */
 @Composable
