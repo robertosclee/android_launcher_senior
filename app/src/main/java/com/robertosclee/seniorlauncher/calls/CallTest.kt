@@ -18,7 +18,7 @@ import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.background.EventLog
 import com.robertosclee.seniorlauncher.background.LogKind
 import com.robertosclee.seniorlauncher.background.Permissions
-import com.robertosclee.seniorlauncher.config.TileType
+import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.i18n.CallStrings
 import com.robertosclee.seniorlauncher.i18n.Strings
 
@@ -41,7 +41,8 @@ object CallTest {
 
     private val handler = Handler(Looper.getMainLooper())
 
-    fun start(context: Context, source: CallSource) {
+    /** [from] = the contact who seems to call; null = nobody, shown as "Test". */
+    fun start(context: Context, source: CallSource, from: Tile?) {
         val ctx = context.applicationContext
         val s = strings(ctx)
         val problem = when {
@@ -54,12 +55,12 @@ object CallTest {
         stop(ctx)
         toast(ctx, s.testStarts.format(DELAY_SECONDS))
         keepAwake(ctx)
-        handler.postDelayed({ ring(ctx, source) }, DELAY_SECONDS * 1000L)
+        handler.postDelayed({ ring(ctx, source, from) }, DELAY_SECONDS * 1000L)
     }
 
-    private fun ring(ctx: Context, source: CallSource) {
+    private fun ring(ctx: Context, source: CallSource, from: Tile?) {
         if (IncomingCalls.current.value != null) return // a real call goes first
-        val (name, contactId) = caller(ctx)
+        val (name, contactId) = caller(ctx, from)
         if (source == CallSource.PHONE) {
             IncomingCalls.testRinging(
                 ctx,
@@ -123,12 +124,11 @@ object CallTest {
         ctx, 0, Intent(ctx, CallTestReceiver::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE,
     )
 
-    /** The first contact tile, so that the test shows a real photo and name. */
     @SuppressLint("MissingPermission")
-    private fun caller(ctx: Context): Pair<String, Long?> {
-        val tile = config(ctx).tiles.firstOrNull { it.type == TileType.CONTACT && it.contactId != null } ?: return "Test" to null
+    private fun caller(ctx: Context, tile: Tile?): Pair<String, Long?> {
+        if (tile == null) return "Test" to null
         // WhatsApp shows the name from the phone's contacts, which can differ from the text on the tile.
-        val name = runCatching {
+        val name = if (tile.contactId == null) null else runCatching {
             ctx.contentResolver.query(
                 ContactsContract.Contacts.CONTENT_URI,
                 arrayOf(ContactsContract.Contacts.DISPLAY_NAME),

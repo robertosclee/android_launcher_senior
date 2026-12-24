@@ -318,7 +318,7 @@ Settings → Contacts → Calls.
 - Separate switches for phone calls, WhatsApp calls and WhatsApp video calls (settings JSON: `bigButtonsPhone`,
   `bigButtonsWhatsapp`, `bigButtonsWhatsappVideo`). Off = the normal call screen. A settings file with the old
   `"bigCallButtons": false` switches all three off.
-- **Test** shows a silent pretend call after 5 seconds, with the first contact tile's name and photo. The result is
+- **Test** shows a silent pretend call after 5 seconds, with the name and photo of the contact chosen under *Test call from*. The result is
   shown briefly and kept in the log.
   - WhatsApp tests post a notification like WhatsApp's own, so they also check notification access and the buttons.
     They cannot check that WhatsApp's real notification still looks the same.
