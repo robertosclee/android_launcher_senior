@@ -42,13 +42,13 @@ import java.time.Instant
 import kotlin.coroutines.resume
 
 /**
- * Location tracking modelled on a Tasker profile. Triggers: significant motion, every N steps, and
- * every N minutes. Each trigger does "Get Location v2" (5 s timeout, switch location on if needed,
- * last known location on timeout) and then an HTTP POST (30 s timeout, optionally trusting any
- * certificate) to [LauncherConfig.trackTarget], or to the status-report address when that is empty.
+ * The regular status report, with triggers modelled on a Tasker profile: significant motion, every N
+ * steps, and every N minutes. Each trigger does "Get Location v2" (5 s timeout, switch location on if
+ * needed, last known location on timeout) and then an HTTP POST (30 s timeout, optionally trusting any
+ * certificate) to [LauncherConfig.heartbeat].
  *
- * Works independently of [LauncherConfig.reportsEnabled]. The triggers are owned by
- * [GuardianService]: [start] on every change of the settings, [stop] when the service ends.
+ * The triggers are owned by [GuardianService]: [start] on every change of the settings, [stop] when the
+ * service ends.
  */
 object LocationTracker {
     private const val TAG = "LocationTracker"
@@ -71,7 +71,7 @@ object LocationTracker {
     fun start(ctx: Context, config: LauncherConfig) {
         val app = ctx.applicationContext
         stop(app)
-        if (!config.trackLocation) return
+        if (!config.isReporting()) return
         val sm = app.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         if (config.trackSignificantMotion) startMotion(app, sm)
         if (config.trackSteps > 0) startSteps(app, sm, config.trackSteps)
@@ -142,7 +142,7 @@ object LocationTracker {
 
     /** An alarm, not a timer: timers stand still while the phone sleeps. */
     internal fun scheduleNext(app: Context, config: LauncherConfig) {
-        if (!config.trackLocation || config.trackIntervalMinutes <= 0) return
+        if (!config.isReporting() || config.trackIntervalMinutes <= 0) return
         val at = SystemClock.elapsedRealtime() + config.trackIntervalMinutes * 60_000L
         runCatching { alarms(app).setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, alarmIntent(app)) }
             .onFailure { Log.w(TAG, "Alarm failed", it) }
@@ -165,31 +165,51 @@ object LocationTracker {
         }
     }
 
-    /** Returns a short result text (also kept for the settings screen). */
-    suspend fun report(ctx: Context, reason: String): String {
+    /**
+     * Returns a short result text (also kept for the settings screen). Without any location, the motion and
+     * step triggers send nothing; the others do, because battery and connection are still worth knowing.
+     */
+    suspend fun report(ctx: Context, reason: String, knownProblems: List<String> = emptyList()): String {
         if (!busy.tryLock()) return "busy"
         try {
             val app = ctx.applicationContext as SeniorLauncherApp
             val config = app.configRepository.config.value
-            val target = config.trackingTarget() ?: return save(app, false, "no address set", reason)
-            val problems = mutableListOf<String>()
+            val target = config.reportTarget() ?: return save(app, false, "no address set", reason)
+            val problems = knownProblems.toMutableList()
+            val onlyLocation = reason == "tracking_motion" || reason == "tracking_steps"
+            if (reason == "tracking_interval" || reason == "manual") {
+                problems += listOfNotNull(Maintenance.applyVolume(app, config), Maintenance.ensureWifiOn(app))
+            }
             if (!isLocationOn(app)) {
                 if (config.trackEnableLocation) switchLocationOn(app)
                 if (!isLocationOn(app)) problems += "location is switched off"
             }
-            val fresh = if (problems.isEmpty()) freshLocation(app) else null
+            val fresh = if (isLocationOn(app)) freshLocation(app) else null
             if (fresh != null) GuardianService.lastLocation = fresh
             val location = fresh ?: lastKnown(app)
-                ?: return save(app, false, "no location" + problems.joinToString("") { ", $it" }, reason)
+            if (location == null) {
+                problems += "no location"
+                if (onlyLocation) return save(app, false, problems.joinToString(), reason)
+            }
             val request = Maintenance.statusRequest(
                 app, config, target, reason, location, GuardianService.movingNow, problems,
-                mapOf("location_source" to if (fresh != null) "current" else "last_known"),
+                mapOf("location_source" to when {
+                    fresh != null -> "current"
+                    location != null -> "last_known"
+                    else -> "none"
+                }),
             )
             val error = runCatching {
                 if (Maintenance.send(target, request, POST_TIMEOUT_MS, config.trackTrustAnyCertificate, totalTimeout = true)) null
                 else "server refused it"
             }.getOrElse { Log.w(TAG, "POST failed", it); "${it.javaClass.simpleName} ${it.message.orEmpty()}".trim() }
-            return save(app, error == null, error ?: if (fresh != null) "sent" else "sent, last known location", reason)
+            if (error == null) Maintenance.savePosted(app)
+            val sent = when {
+                fresh != null -> "sent"
+                location != null -> "sent, last known location"
+                else -> "sent, no location"
+            }
+            return save(app, error == null, error ?: sent, reason)
         } finally {
             busy.unlock()
         }
@@ -203,7 +223,7 @@ object LocationTracker {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val state = if (ok) 1 else 0
         if (prefs.getInt("state", -1) != state) {
-            EventLog.add(ctx, if (ok) LogKind.REPORT else LogKind.PROBLEM, "Location tracking: $text ($reason)")
+            EventLog.add(ctx, if (ok) LogKind.REPORT else LogKind.PROBLEM, "Status report: $text ($reason)")
         }
         val line = "${Instant.now()} $text ($reason)"
         prefs.edit().putInt("state", state).putString("last", line).apply()
@@ -315,7 +335,7 @@ class TrackAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as SeniorLauncherApp
         val config = app.configRepository.config.value
-        if (!config.trackLocation) return
+        if (!config.isReporting()) return
         GuardianService.start(app)
         LocationTracker.trigger(app, "tracking_interval")
         LocationTracker.scheduleNext(app, config)

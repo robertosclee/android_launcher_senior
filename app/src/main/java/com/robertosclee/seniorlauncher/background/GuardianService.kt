@@ -44,8 +44,8 @@ import kotlinx.coroutines.launch
  * Always-running foreground service (shows a small "active" notification). It:
  *  - switches Wi-Fi back on the moment it is turned off (unless airplane mode is on),
  *  - keeps the ring volume right, switching between day and night volume on time,
- *  - watches the location and sends status reports more often while the phone is moving,
- *  - runs the location tracking triggers ([LocationTracker]),
+ *  - runs the triggers of the status report ([LocationTracker]),
+ *  - watches the location, to know whether the phone is moving,
  *  - shows the big answer/decline screen for incoming phone calls.
  */
 class GuardianService : Service() {
@@ -109,11 +109,11 @@ class GuardianService : Service() {
                 delay(minOf(15 * 60_000L, Maintenance.millisToNextVolumeChange(config)))
             }
         }
-        // Status reports: check every minute whether one is due.
+        // Battery, and whether the phone is still moving (sent with every report).
         scope.launch {
             delay(20_000)
             while (true) {
-                maybeReport(null)
+                isMoving()
                 runCatching { BatteryWatch.check(this@GuardianService) }
                 delay(60_000)
             }
@@ -133,14 +133,14 @@ class GuardianService : Service() {
                 delay(config.commandPollMinutes.coerceAtLeast(1) * 60_000L)
             }
         }
-        // Location tracking: (re)start the triggers whenever its settings change.
+        // Status report: (re)start the triggers whenever its settings change.
         scope.launch {
             (application as SeniorLauncherApp).configRepository.config
                 .distinctUntilChangedBy {
-                    listOf(it.trackLocation, it.trackSignificantMotion, it.trackSteps, it.trackIntervalMinutes, it.language)
+                    listOf(it.isReporting(), it.trackSignificantMotion, it.trackSteps, it.trackIntervalMinutes, it.language)
                 }
                 .collect { c ->
-                    runCatching { LocationTracker.start(this@GuardianService, c) }.onFailure { Log.w(TAG, "Tracking", it) }
+                    runCatching { LocationTracker.start(this@GuardianService, c) }.onFailure { Log.w(TAG, "Status report", it) }
                     (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, buildNotification())
                 }
         }
@@ -184,7 +184,7 @@ class GuardianService : Service() {
         super.onDestroy()
     }
 
-    // ------------------------------------------------------------------ location / reports
+    // ------------------------------------------------------------------ location
 
     @SuppressLint("MissingPermission")
     private fun startLocationUpdates() {
@@ -214,25 +214,13 @@ class GuardianService : Service() {
             return
         }
         if (location.distanceTo(a) > MOVE_THRESHOLD_M + location.accuracy.coerceAtMost(200f)) {
-            val wasMoving = isMoving()
             anchor = location
             lastMovedAt = System.currentTimeMillis()
-            if (!wasMoving) scope.launch { maybeReport("started moving") }
+            isMoving()
         }
     }
 
     private fun isMoving() = (System.currentTimeMillis() - lastMovedAt < MOVING_WINDOW_MS).also { movingNow = it }
-
-    private suspend fun maybeReport(forceReason: String?) {
-        val c = config
-        val moving = isMoving() // also keeps movingNow up to date for events and tracking
-        if (c.heartbeat?.url.isNullOrBlank() || !c.reportsEnabled) return
-        val interval = (if (moving) c.movingIntervalMinutes else c.stillIntervalMinutes).coerceAtLeast(1) * 60_000L
-        val due = System.currentTimeMillis() - Maintenance.lastPostMillis(this) >= interval
-        if (forceReason == null && !due) return
-        val problems = listOfNotNull(Maintenance.applyVolume(this, c), Maintenance.ensureWifiOn(this))
-        Maintenance.postStatus(this, c, forceReason ?: if (moving) "moving" else "interval", lastLocation, moving, problems)
-    }
 
     // ------------------------------------------------------------------ phone calls
 
@@ -267,7 +255,7 @@ class GuardianService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(strings.serviceRunning)
-            .setContentText(if (config.trackLocation) strings.sharingLocation else null)
+            .setContentText(if (config.isReporting()) strings.sharingLocation else null)
             .setContentIntent(open)
             .setOngoing(true)
             .build()

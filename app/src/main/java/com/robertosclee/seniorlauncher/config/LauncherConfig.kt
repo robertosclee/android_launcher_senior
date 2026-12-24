@@ -186,19 +186,10 @@ data class LauncherConfig(
     /** "HH:mm" */
     val wakeTime: String = "07:30",
     val sleepTime: String = "22:30",
-    // --- status report ---
-    /** false = no regular reports. Events (SOS, low battery, ...) are still sent to [heartbeat]. */
-    val reportsEnabled: Boolean = true,
+    // --- status report with location (see LocationTracker) ---
+    /** false = nothing is sent regularly. Events (SOS, low battery, ...) are still sent to [heartbeat]. */
+    val sendReports: Boolean = true,
     val heartbeat: HttpTarget? = null,
-    /** Old URL-only setting; migrated into [heartbeat] on load. */
-    val heartbeatUrl: String? = null,
-    /** Report interval while the phone is moving / standing still. */
-    val movingIntervalMinutes: Int = 5,
-    val stillIntervalMinutes: Int = 60,
-    // --- location tracking (see LocationTracker) ---
-    val trackLocation: Boolean = false,
-    /** Where locations go. Null = the same address, headers and body as [heartbeat]. */
-    val trackTarget: HttpTarget? = null,
     val trackSignificantMotion: Boolean = true,
     /** Send after this many steps; 0 = off. */
     val trackSteps: Int = 25,
@@ -206,8 +197,13 @@ data class LauncherConfig(
     val trackIntervalMinutes: Int = 15,
     /** Switch the phone's location on when it is off (needs device owner or an adb permission). */
     val trackEnableLocation: Boolean = true,
-    /** Accept any HTTPS certificate, for location tracking only. */
-    val trackTrustAnyCertificate: Boolean = true,
+    /** Accept any HTTPS certificate for [heartbeat], which then also goes for events and its access keys. */
+    val trackTrustAnyCertificate: Boolean = false,
+    // Old settings, from when the status report and location tracking were separate; see [migrated].
+    val heartbeatUrl: String? = null,
+    val reportsEnabled: Boolean? = null,
+    val trackLocation: Boolean? = null,
+    val trackTarget: HttpTarget? = null,
     // --- calls ---
     /** Show big green/red answer buttons for incoming calls, per kind of call. Off = the normal call screen. */
     val bigButtonsPhone: Boolean = true,
@@ -247,7 +243,11 @@ data class LauncherConfig(
     fun favoriteActionsFor(contactId: Long): List<ContactAction> =
         favoriteActionsByContact[contactId.toString()] ?: favoriteActions
 
-    fun trackingTarget(): HttpTarget? = listOfNotNull(trackTarget, heartbeat).firstOrNull { it.url.isNotBlank() }
+    /** Where reports and events go, or null when no address is filled in. */
+    fun reportTarget(): HttpTarget? = heartbeat?.takeIf { it.url.isNotBlank() }
+
+    /** Regular reports are switched on and have an address to go to. */
+    fun isReporting(): Boolean = sendReports && reportTarget() != null
 
     /** Applies one-off migrations from older config files. */
     fun migrated(): LauncherConfig {
@@ -258,11 +258,36 @@ data class LauncherConfig(
         if (c.heartbeat == null && !c.heartbeatUrl.isNullOrBlank()) {
             c = c.copy(heartbeat = HttpTarget(c.heartbeatUrl!!.trim()))
         }
+        c = c.mergeTracking()
         if (!c.bigCallButtons) {
             c = c.copy(bigButtonsPhone = false, bigButtonsWhatsapp = false, bigButtonsWhatsappVideo = false, bigCallButtons = true)
         }
         // Older settings files have 6 hours saved.
         return c.copy(heartbeatUrl = null, updateCheckHours = c.updateCheckHours.coerceAtLeast(MIN_UPDATE_CHECK_HOURS))
+    }
+
+    /**
+     * The status report and location tracking used to have their own switch and address. Reports stay on when
+     * either was on, and the address of the status report is the one that is kept.
+     */
+    private fun mergeTracking(): LauncherConfig {
+        var c = this
+        if (reportsEnabled != null || trackLocation != null) {
+            // "Trust any certificate" only went for tracking requests. It stays on when those already went to the
+            // address that is kept; otherwise that address, with its access keys, would silently become less safe.
+            val sameAddress = trackTarget?.url.isNullOrBlank() || reportTarget() == null ||
+                trackTarget?.url?.trim() == heartbeat?.url?.trim()
+            c = c.copy(
+                sendReports = reportsEnabled ?: true || trackLocation == true,
+                trackTrustAnyCertificate = trackTrustAnyCertificate && trackLocation == true && sameAddress,
+            )
+        }
+        return c.copy(
+            heartbeat = reportTarget() ?: trackTarget ?: heartbeat,
+            reportsEnabled = null,
+            trackLocation = null,
+            trackTarget = null,
+        )
     }
 }
 

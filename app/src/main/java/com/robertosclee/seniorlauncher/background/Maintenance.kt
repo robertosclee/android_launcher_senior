@@ -131,12 +131,18 @@ object Maintenance {
 
     // ------------------------------------------------------------------ status report
 
+    /** When something last arrived at the status-report address. */
     fun lastPostMillis(ctx: Context): Long =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("last_post", 0L)
 
+    internal fun savePosted(ctx: Context) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong("last_post", System.currentTimeMillis()).apply()
+    }
+
     /**
-     * Builds and POSTs the status JSON. Serialised with a lock so the service and the hourly
-     * job never post twice at the same moment. Returns true on HTTP 2xx.
+     * Builds and POSTs the status JSON for an event; the regular reports come from [LocationTracker].
+     * Serialised with a lock so events go out one by one. Returns true on HTTP 2xx.
      */
     suspend fun postStatus(
         ctx: Context,
@@ -147,17 +153,12 @@ object Maintenance {
         problems: List<String>,
         extra: Map<String, String> = emptyMap(),
     ): Boolean = postLock.withLock {
-        val target = config.heartbeat?.takeIf { it.url.isNotBlank() } ?: return@withLock false
+        val target = config.reportTarget() ?: return@withLock false
         val request = statusRequest(ctx, config, target, reason, location, moving, problems, extra)
-        val ok = runCatching { send(target, request) }
+        val ok = runCatching { send(target, request, trustAnyCertificate = config.trackTrustAnyCertificate) }
             .onFailure { Log.w(TAG, "POST failed", it) }
             .getOrDefault(false)
-        if (ok) {
-            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putLong("last_post", System.currentTimeMillis()).apply()
-        }
-        LastRun.save(ctx, (if (ok) "POST OK" else "POST failed") + " ($reason)" +
-            if (problems.isEmpty()) "" else " – ${problems.joinToString()}")
+        if (ok) savePosted(ctx)
         EventLog.add(ctx, if (ok) LogKind.REPORT else LogKind.PROBLEM, (if (ok) "Status report sent" else "Status report failed") + " ($reason)")
         ok
     }

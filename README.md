@@ -87,8 +87,8 @@ Some brands (Xiaomi, some Huawei) add extra blocks to `dpm`; Samsung and Pixel w
 - **Weather/rain**: cached, refreshed at most twice an hour; rain card shows a 3-hour graph. Tapping opens
   the chosen weather/rain app (rain default: Buienradar app, else buienradar.nl).
 - **Background service** (small "active" notification): Wi-Fi back on right away unless airplane mode is on;
-  ring volume switches between day and night volume at the wake/sleep times; status report every
-  *still* minutes, or every *moving* minutes while the phone moves (> 150 m). Report includes location.
+  ring volume switches between day and night volume at the wake/sleep times; status report with
+  location (see [Status and location](#status-and-location)).
   Android 17 ignores volume changes from background apps, so the volume is also fixed every time the
   home screen is shown.
 - **Status report** settings are JSON: `{"url": "...", "headers": {"CF-Access-Client-Id": "...", "CF-Access-Client-Secret": "...", "Authorization": "Bearer ..."}}`.
@@ -146,7 +146,7 @@ Also accepted: plain text, or `{"command": "message", "text": "...", "id": "1"}`
 Each command is confirmed with event `command_received`; OK/Stop send `message_ack` / `ring_stopped`.
 
 ### Access keys
-Every JSON box (status report, location tracking, commands, remote settings, app updates) has its own
+Every JSON box (status report, commands, remote settings, app updates) has its own
 fields for `CF-Access-Client-Id`, `CF-Access-Client-Secret` and `Authorization` (the whole value,
 including `Bearer `). A filled-in field is always sent and wins over the JSON.
 - **Copy keys from JSON to fields** fills the fields with the values in the box.
@@ -249,24 +249,7 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
 - Pasted JSON is cleaned (smart quotes, invisible spaces), errors name the exact problem.
 
 ## Round 12
-- **Status report on/off**: Settings → Remote → "Send regular status reports" (`reportsEnabled`). Off stops the
-  regular reports only. Events (SOS, low battery, reminders, ...) and the `report` command are still sent;
-  to send nothing at all, clear the address.
-- **Location tracking** (`trackLocation`, off by default; Settings → Remote), like a Tasker profile. It works
-  with the status report off. Triggers: significant motion (`trackSignificantMotion`), every 25 steps
-  (`trackSteps`, 0 = off), every 15 minutes (`trackIntervalMinutes`, 0 = off).
-  - Each trigger asks for a new location for at most 5 seconds, else uses the last known one, and POSTs it with a
-    30-second timeout. A trigger that comes while a request is running is skipped.
-  - Goes to `trackTarget` (same format as the status report, body template included), or to the status-report
-    address when empty. Same fields as the status report, with `reason` = `tracking_motion`, `tracking_steps` or
-    `tracking_interval`, and `location_source` = `current` or `last_known` (see `location_time`).
-  - `trackTrustAnyCertificate` (on): accepts any HTTPS certificate, for these requests only. Anyone on the network
-    path can then read the location and headers, so switch it off when the server has a normal certificate.
-  - Set the phone's location permission to *Allow all the time* and allow the app to run in the background
-    (buttons in the same section).
-  - Switching the phone's location on (`trackEnableLocation`) only works as device owner, or after this once:
-    `adb shell pm grant com.robertosclee.seniorlauncher android.permission.WRITE_SECURE_SETTINGS`
-  - The log only shows when tracking starts or stops working, not every location. The last result is in the settings.
+- **Status report** and **location tracking**: now one section, see [Status and location](#status-and-location).
 - **App updates** are checked at most twice a day (`updateCheckHours`, minimum 12; older settings are raised to 12).
 
 ## Round 13
@@ -305,6 +288,29 @@ Settings → Safety. Tap the red SOS tile twice and the phone:
 - **WhatsApp** has no way for apps to send by themselves. The WhatsApp helper (accessibility service) opens each
   chat and presses Send, so it must be switched on and the phone unlocked. The group is found by its exact name.
 - *Send a test* sends real messages marked TEST, sends event `sos_test`, and does not call.
+
+## Status and location
+Settings → Reports. One address, one message, and the triggers of the Tasker profile.
+- **Send regular reports** (`sendReports`, on; needs an address). Off stops the regular reports only: events (SOS,
+  low battery, reminders, ...) and the `report` command are still sent. To send nothing at all, clear the address.
+- **Triggers**: significant motion (`trackSignificantMotion`, `reason` = `tracking_motion`), every 25 steps
+  (`trackSteps`, 0 = off, `tracking_steps`) and every 15 minutes (`trackIntervalMinutes`, 0 = off, `tracking_interval`).
+  - Each trigger asks for a new location for at most 5 seconds, else uses the last known one, and POSTs it with a
+    30-second timeout. A trigger that comes while a request is running is skipped.
+  - `location_source` is `current`, `last_known` (see `location_time`) or `none`. Without any location the motion and
+    step triggers send nothing; the timer still reports battery and connection.
+  - When the timer does not get through for about an hour, the hourly check sends a report (`reason` = `hourly`).
+- **Address** (`heartbeat`): JSON with optional body template, for reports and events alike.
+- **Trust any certificate** (`trackTrustAnyCertificate`, off): accepts any HTTPS certificate for this address, events
+  included. Anyone on the network path can then read the location and the access keys, so only use it for a server
+  with a self-signed certificate.
+- Set the phone's location permission to *Allow all the time* and allow the app to run in the background.
+- Switching the phone's location on (`trackEnableLocation`) only works as device owner, or after this once:
+  `adb shell pm grant com.robertosclee.seniorlauncher android.permission.WRITE_SECURE_SETTINGS`
+- The log only shows when the reports start or stop working, not every report. The last result is in the settings.
+- **Settings from before the merge** (separate status report and location tracking) are converted: reports stay on when
+  either was on, and the status-report address is kept (the tracking address only if the other was empty). The moving
+  and still intervals are gone. "Trust any certificate" stays on only if tracking already used the kept address.
 
 ## Big call buttons and test calls
 Settings → Contacts → Calls.

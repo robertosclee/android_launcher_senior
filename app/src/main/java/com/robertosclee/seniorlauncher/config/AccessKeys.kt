@@ -97,7 +97,6 @@ private fun origin(url: String): String? = runCatching {
 /** [keepKeysOf] for every address in the settings. */
 fun LauncherConfig.keepKeysOf(local: LauncherConfig): LauncherConfig = copy(
     heartbeat = heartbeat?.keepKeysOf(local.heartbeat),
-    trackTarget = trackTarget?.keepKeysOf(local.trackTarget),
     commands = commands?.keepKeysOf(local.commands),
     remoteConfig = remoteConfig?.keepKeysOf(local.remoteConfig),
     updates = updates?.keepKeysOf(local.updates),

@@ -60,7 +60,6 @@ import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.Edit
@@ -101,7 +100,6 @@ import com.robertosclee.seniorlauncher.background.DeviceOwner
 import com.robertosclee.seniorlauncher.background.GuardianService
 import com.robertosclee.seniorlauncher.weather.LatLon
 import com.robertosclee.seniorlauncher.weather.WeatherRepository
-import com.robertosclee.seniorlauncher.background.LastRun
 import com.robertosclee.seniorlauncher.background.LocationTracker
 import com.robertosclee.seniorlauncher.background.Maintenance
 import com.robertosclee.seniorlauncher.background.Permissions
@@ -150,7 +148,6 @@ fun SettingsScreen(
     var latText by remember(config.latitude) { mutableStateOf(config.latitude?.toString() ?: "") }
     var wakeText by remember(config.wakeTime) { mutableStateOf(config.wakeTime) }
     var sleepText by remember(config.sleepTime) { mutableStateOf(config.sleepTime) }
-    var lastRun by remember { mutableStateOf(LastRun.get(context)) }
     var isOwner by remember { mutableStateOf(DeviceOwner.isOwner(context)) }
     var lonText by remember(config.longitude) { mutableStateOf(config.longitude?.toString() ?: "") }
     var editingReminder by remember { mutableStateOf<Reminder?>(null) }
@@ -664,8 +661,19 @@ fun SettingsScreen(
 
             SettingsTab.REPORTS -> {
                 item {
-                    SettingsSection(strings.statusRequest, h("statusRequest"), Icons.Filled.Upload, SectionIndigo) {
-                        LabeledSwitch(strings.reportsEnabled, h("reportsEnabled"), config.reportsEnabled) { on -> repo.update { it.copy(reportsEnabled = on) } }
+                    SettingsSection(strings.statusRequest, h("statusRequest"), Icons.Filled.LocationOn, SectionIndigo) {
+                        LabeledSwitch(strings.sendReports, h("sendReports"), config.sendReports) { on -> repo.update { it.copy(sendReports = on) } }
+                        if (config.sendReports) {
+                            PermissionButton(strings.permLocationAlways, h("permLocationAlways"), Permissions.hasLocationAlways(context)) {
+                                Permissions.openAppSettings(context)
+                            }
+                            PermissionButton(strings.permBattery, h("permBattery"), Permissions.ignoresBatteryOptimizations(context)) {
+                                Permissions.openBatterySettings(context)
+                            }
+                        }
+                        HorizontalDivider()
+                        // Also shown when the reports are off: SOS and other alerts still go to this address.
+                        Label(strings.reportAddress, h("reportAddress"))
                         HttpTargetEditor(
                             config.heartbeat,
                             listOf(strings.insertExample to HTTP_EXAMPLE, strings.insertFormExample to HTTP_FORM_EXAMPLE),
@@ -673,46 +681,10 @@ fun SettingsScreen(
                             onTest = { runTest(TestKind.STATUS, it) },
                         ) { t -> repo.update { it.copy(heartbeat = t) } }
                         HelpText(strings.statusBodyHelp + "\n" + STATUS_PLACEHOLDERS)
-                        Label(strings.movingInterval, h("movingInterval"))
-                        ChipRow(
-                            options = listOf(2, 5, 10, 15),
-                            selected = config.movingIntervalMinutes,
-                            label = { it.toString() },
-                            onSelect = { n -> repo.update { it.copy(movingIntervalMinutes = n) } },
-                        )
-                        Label(strings.stillInterval, h("stillInterval"))
-                        ChipRow(
-                            options = listOf(15, 30, 60, 120),
-                            selected = config.stillIntervalMinutes,
-                            label = { it.toString() },
-                            onSelect = { n -> repo.update { it.copy(stillIntervalMinutes = n) } },
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedButton(onClick = {
-                                Scheduler.runNow(context)
-                                Toast.makeText(context, strings.runStarted, Toast.LENGTH_SHORT).show()
-                            }) { Text(strings.runNow) }
-                            TextButton(onClick = { lastRun = LastRun.get(context) }) { Text("↻") }
+                        LabeledSwitch(strings.trackAnyCertificate, h("trackAnyCertificate"), config.trackTrustAnyCertificate) { on ->
+                            repo.update { it.copy(trackTrustAnyCertificate = on) }
                         }
-                        Text("${strings.lastRun}: ${lastRun ?: "–"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                item {
-                    SettingsSection(strings.tracking, h("tracking"), Icons.Filled.LocationOn, SectionGreen) {
-                        LabeledSwitch(strings.trackLocation, h("trackLocation"), config.trackLocation) { on -> repo.update { it.copy(trackLocation = on) } }
-                        if (config.trackLocation) {
-                            PermissionButton(strings.permLocationAlways, h("permLocationAlways"), Permissions.hasLocationAlways(context)) {
-                                Permissions.openAppSettings(context)
-                            }
-                            PermissionButton(strings.permBattery, h("permBattery"), Permissions.ignoresBatteryOptimizations(context)) {
-                                Permissions.openBatterySettings(context)
-                            }
-                            HorizontalDivider()
-                            Label(strings.trackAddress, h("trackAddress"))
-                            HttpTargetEditor(config.trackTarget, listOf(strings.insertExample to HTTP_FORM_EXAMPLE), strings, onTest = { runTest(TestKind.TRACKING, it) }) { t -> repo.update { it.copy(trackTarget = t) } }
-                            LabeledSwitch(strings.trackAnyCertificate, h("trackAnyCertificate"), config.trackTrustAnyCertificate) { on ->
-                                repo.update { it.copy(trackTrustAnyCertificate = on) }
-                            }
+                        if (config.sendReports) {
                             HorizontalDivider()
                             LabeledSwitch(strings.trackMotion, h("trackMotion"), config.trackSignificantMotion) { on ->
                                 repo.update { it.copy(trackSignificantMotion = on) }
@@ -737,13 +709,13 @@ fun SettingsScreen(
                             if (config.trackEnableLocation && !LocationTracker.canSwitchLocationOn(context)) {
                                 h("trackNeedsAdb")?.let { HelpText(it) }
                             }
-                            HorizontalDivider()
-                            OutlinedButton(onClick = {
-                                trackResult = "…"
-                                scope.launch { trackResult = LocationTracker.report(context, "tracking_manual") }
-                            }) { Text(strings.trackSendNow) }
-                            Text("${strings.lastRun}: ${trackResult ?: "–"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        HorizontalDivider()
+                        OutlinedButton(onClick = {
+                            trackResult = "…"
+                            scope.launch { trackResult = LocationTracker.report(context, "manual") }
+                        }) { Text(strings.sendNow) }
+                        Text("${strings.lastRun}: ${trackResult ?: "–"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

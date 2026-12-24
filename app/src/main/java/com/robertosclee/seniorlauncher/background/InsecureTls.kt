@@ -11,7 +11,7 @@ import javax.net.ssl.X509TrustManager
 
 /**
  * "Trust any certificate", for a server with a self-signed certificate. Set per connection and only
- * used by location tracking: whoever controls the network can read and answer such a request, so it
+ * used for the status-report address: whoever controls the network can read and answer such a request, so it
  * must never be used for updates, remote settings or commands.
  */
 @SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager", "BadHostnameVerifier")
