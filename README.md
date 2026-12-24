@@ -200,6 +200,9 @@ Android allows a silent install when the app is device owner, or when the new ve
 (35 on Android 17, and each new Android version is expected to ask for one more: raise `targetSdk` in
 `app/build.gradle.kts` before the phone gets the next Android version, or updates wait for the button again).
 
+When updating from a version before this change, Android asks for photos, physical activity and notifications again, and
+"Allow all the time" for location has to be chosen again (Settings → Reports).
+
 ### Wi-Fi helper
 `wifihelper/` is a small app without a screen or icon that switches Wi-Fi on when the launcher asks. It must stay on
 `targetSdk` 28. Its APK is packed inside the launcher: install it once with Settings → System → *Install the Wi-Fi
