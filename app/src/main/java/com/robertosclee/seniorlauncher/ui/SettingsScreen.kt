@@ -117,6 +117,9 @@ import com.robertosclee.seniorlauncher.config.ColorMode
 import com.robertosclee.seniorlauncher.config.ContactAction
 import com.robertosclee.seniorlauncher.config.Language
 import com.robertosclee.seniorlauncher.config.LauncherConfig
+import com.robertosclee.seniorlauncher.config.PinOff
+import com.robertosclee.seniorlauncher.i18n.formatTime
+import com.robertosclee.seniorlauncher.i18n.timePattern
 import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.config.TextSizes
 import com.robertosclee.seniorlauncher.config.TileColors
@@ -819,6 +822,14 @@ fun SettingsScreen(
                                 onClick = { repo.update { it.copy(pin = pinText) } },
                             ) { Text(strings.save) }
                         }
+                        val pinOffUntil = rememberPinOffUntil()
+                        LabeledSwitch(
+                            pinOffUntil?.let {
+                                strings.pinOffUntil.format(formatTime(it, timePattern(LocalUse24Hour.current, strings.locale), strings.locale))
+                            } ?: strings.pinOff,
+                            h("pinOff"),
+                            pinOffUntil != null,
+                        ) { on -> if (on) PinOff.start(context) else PinOff.stop(context) }
                     }
                 }
                 item {

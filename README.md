@@ -320,3 +320,5 @@ Settings → Safety. Tap the red SOS tile twice and the phone:
   the status report has `sound_off_until`.
 - **Settings shortcut**: while USB debugging is on, the top bar shows "USB" with a gear that opens the settings
   without PIN. Switch USB debugging off when the phone goes back to its user.
+- **No PIN for 1 hour** (System → Settings PIN): the settings open without PIN for an hour, also after a restart.
+  Meanwhile a blue Settings button stays in view at the bottom of the home screen. Switch it off to end it early.
