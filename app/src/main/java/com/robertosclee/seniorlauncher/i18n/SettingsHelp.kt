@@ -410,11 +410,11 @@ object SettingsHelp {
             "一小時內開啟此設定不需要密碼，主畫面底部會顯示「設定」按鈕，如已加入記錄，會顯示在按鈕上方。一小時後會再次要求密碼。",
             "一小时内打开此设置不需要密码，主屏幕底部会显示“设置”按钮，如已添加记录，会显示在按钮上方。一小时后会再次要求密码。",
         ),
-        "backup" to listOf(
-            "Make this the phone's home screen, or copy all settings to the clipboard as a backup.",
-            "Maak dit het startscherm van de telefoon, of kopieer alle instellingen naar het klembord als back-up.",
-            "設為手機的主畫面，或把所有設定複製到剪貼簿作備份。",
-            "设为手机的主屏幕，或把所有设置复制到剪贴板作备份。",
+        "setAsHome" to listOf(
+            "The home button then always comes back to this launcher.",
+            "De startknop gaat dan altijd terug naar deze launcher.",
+            "之後按主頁鍵都會回到這個啟動器。",
+            "之后按主页键都会回到这个启动器。",
         ),
     )
 }

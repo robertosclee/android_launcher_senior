@@ -232,6 +232,8 @@ data class LauncherConfig(
     /** Off = the address is kept but never downloaded. Only changed on the phone, never by the remote file. */
     val remoteConfigEnabled: Boolean = true,
     val remoteConfigMinutes: Int = 60,
+    /** JSON names of settings the remote file may not change, see [keepChosenOf]. Only changed on the phone, too. */
+    val remoteKeep: List<String> = emptyList(),
     // --- app updates ---
     /** Latest GitHub release (API URL + token header) or a small JSON file; see Updater. */
     val updates: HttpTarget? = null,

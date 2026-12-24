@@ -7,6 +7,7 @@ import android.os.BatteryManager
 import android.util.Log
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.config.LauncherConfig
+import com.robertosclee.seniorlauncher.config.keepChosenOf
 import com.robertosclee.seniorlauncher.config.keepKeysOf
 import com.robertosclee.seniorlauncher.ui.AlertActivity
 import kotlinx.coroutines.CoroutineScope
@@ -134,16 +135,18 @@ object RemoteConfigSync {
         return save(ctx, "OK, updated")
     }
 
-    /** Things that only make sense on this phone (or are secrets) are kept when the remote file leaves them out. */
+    /**
+     * Things that only make sense on this phone (or are secrets) are kept when the remote file leaves them out,
+     * and what was chosen in Settings is always kept.
+     */
     private fun merge(local: LauncherConfig, remote: LauncherConfig) = remote.copy(
         remoteConfig = remote.remoteConfig ?: local.remoteConfig,
-        remoteConfigEnabled = local.remoteConfigEnabled,
         commands = remote.commands ?: local.commands,
         heartbeat = remote.heartbeat ?: local.heartbeat,
         contactPhotoRepo = remote.contactPhotoRepo ?: local.contactPhotoRepo,
         photoFolders = remote.photoFolders.ifEmpty { local.photoFolders },
         photoAlbums = remote.photoAlbums.ifEmpty { local.photoAlbums },
-    ).keepKeysOf(local)
+    ).keepKeysOf(local).keepChosenOf(local)
 
     private fun skipped(ctx: Context): String {
         EventLog.add(ctx, LogKind.SETTINGS, "Remote settings: skipped, switched off")

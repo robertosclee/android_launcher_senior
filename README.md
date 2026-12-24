@@ -160,12 +160,22 @@ including `Bearer `). A filled-in field is always sent and wins over the JSON.
 
 ### Remote settings
 Remote settings URL (GET) returns the same JSON as "Copy settings". Fetched every N minutes (and with
-`reload_config`); applied only when changed. Status/commands URLs and photo folders are kept from the
+`reload_config`); applied only when changed. Status/commands URLs, photo folders and albums are kept from the
 phone when the remote file leaves them out. Easy place: HA `/config/www/senior-launcher.json` →
 `https://YOUR-HA/local/senior-launcher.json`.
 Switch **Use remote settings** (Settings → Remote) off to stop the downloads; the address is kept, and
 `reload_config` is skipped too. The remote file cannot change this switch. Switched on again, the phone
 downloads the file after 30 seconds.
+
+**What remote settings may change** (Settings → System): tick per group, or per setting inside a group, what follows
+the remote file. Everything is ticked at first. A setting without a tick stays as it is on the phone, also when the
+file contains it. The remote file cannot change these choices (`remoteKeep` in the JSON: the names of the settings
+that are kept). A ticked setting that is missing from the file goes back to its default, apart from the addresses,
+photo folders and albums mentioned above.
+
+**Settings as JSON** (Settings → System): shows the current settings, with the PIN, keys and header values hidden
+until *Show PIN and keys* is switched on. Text with hidden values is refused by "Paste settings" and as remote file;
+use "Copy settings" for a complete copy.
 
 ## Round 6
 - Clock, weekday and date are now a card next to the weather and rain cards (header keeps Wi-Fi, mobile
