@@ -16,6 +16,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,6 +31,7 @@ import com.robertosclee.seniorlauncher.ui.SettingsScreen
 class MainActivity : ComponentActivity() {
 
     private var showSettings by mutableStateOf(false)
+    private var homePresses by mutableIntStateOf(0)
 
     private val permissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
@@ -75,6 +77,7 @@ class MainActivity : ComponentActivity() {
                     HomeScreen(
                         config = config,
                         strings = strings,
+                        homePresses = homePresses,
                         onOpenSettings = { showSettings = true },
                     )
                 }
@@ -117,9 +120,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Pressing the Home button while in settings returns to the home screen. */
+    /** Pressing the Home button while in settings or contacts returns to the home screen. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) showSettings = false
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            showSettings = false
+            homePresses++
+        }
     }
 }

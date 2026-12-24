@@ -33,10 +33,10 @@ object SettingsHelp {
             "默认：平面彩色方块。按键：带深色底边的方块，像按钮。HUD：黑底发光外框。电子书：浅灰底配柔和磨砂色。墨水：纸底深色墨水，配更淡的磨砂色。操作方式全部相同。",
         ),
         "homeOrder" to listOf(
-            "Move the parts of the home screen up or down. A photo slideshow narrower than the screen sits inside the first group of tiles after it.",
-            "Zet de onderdelen van het startscherm hoger of lager. Een fotoshow smaller dan het scherm staat in de eerste groep tegels erna.",
-            "把主畫面的各部分向上或向下移動。比螢幕窄的相片幻燈片會放在它後面的第一組按鈕之中。",
-            "把主屏幕的各部分向上或向下移动。比屏幕窄的照片幻灯片会放在它后面的第一组按钮之中。",
+            "Move the parts of the home screen up or down. A photo slideshow narrower than the screen sits inside the first group of tiles after it. The Contacts tile always comes right after the photos.",
+            "Zet de onderdelen van het startscherm hoger of lager. Een fotoshow smaller dan het scherm staat in de eerste groep tegels erna. De tegel Contacten staat altijd direct na de foto's.",
+            "把主畫面的各部分向上或向下移動。比螢幕窄的相片幻燈片會放在它後面的第一組按鈕之中。「聯絡人」按鈕一定緊接在相片之後。",
+            "把主屏幕的各部分向上或向下移动。比屏幕窄的照片幻灯片会放在它后面的第一组按钮之中。“联系人”按钮一定紧接在照片之后。",
         ),
         "allAppsOnlySelected" to listOf(
             "The Apps button then shows only the apps you tick, instead of every app on the phone.",
@@ -45,10 +45,10 @@ object SettingsHelp {
             "“应用”按钮只显示你勾选的应用，而不是手机上的全部应用。",
         ),
         "favorites" to listOf(
-            "Contacts with a star in the phone's Contacts app appear as tiles right after the photos. Star or unstar a contact there to change the list.",
-            "Contacten met een ster in de Contacten-app van de telefoon verschijnen als tegels direct na de foto's. Geef daar een ster of haal hem weg om de lijst te veranderen.",
-            "在手機「通訊錄」中加了星號的聯絡人會顯示在相片下方。在通訊錄中加上或移除星號即可更改列表。",
-            "在手机“通讯录”中加了星标的联系人会显示在照片下方。在通讯录中加上或移除星标即可更改列表。",
+            "Contacts with a star in the phone's Contacts app appear behind the Contacts tile on the home screen. Star or unstar a contact there to change the list.",
+            "Contacten met een ster in de Contacten-app van de telefoon verschijnen achter de tegel Contacten op het startscherm. Geef daar een ster of haal hem weg om de lijst te veranderen.",
+            "在手機「通訊錄」中加了星號的聯絡人會顯示在主畫面的「聯絡人」按鈕之內。在通訊錄中加上或移除星號即可更改列表。",
+            "在手机“通讯录”中加了星标的联系人会显示在主屏幕的“联系人”按钮之内。在通讯录中加上或移除星标即可更改列表。",
         ),
         "favoriteMethods" to listOf(
             "Each chosen way becomes its own tile with a small icon (phone, WhatsApp call, video, message). WhatsApp only shows for contacts on WhatsApp. Choose nothing to hide a contact.",
@@ -105,10 +105,10 @@ object SettingsHelp {
             "电量低于此百分比时显示橙色警告并通知家人。– = 关闭。",
         ),
         "tiles" to listOf(
-            "The big buttons on the home screen. Use the arrows to change the order, the pencil to edit.",
-            "De grote knoppen op het startscherm. Met de pijlen verander je de volgorde, met het potlood bewerk je.",
-            "主畫面上的大按鈕。用箭頭調整順序，用鉛筆編輯。",
-            "主屏幕上的大按钮。用箭头调整顺序，用铅笔编辑。",
+            "The big buttons on the home screen. Contacts appear behind the Contacts tile. Use the arrows to change the order, the pencil to edit.",
+            "De grote knoppen op het startscherm. Contacten staan achter de tegel Contacten. Met de pijlen verander je de volgorde, met het potlood bewerk je.",
+            "主畫面上的大按鈕。聯絡人會放在「聯絡人」按鈕之內。用箭頭調整順序，用鉛筆編輯。",
+            "主屏幕上的大按钮。联系人会放在“联系人”按钮之内。用箭头调整顺序，用铅笔编辑。",
         ),
         "photos" to listOf(
             "Folders the slideshow picks random photos from.",

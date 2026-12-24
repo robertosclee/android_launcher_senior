@@ -16,7 +16,11 @@ enum class AppTheme { DEFAULT, KEYS, HUD, EREADER, INK }
 @Serializable
 enum class TileType { APP, CONTACT, WEB, SOS, CALENDAR, LOG }
 
-/** Parts of the home screen, shown top to bottom in [LauncherConfig.homeOrder]. */
+/**
+ * Parts of the home screen, shown top to bottom in [LauncherConfig.homeOrder].
+ * FAVORITES is no longer shown (contacts have their own screen); it stays here because older
+ * settings files contain it and would not load without it.
+ */
 @Serializable
 enum class HomeSection { CLOCK_WEATHER, PHOTOS, FAVORITES, TILES, BUTTONS }
 
@@ -88,7 +92,7 @@ data class LauncherConfig(
     val allAppsOnlySelected: Boolean = false,
     val allAppsSelected: List<String> = emptyList(),
     // --- favourite contacts ---
-    /** Show the phone's starred contacts under the photo slideshow. */
+    /** Show the phone's starred contacts on the Contacts screen. */
     val showFavorites: Boolean = false,
     /** Methods for starred contacts that have no own choice in [favoriteActionsByContact]. */
     val favoriteActions: List<ContactAction> = listOf(ContactAction.PHONE_CALL),
@@ -183,16 +187,16 @@ data class LauncherConfig(
     /** At least [MIN_UPDATE_CHECK_HOURS]. */
     val updateCheckHours: Int = MIN_UPDATE_CHECK_HOURS,
 ) {
-    /** Applies one-off migrations from older config files. */
-    /** Ways of contacting chosen for a starred contact (empty = the contact is not shown). */
     /** [homeOrder] with every part exactly once. */
-    fun sections(): List<HomeSection> = (homeOrder + HomeSection.entries).distinct()
+    fun sections(): List<HomeSection> = (homeOrder + HomeSection.entries).distinct() - HomeSection.FAVORITES
 
+    /** Ways of contacting chosen for a starred contact (empty = the contact is not shown). */
     fun favoriteActionsFor(contactId: Long): List<ContactAction> =
         favoriteActionsByContact[contactId.toString()] ?: favoriteActions
 
     fun trackingTarget(): HttpTarget? = listOfNotNull(trackTarget, heartbeat).firstOrNull { it.url.isNotBlank() }
 
+    /** Applies one-off migrations from older config files. */
     fun migrated(): LauncherConfig {
         var c = this
         if (c.photoFolder != null) {

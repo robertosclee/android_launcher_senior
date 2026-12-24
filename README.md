@@ -253,11 +253,22 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
   - The log only shows when tracking starts or stops working, not every location. The last result is in the settings.
 - **App updates** are checked at most twice a day (`updateCheckHours`, minimum 12; older settings are raised to 12).
 
+## Round 13
+- **Contacts screen**: contacts are no longer on the home screen. One **Contacts** tile, always right after the
+  photos, opens them (one tap). It appears once a contact is added or starred contacts are switched on, and shows
+  the missed calls and unread WhatsApp messages of all contacts together.
+- At the top a Back bar to the home screen, below it three filters: phone call, WhatsApp video, WhatsApp call.
+  A filter shows only the contact tiles set up for that method; tapping it again shows all of them. WhatsApp
+  message tiles have no filter, so they are only in the full list.
+- Contact tiles work as before (tap twice). After starting a call, or with the Home button, the launcher is back
+  on the home screen.
+- "Favourites" is gone from the home screen order. Older settings files that still have it keep working.
+
 ### Themes
 - Settings → Screen → **Theme** (settings JSON: `"theme"`):
   *Default* (`DEFAULT`, flat coloured tiles), *Keys* (`KEYS`, tiles with a darker bottom edge, the look up to
   version 1.40), *HUD* (`HUD`, glowing outlines on black), *E-reader* (`EREADER`, frosted tile colours on
   light grey, serif titles) and *Ink* (`INK`, dark ink on warm paper with more muted frosted colours).
   In E-reader and Ink, photos, contact pictures and app icons are frosted as well.
-- A theme covers the home screen, Apps, agenda and log. Settings, incoming calls and full-screen alerts look
+- A theme covers the home screen, Contacts, Apps, agenda and log. Settings, incoming calls and full-screen alerts look
   the same in all of them.
