@@ -326,6 +326,12 @@ object SettingsHelp {
             "手機多久查看一次上面的網址（分鐘）。",
             "手机多久查看一次上面的网址（分钟）。",
         ),
+        "accessKeys" to listOf(
+            "Sent with every request to this address, also when the JSON does not mention them. Leave empty what is not needed.",
+            "Gaan mee met elk verzoek naar dit adres, ook als ze niet in de JSON staan. Laat leeg wat niet nodig is.",
+            "每次連線到此網址時都會傳送，即使 JSON 沒有寫明。不需要的請留空。",
+            "每次连接此网址时都会发送，即使 JSON 没有写明。不需要的请留空。",
+        ),
         "remoteConfigEnabled" to listOf(
             "Off: the phone no longer downloads its settings from the internet. The address is kept.",
             "Uit: de telefoon haalt geen instellingen meer van internet. Het adres blijft bewaard.",

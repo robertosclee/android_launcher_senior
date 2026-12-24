@@ -16,6 +16,7 @@ import android.provider.Settings
 import android.util.Log
 import com.robertosclee.seniorlauncher.BuildConfig
 import com.robertosclee.seniorlauncher.config.HttpTarget
+import com.robertosclee.seniorlauncher.config.requestHeaders
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import kotlinx.coroutines.Dispatchers
@@ -285,7 +286,7 @@ object Maintenance {
             conn.readTimeout = 15_000
             conn.setRequestProperty("Accept", "application/json, text/plain")
             UserAgent.applyTo(conn)
-            target.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+            target.requestHeaders().forEach { (k, v) -> conn.setRequestProperty(k, v) }
             val code = conn.responseCode
             if (code !in 200..299) {
                 Log.w(TAG, "GET ${target.url} returned HTTP $code")
@@ -319,7 +320,7 @@ object Maintenance {
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", request.contentType)
             UserAgent.applyTo(conn)
-            target.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+            target.requestHeaders().forEach { (k, v) -> conn.setRequestProperty(k, v) }
             conn.outputStream.use { it.write(request.body.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             if (code !in 200..299) Log.w(TAG, "POST returned HTTP $code")

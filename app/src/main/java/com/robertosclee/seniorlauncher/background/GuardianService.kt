@@ -224,7 +224,7 @@ class GuardianService : Service() {
     private suspend fun maybeReport(forceReason: String?) {
         val c = config
         val moving = isMoving() // also keeps movingNow up to date for events and tracking
-        if (c.heartbeat == null || !c.reportsEnabled) return
+        if (c.heartbeat?.url.isNullOrBlank() || !c.reportsEnabled) return
         val interval = (if (moving) c.movingIntervalMinutes else c.stillIntervalMinutes).coerceAtLeast(1) * 60_000L
         val due = System.currentTimeMillis() - Maintenance.lastPostMillis(this) >= interval
         if (forceReason == null && !due) return

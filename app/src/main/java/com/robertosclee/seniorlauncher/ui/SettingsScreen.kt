@@ -105,7 +105,11 @@ import com.robertosclee.seniorlauncher.background.LastRun
 import com.robertosclee.seniorlauncher.background.LocationTracker
 import com.robertosclee.seniorlauncher.background.Maintenance
 import com.robertosclee.seniorlauncher.background.Permissions
+import com.robertosclee.seniorlauncher.config.AccessKeys
 import com.robertosclee.seniorlauncher.config.HttpTarget
+import com.robertosclee.seniorlauncher.config.KeyHeader
+import com.robertosclee.seniorlauncher.config.keysInHeaders
+import com.robertosclee.seniorlauncher.config.withPlaceholders
 import com.robertosclee.seniorlauncher.background.Scheduler
 import com.robertosclee.seniorlauncher.actions.InstalledApp
 import com.robertosclee.seniorlauncher.config.ConfigRepository
@@ -144,9 +148,6 @@ fun SettingsScreen(
     /** Which setting the app picker fills in: "photo", "weather" or "rain". */
     var appPickTarget by remember { mutableStateOf<String?>(null) }
     var latText by remember(config.latitude) { mutableStateOf(config.latitude?.toString() ?: "") }
-    var httpText by remember(config.heartbeat) {
-        mutableStateOf(config.heartbeat?.let { HttpJson.encodeToString(HttpTarget.serializer(), it) } ?: "")
-    }
     var wakeText by remember(config.wakeTime) { mutableStateOf(config.wakeTime) }
     var sleepText by remember(config.sleepTime) { mutableStateOf(config.sleepTime) }
     var lastRun by remember { mutableStateOf(LastRun.get(context)) }
@@ -664,26 +665,12 @@ fun SettingsScreen(
                 item {
                     SettingsSection(strings.statusRequest, h("statusRequest"), Icons.Filled.Upload, SectionIndigo) {
                         LabeledSwitch(strings.reportsEnabled, h("reportsEnabled"), config.reportsEnabled) { on -> repo.update { it.copy(reportsEnabled = on) } }
-                        OutlinedTextField(
-                            value = httpText,
-                            onValueChange = { httpText = it },
-                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
-                            minLines = 6,
-                            keyboardOptions = JsonKeyboard,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = {
-                                if (httpText.isBlank()) {
-                                    repo.update { it.copy(heartbeat = null) }
-                                } else {
-                                    parseTarget(context, httpText, strings)?.let { parsed -> repo.update { it.copy(heartbeat = parsed) } }
-                                }
-                            }) { Text(strings.save) }
-                            TestButton(strings, { httpText }) { runTest(TestKind.STATUS, it) }
-                            OutlinedButton(onClick = { httpText = HTTP_EXAMPLE }) { Text(strings.insertExample, fontSize = 16.sp) }
-                            OutlinedButton(onClick = { httpText = HTTP_FORM_EXAMPLE }) { Text(strings.insertFormExample, fontSize = 16.sp) }
-                        }
+                        HttpTargetEditor(
+                            config.heartbeat,
+                            listOf(strings.insertExample to HTTP_EXAMPLE, strings.insertFormExample to HTTP_FORM_EXAMPLE),
+                            strings,
+                            onTest = { runTest(TestKind.STATUS, it) },
+                        ) { t -> repo.update { it.copy(heartbeat = t) } }
                         HelpText(strings.statusBodyHelp + "\n" + STATUS_PLACEHOLDERS)
                         Label(strings.movingInterval, h("movingInterval"))
                         ChipRow(
@@ -721,7 +708,7 @@ fun SettingsScreen(
                             }
                             HorizontalDivider()
                             Label(strings.trackAddress, h("trackAddress"))
-                            HttpTargetEditor(config.trackTarget, HTTP_FORM_EXAMPLE, strings, onTest = { runTest(TestKind.TRACKING, it) }) { t -> repo.update { it.copy(trackTarget = t) } }
+                            HttpTargetEditor(config.trackTarget, listOf(strings.insertExample to HTTP_FORM_EXAMPLE), strings, onTest = { runTest(TestKind.TRACKING, it) }) { t -> repo.update { it.copy(trackTarget = t) } }
                             LabeledSwitch(strings.trackAnyCertificate, h("trackAnyCertificate"), config.trackTrustAnyCertificate) { on ->
                                 repo.update { it.copy(trackTrustAnyCertificate = on) }
                             }
@@ -764,7 +751,7 @@ fun SettingsScreen(
                 item {
                     SettingsSection(strings.remote, h("remote"), Icons.Filled.SettingsRemote, SectionBrown) {
                         Label(strings.commandsUrl, h("commandsUrl"))
-                        HttpTargetEditor(config.commands, COMMANDS_EXAMPLE, strings, onTest = { runTest(TestKind.COMMANDS, it) }) { t -> repo.update { it.copy(commands = t) } }
+                        HttpTargetEditor(config.commands, listOf(strings.insertExample to COMMANDS_EXAMPLE), strings, onTest = { runTest(TestKind.COMMANDS, it) }) { t -> repo.update { it.copy(commands = t) } }
                         Label(strings.pollMinutes, h("pollMinutes"))
                         ChipRow(
                             options = listOf(1, 2, 5, 15),
@@ -778,7 +765,7 @@ fun SettingsScreen(
                         }
                         if (config.remoteConfigEnabled) {
                             Label(strings.remoteConfigUrl, h("remoteConfigUrl"))
-                            HttpTargetEditor(config.remoteConfig, REMOTE_CONFIG_EXAMPLE, strings, onTest = { runTest(TestKind.REMOTE_SETTINGS, it) }) { t -> repo.update { it.copy(remoteConfig = t) } }
+                            HttpTargetEditor(config.remoteConfig, listOf(strings.insertExample to REMOTE_CONFIG_EXAMPLE), strings, onTest = { runTest(TestKind.REMOTE_SETTINGS, it) }) { t -> repo.update { it.copy(remoteConfig = t) } }
                             Label(strings.pollMinutes, h("pollMinutes"))
                             ChipRow(
                                 options = listOf(15, 60, 240, 1440),
@@ -797,7 +784,7 @@ fun SettingsScreen(
                     SettingsSection(strings.appUpdates, h("appUpdates"), Icons.Filled.SystemUpdate, SectionBlue) {
                         Text("${strings.currentVersion}: v${com.robertosclee.seniorlauncher.BuildConfig.VERSION_CODE}", fontSize = 16.sp)
                         Label(strings.updatesHint, h("updatesHint"))
-                        HttpTargetEditor(config.updates, UPDATES_EXAMPLE, strings, onTest = { runTest(TestKind.UPDATES, it) }) { t -> repo.update { it.copy(updates = t) } }
+                        HttpTargetEditor(config.updates, listOf(strings.insertExample to UPDATES_EXAMPLE), strings, onTest = { runTest(TestKind.UPDATES, it) }) { t -> repo.update { it.copy(updates = t) } }
                         PermissionButton(strings.permInstall, h("permInstall"), Permissions.canInstallUpdates(context) || DeviceOwner.isOwner(context)) {
                             Permissions.openInstallSettings(context)
                         }
@@ -966,14 +953,14 @@ private val OnlineColors = listOf(0xFF00E5FF, 0xFF00E676, 0xFF2979FF, 0xFFFFEA00
 private const val COMMANDS_EXAMPLE = """{
   "url": "https://homeassistant.example.com/api/states/input_text.senior_phone_command",
   "headers": {
-    "Authorization": "Bearer LONG-LIVED-TOKEN"
+    "Authorization": "%AUTHORIZATION"
   }
 }"""
 
 private const val UPDATES_EXAMPLE = """{
   "url": "https://api.github.com/repos/robertosclee/android_launcher_senior/releases/latest",
   "headers": {
-    "Authorization": "Bearer github_pat_READ-ONLY-TOKEN"
+    "Authorization": "%AUTHORIZATION"
   }
 }"""
 
@@ -995,15 +982,6 @@ private fun parseTarget(context: Context, text: String, strings: Strings): HttpT
         return null
     }
     return parsed.copy(url = parsed.url.trim(), headers = parsed.headers.mapKeys { it.key.trim() }.mapValues { it.value.trim() })
-}
-
-/** "Test" button: sends the request in the box (saved or not) and shows the full result. */
-@Composable
-private fun TestButton(strings: Strings, text: () -> String, onTest: (HttpTarget) -> Unit) {
-    val context = LocalContext.current
-    OutlinedButton(onClick = { parseTarget(context, text(), strings)?.let(onTest) }) {
-        Text(strings.test, fontSize = 16.sp)
-    }
 }
 
 /** Window with the full request / response of a Test, selectable and copyable. */
@@ -1034,19 +1012,28 @@ private fun TestResultDialog(result: String, strings: Strings, onDismiss: () -> 
     )
 }
 
-/** Text box for a URL + headers JSON, with Save, "insert example" and (optional) Test. */
+/** The JSON shown in the box: everything except the keys, which have their own fields. */
+private fun targetJson(target: HttpTarget): String =
+    HttpJson.encodeToString(HttpTarget.serializer(), target.copy(keys = null))
+
+/** Text box for a URL + headers JSON and fields for its keys, with Save, Test and "insert example". */
 @Composable
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 private fun HttpTargetEditor(
     value: HttpTarget?,
-    example: String,
+    /** Button text to JSON. */
+    examples: List<Pair<String, String>>,
     strings: Strings,
-    onTest: ((HttpTarget) -> Unit)? = null,
+    onTest: (HttpTarget) -> Unit,
     onSave: (HttpTarget?) -> Unit,
 ) {
     val context = LocalContext.current
-    var text by remember(value) {
-        mutableStateOf(value?.let { HttpJson.encodeToString(HttpTarget.serializer(), it) } ?: "")
+    var text by remember(value) { mutableStateOf(value?.takeIf { it.url.isNotBlank() }?.let(::targetJson) ?: "") }
+    var keys by remember(value) { mutableStateOf(value?.keys ?: AccessKeys()) }
+    val toast: (String) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+    /** What is on the screen now, saved or not. */
+    val current: () -> HttpTarget? = {
+        parseTarget(context, text, strings)?.copy(keys = keys.trimmed().takeUnless { it.isEmpty() })
     }
     OutlinedTextField(
         value = text,
@@ -1057,11 +1044,48 @@ private fun HttpTargetEditor(
         modifier = Modifier.fillMaxWidth(),
     )
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = {
+            parseTarget(context, text, strings)?.let { target ->
+                val found = target.keysInHeaders()
+                KeyHeader.entries.filter { found[it].isNotBlank() }.forEach { keys = keys.with(it, found[it]) }
+                toast(if (found.isEmpty()) strings.keysNone else strings.keysCopied)
+            }
+        }) { Text(strings.keysFromJson, fontSize = 16.sp) }
+        OutlinedButton(onClick = {
+            parseTarget(context, text, strings)?.let { target ->
+                val found = target.keysInHeaders()
+                // A key that is only in the JSON moves to its field, so it is never lost.
+                KeyHeader.entries.filter { keys[it].isBlank() }.forEach { keys = keys.with(it, found[it]) }
+                if (!found.isEmpty()) text = targetJson(target.withPlaceholders())
+                toast(if (found.isEmpty()) strings.keysNone else strings.keysRemoved)
+            }
+        }) { Text(strings.keysRemove, fontSize = 16.sp) }
+        examples.forEach { (label, json) ->
+            OutlinedButton(onClick = { text = json }) { Text(label, fontSize = 16.sp) }
+        }
+    }
+    KeyHeader.entries.forEach { key ->
+        OutlinedTextField(
+            value = keys[key],
+            onValueChange = { typed -> keys = keys.with(key, typed.filterNot { it == '\n' || it == '\r' }) },
+            label = { Text(key.header) },
+            placeholder = if (key == KeyHeader.AUTHORIZATION) ({ Text("Bearer …") }) else null,
+            singleLine = true,
+            keyboardOptions = JsonKeyboard,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    SettingsHelp.text(strings.locale, "accessKeys")?.let { HelpText(it) }
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = {
-            if (text.isBlank()) onSave(null) else parseTarget(context, text, strings)?.let(onSave)
+            if (text.isBlank()) {
+                // Keys typed before there is an address are kept; without an address nothing is sent.
+                onSave(keys.trimmed().takeUnless { it.isEmpty() }?.let { HttpTarget(url = "", keys = it) })
+            } else {
+                current()?.let(onSave)
+            }
         }) { Text(strings.save) }
-        if (onTest != null) TestButton(strings, { text }, onTest)
-        OutlinedButton(onClick = { text = example }) { Text(strings.insertExample, fontSize = 16.sp) }
+        OutlinedButton(onClick = { current()?.let(onTest) }) { Text(strings.test, fontSize = 16.sp) }
     }
 }
 
@@ -1115,9 +1139,9 @@ private fun EditReminderDialog(initial: Reminder, strings: Strings, onSave: (Rem
 private const val HTTP_EXAMPLE = """{
   "url": "https://homeassistant.example.com/api/webhook/senior-phone-CHANGE-ME",
   "headers": {
-    "CF-Access-Client-Id": "xxxxxxxx.access",
-    "CF-Access-Client-Secret": "xxxxxxxxxxxxxxxx",
-    "Authorization": "Bearer xxxxxxxxxxxxxxxx"
+    "CF-Access-Client-Id": "%CF_ACCESS_CLIENT_ID",
+    "CF-Access-Client-Secret": "%CF_ACCESS_CLIENT_SECRET",
+    "Authorization": "%AUTHORIZATION"
   }
 }"""
 
@@ -1448,8 +1472,8 @@ private val JsonKeyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardT
 private const val HTTP_FORM_EXAMPLE = """{
   "url": "https://homeassistant.example.com/api/webhook/senior-phone-CHANGE-ME",
   "headers": {
-    "CF-Access-Client-Id": "xxxxxxxx.access",
-    "CF-Access-Client-Secret": "xxxxxxxxxxxxxxxx"
+    "CF-Access-Client-Id": "%CF_ACCESS_CLIENT_ID",
+    "CF-Access-Client-Secret": "%CF_ACCESS_CLIENT_SECRET"
   },
   "body": "dev_id=senior_phone&latitude=%gl_latitude&longitude=%gl_longitude&accuracy=%gl_coordinates_accuracy&battery=%BATT&event=%event"
 }"""

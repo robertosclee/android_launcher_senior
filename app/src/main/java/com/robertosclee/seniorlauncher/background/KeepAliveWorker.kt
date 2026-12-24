@@ -24,7 +24,7 @@ class KeepAliveWorker(context: Context, params: WorkerParameters) : CoroutineWor
         )
         val forced = tags.contains(Scheduler.TAG_NOW)
         val due = System.currentTimeMillis() - Maintenance.lastPostMillis(ctx) > 55 * 60_000L
-        if (config.heartbeat != null && (forced || (due && config.reportsEnabled))) {
+        if (!config.heartbeat?.url.isNullOrBlank() && (forced || (due && config.reportsEnabled))) {
             val ok = Maintenance.postStatus(ctx, config, if (forced) "manual" else "hourly", GuardianService.lastLocation, false, problems)
             return if (ok) Result.success() else Result.retry()
         }

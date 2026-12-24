@@ -64,6 +64,8 @@ data class HttpTarget(
      * %gl_latitude or %BATT (see Maintenance.statusRequest). Null = the full JSON report.
      */
     val body: String? = null,
+    /** Filled in on the settings screen; sent as headers, see [requestHeaders]. */
+    val keys: AccessKeys? = null,
 )
 
 /** A daily (or some-days) pop-up, e.g. "Take your blue pill". */

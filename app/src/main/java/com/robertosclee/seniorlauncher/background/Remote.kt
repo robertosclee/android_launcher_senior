@@ -7,6 +7,7 @@ import android.os.BatteryManager
 import android.util.Log
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.config.LauncherConfig
+import com.robertosclee.seniorlauncher.config.keepKeysOf
 import com.robertosclee.seniorlauncher.ui.AlertActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -141,7 +142,7 @@ object RemoteConfigSync {
         heartbeat = remote.heartbeat ?: local.heartbeat,
         trackTarget = remote.trackTarget ?: local.trackTarget,
         photoFolders = remote.photoFolders.ifEmpty { local.photoFolders },
-    )
+    ).keepKeysOf(local)
 
     private fun skipped(ctx: Context): String {
         EventLog.add(ctx, LogKind.SETTINGS, "Remote settings: skipped, switched off")

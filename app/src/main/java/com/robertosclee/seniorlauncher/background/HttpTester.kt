@@ -4,6 +4,7 @@ import com.robertosclee.seniorlauncher.UserAgent
 import android.content.Context
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.config.HttpTarget
+import com.robertosclee.seniorlauncher.config.requestHeaders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -40,9 +41,9 @@ object HttpTester {
             null
         }
         val headers = when (kind) {
-            TestKind.UPDATES -> target.headers + ("Accept" to "application/vnd.github+json")
-            TestKind.STATUS, TestKind.TRACKING -> mapOf("Content-Type" to status!!.contentType) + target.headers
-            else -> mapOf("Accept" to "application/json, text/plain") + target.headers
+            TestKind.UPDATES -> target.requestHeaders() + ("Accept" to "application/vnd.github+json")
+            TestKind.STATUS, TestKind.TRACKING -> mapOf("Content-Type" to status!!.contentType) + target.requestHeaders()
+            else -> mapOf("Accept" to "application/json, text/plain") + target.requestHeaders()
         }
         val body = status?.body
         val method = if (body != null) "POST" else "GET"

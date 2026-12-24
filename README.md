@@ -92,6 +92,7 @@ Some brands (Xiaomi, some Huawei) add extra blocks to `dpm`; Samsung and Pixel w
   Android 17 ignores volume changes from background apps, so the volume is also fixed every time the
   home screen is shown.
 - **Status report** settings are JSON: `{"url": "...", "headers": {"CF-Access-Client-Id": "...", "CF-Access-Client-Secret": "...", "Authorization": "Bearer ..."}}`.
+  See [Access keys](#access-keys) to keep the keys out of the JSON.
 - **Calls**: big green Answer / red Decline buttons for phone and WhatsApp calls. Needs, in
   Settings → Calls → Permissions: *Notification access* (WhatsApp calls), *Display over other apps*
   (to show the screen) and preferably *No battery restrictions*.
@@ -143,6 +144,17 @@ The phone checks every minute and runs a new value once (ignored if older than 1
 Also accepted: plain text, or `{"command": "message", "text": "...", "id": "1"}`.
 Each command is confirmed with event `command_received`; OK/Stop send `message_ack` / `ring_stopped`.
 
+### Access keys
+Every JSON box (status report, location tracking, commands, remote settings, app updates) has its own
+fields for `CF-Access-Client-Id`, `CF-Access-Client-Secret` and `Authorization` (the whole value,
+including `Bearer `). A filled-in field is always sent and wins over the JSON.
+- **Copy keys from JSON to fields** fills the fields with the values in the box.
+- **Remove keys from JSON** replaces them with `%CF_ACCESS_CLIENT_ID`, `%CF_ACCESS_CLIENT_SECRET` and
+  `%AUTHORIZATION`. A key that was only in the JSON moves to its field first. Press Save afterwards.
+- A placeholder whose field is empty is not sent.
+- "Copy settings" still contains the keys (as `"keys"`), so treat that text as secret. A remote settings
+  file may leave them out: the phone keeps its own keys as long as the address is on the same server.
+
 ### Remote settings
 Remote settings URL (GET) returns the same JSON as "Copy settings". Fetched every N minutes (and with
 `reload_config`); applied only when changed. Status/commands URLs and photo folders are kept from the
@@ -187,8 +199,8 @@ One-time setup:
 2. **Read-only token** (the repository is private): GitHub → Settings → Developer settings →
    Fine-grained tokens → Generate: only this repository, permission *Contents: Read-only*.
 3. On the phone: Settings → App updates → paste
-   `{"url": "https://api.github.com/repos/robertosclee/android_launcher_senior/releases/latest", "headers": {"Authorization": "Bearer <token>"}}`,
-   Save, tap *Allow installing updates*, then *Check for update now*.
+   `{"url": "https://api.github.com/repos/robertosclee/android_launcher_senior/releases/latest", "headers": {}}`,
+   type `Bearer <token>` in the *Authorization* field, Save, tap *Allow installing updates*, then *Check for update now*.
 Events sent to the status URL: `update_started`, `updated`, `update_failed`.
 
 ### Install on a new phone
