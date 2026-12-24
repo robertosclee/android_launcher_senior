@@ -870,6 +870,8 @@ fun SettingsScreen(
                 item {
                     val s = RemoteChoiceStrings.of(strings.locale)
                     SettingsSection(s.title, s.help, Icons.Filled.SettingsRemote, SectionBrown) {
+                        RemoteUpdateSettings(config, strings)
+                        HorizontalDivider()
                         RemoteChoice(config, strings, repo)
                     }
                 }

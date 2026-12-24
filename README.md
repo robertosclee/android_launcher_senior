@@ -168,10 +168,14 @@ Switch **Use remote settings** (Settings → Remote) off to stop the downloads; 
 downloads the file after 30 seconds.
 
 **What remote settings may change** (Settings → System): tick per group, or per setting inside a group, what follows
-the remote file. Everything is ticked at first. A setting without a tick stays as it is on the phone, also when the
-file contains it. The remote file cannot change these choices (`remoteKeep` in the JSON: the names of the settings
-that are kept). A ticked setting that is missing from the file goes back to its default, apart from the addresses,
-photo folders and albums mentioned above.
+the remote file. A setting without a tick stays as it is on the phone, also when the file contains it. Settings that
+belong to this phone are not ticked at first, and ticking one shows a warning: buttons (they contain contacts), hidden
+calendars, favourite contacts, contact photo repository, photo folders, SOS, all addresses with their keys, trust any
+certificate, and the PIN. The list is `BestKeptOnPhone` in `RemoteKeep.kt`. The remote file cannot change these choices
+(`remoteChoice` in the JSON). A ticked setting that is missing from the file goes back to its default, except photo albums.
+- **Update from remote now** downloads the file right away.
+- **Changes by remote settings** lists when a download changed something, with old and new values (the last 100; keys
+  and the PIN are never shown). A download that changes nothing is not logged, here nor in the Log tile.
 
 **Settings as JSON** (Settings → System): shows the current settings, with the PIN, keys and header values hidden
 until *Show PIN and keys* is switched on. Text with hidden values is refused by "Paste settings" and as remote file;

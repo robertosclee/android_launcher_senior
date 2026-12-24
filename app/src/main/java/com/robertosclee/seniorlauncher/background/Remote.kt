@@ -9,6 +9,7 @@ import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import com.robertosclee.seniorlauncher.config.keepChosenOf
 import com.robertosclee.seniorlauncher.config.keepKeysOf
+import com.robertosclee.seniorlauncher.config.settingChanges
 import com.robertosclee.seniorlauncher.ui.AlertActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -117,6 +118,7 @@ object RemoteCommands {
 /** Downloads the settings JSON from the "remote settings" URL and applies it when it changed. */
 object RemoteConfigSync {
     private const val PREFS = "remote"
+    private const val UNCHANGED = "OK, unchanged"
 
     /** Returns a short result text for the settings screen. */
     suspend fun fetch(ctx: Context): String {
@@ -130,9 +132,11 @@ object RemoteConfigSync {
         val local = repo.config.value
         if (!local.remoteConfigEnabled) return skipped(ctx)
         val merged = merge(local, remote)
-        if (merged == local) return save(ctx, "OK, unchanged")
+        if (merged == local) return save(ctx, UNCHANGED)
         repo.update { merged }
-        return save(ctx, "OK, updated")
+        val changes = settingChanges(local, merged)
+        RemoteChanges.add(ctx, changes)
+        return save(ctx, "OK, updated: " + changes.joinToString { it.key })
     }
 
     /**
@@ -155,7 +159,8 @@ object RemoteConfigSync {
 
     private fun save(ctx: Context, text: String): String {
         val line = "${Instant.now()} $text"
-        EventLog.add(ctx, if (text.startsWith("OK")) LogKind.SETTINGS else LogKind.PROBLEM, "Remote settings: $text")
+        // Every hour "nothing changed" would only hide what matters in the log.
+        if (text != UNCHANGED) EventLog.add(ctx, if (text.startsWith("OK")) LogKind.SETTINGS else LogKind.PROBLEM, "Remote settings: $text")
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("last_config", line).apply()
         return line
     }
