@@ -157,7 +157,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
             Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(gap.coerceAtLeast(4.dp)),
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
-            val photoInGrid = config.photoFolders.isNotEmpty() && config.photoWidth in 1 until columns + 1
+            val photoInGrid = config.hasPhotos() && config.photoWidth in 1 until columns + 1
             // A missed call takes the place of the photos. Its two buttons do not fit in a very small slideshow.
             val missed = missedCalls.firstOrNull()
             val photoEntry = GridEntry(
@@ -224,7 +224,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
                             waiting += photoEntry
                         } else if (missed != null) {
                             missedTile(Modifier.fillMaxWidth().heightIn(min = 240.dp))
-                        } else if (config.photoFolders.isNotEmpty()) {
+                        } else if (config.hasPhotos()) {
                             PhotoSlideshow(config, strings, flip, Modifier.fillMaxWidth().height(240.dp))
                         }
                         if (hasContacts) waiting += GridEntry(CONTACTS_KEY, 1, 1, null)

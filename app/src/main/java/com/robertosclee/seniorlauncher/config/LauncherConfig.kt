@@ -157,6 +157,10 @@ data class LauncherConfig(
     // --- photos ---
     /** Storage Access Framework tree URIs of the photo folders. */
     val photoFolders: List<String> = emptyList(),
+    /** Links of shared Google Photos albums, see SharedAlbums. */
+    val photoAlbums: List<String> = emptyList(),
+    /** Photos added in the last month come by more often than older ones. */
+    val photoPreferRecent: Boolean = true,
     /** Old single-folder setting; migrated into [photoFolders] on load. */
     val photoFolder: String? = null,
     /** App opened when the slideshow is tapped. Null = Google Photos if installed. */
@@ -237,6 +241,9 @@ data class LauncherConfig(
     /** E-reader and Ink started out as light themes, the others as dark ones. */
     fun colorModeOrDefault(): ColorMode =
         colorMode ?: if (theme == AppTheme.EREADER || theme == AppTheme.INK) ColorMode.LIGHT else ColorMode.DARK
+
+    /** There is a slideshow on the home screen. */
+    fun hasPhotos(): Boolean = photoFolders.isNotEmpty() || photoAlbums.isNotEmpty()
 
     /** [homeOrder] with every part exactly once. */
     fun sections(): List<HomeSection> = (homeOrder + HomeSection.entries).distinct() - HomeSection.FAVORITES

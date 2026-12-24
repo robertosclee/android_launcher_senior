@@ -175,7 +175,7 @@ downloads the file after 30 seconds.
   the sky: orange = sunny, blue = partly cloudy, grey = cloudy, deep blue = rain, purple = thunder.
 - Tapping the slideshow opens the photo that is on screen (in the chosen photo app).
 - Photos are picked with a secure random generator and skip the last 2/3 of the collection that was
-  shown, so every photo comes by before one repeats (remembered across restarts).
+  shown (recently added and older photos separately), so every photo comes by before one repeats (remembered across restarts).
 - Web page tiles show "Changed: dd-MM-yyyy HH:mm": the moment the phone first saw the current text
   (Google's "Publish to web" page doesn't show an edit date itself).
 
@@ -367,6 +367,18 @@ Settings → Contacts.
   *Contents: read-only*. Settings JSON: `contactPhotoRepo`.
 - The photos and the choices are kept on the phone (`files/contact_photos`), not in the settings JSON, so downloaded
   settings do not change them. Do not put family photos in this repository: it is public.
+
+## Shared Google Photos albums
+Settings → Photos → *Shared Google Photos albums*: paste the link of an album (in Google Photos: Share → Create link).
+The photos come by in the slideshow, together with those from the folders.
+- The link must work without signing in: **anyone who has it can see the album**. Do not put links in this repository.
+- Google closed its official access to shared albums in 2025, so the app reads the album's web page. It can stop
+  working when Google changes that page; the photos that are already on the phone then stay.
+- The list is read every 3 hours, only on Wi-Fi. A photo is downloaded when it is first shown and kept (up to 500 MB),
+  so the slideshow goes on without internet. Videos are skipped.
+- **Show recently added more often**: photos added in the last 30 days (for folders: files changed in the last 30 days)
+  come by up to 5 times as often; older photos keep at least half of the time while they are the majority.
+- Settings JSON: `photoAlbums`, `photoPreferRecent`.
 
 ## Display options and settings tabs
 - **Settings** has 12 coloured tabs, all visible at once: Look, Home, Buttons, Contacts, Photos, Time and weather,

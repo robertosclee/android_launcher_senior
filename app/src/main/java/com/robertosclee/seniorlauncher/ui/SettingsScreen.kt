@@ -129,6 +129,7 @@ import com.robertosclee.seniorlauncher.config.TileSpacings
 import com.robertosclee.seniorlauncher.config.TileType
 import com.robertosclee.seniorlauncher.i18n.SettingsHelp
 import com.robertosclee.seniorlauncher.i18n.ContactPhotoStrings
+import com.robertosclee.seniorlauncher.i18n.SharedAlbumStrings
 import com.robertosclee.seniorlauncher.i18n.Strings
 import java.util.UUID
 import androidx.compose.runtime.rememberCoroutineScope
@@ -466,6 +467,9 @@ fun SettingsScreen(
                             }
                         }
                         OutlinedButton(onClick = { pickFolder.launch(null) }) { Text(strings.addPhotoFolder) }
+                        LabeledSwitch(SharedAlbumStrings.of(strings.locale).preferRecent, h("photoRecent"), config.photoPreferRecent) { on ->
+                            repo.update { it.copy(photoPreferRecent = on) }
+                        }
                         AppSetting(strings.photoApp, h("photoApp"), config.photoAppPackage ?: "com.google.android.apps.photos") { appPickTarget = "photo" }
                         Label(strings.photoWidthLabel, h("photoSize"))
                         ChipRow(
@@ -490,6 +494,12 @@ fun SettingsScreen(
                             label = { it.toString() },
                             onSelect = { n -> repo.update { it.copy(photoIntervalSeconds = n) } },
                         )
+                    }
+                }
+                item {
+                    val s = SharedAlbumStrings.of(strings.locale)
+                    SettingsSection(s.title, s.help, Icons.Filled.PhotoLibrary, SectionPink) {
+                        SharedAlbumSettings(config, strings, repo)
                     }
                 }
             }
