@@ -298,5 +298,10 @@ Settings → Safety. Tap the red SOS tile twice and the phone:
 - **Text size** (Look): 85–150%, on top of the phone's own font size. **24-hour clock** (Time and weather): on by default.
 - **Space between tiles** (Home): 0–24 dp.
 - **Flashlight** button at the bottom, next to Apps (Home → Buttons at the bottom). One tap on, one tap off.
+- **Sound off** button at the bottom (Home → Buttons at the bottom): no ringtone, notification or media sound for one
+  hour; the phone goes to vibrate. If that hour ends at night (Sound → sleep and wake time), the sound stays off until
+  the wake time. The button shows when the sound comes back; another tap brings it back at once. Alarms and the
+  remote `ring` command still sound, reminders only show. The remote `volume` command ends it early. Meanwhile
+  the status report has `sound_off_until`.
 - **Settings shortcut**: while USB debugging is on, the top bar shows "USB" with a gear that opens the settings
   without PIN. Switch USB debugging off when the phone goes back to its user.

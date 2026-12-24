@@ -63,8 +63,12 @@ object Maintenance {
         return secs * 1000L + 1000
     }
 
-    /** Returns a short problem description, or null when everything was set. */
+    /**
+     * Returns a short problem description, or null when everything was set. Does nothing while the sound is
+     * switched off with the "Sound off" button; [force] ends that.
+     */
     fun applyVolume(ctx: Context, config: LauncherConfig, force: Boolean = false): String? {
+        if (force) SoundOff.end(ctx) else if (SoundOff.isActive(ctx, config)) return null
         if (!config.autoVolume && !force) return null
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -244,6 +248,7 @@ object Maintenance {
                 AudioManager.RINGER_MODE_VIBRATE -> "vibrate"
                 else -> "normal"
             })
+            SoundOff.until.value?.let { put("sound_off_until", Instant.ofEpochMilli(it).toString()) }
             put("night_mode", isNight(config))
             put("wifi_enabled", wm.isWifiEnabled)
             put("airplane_mode", isAirplaneMode(ctx))

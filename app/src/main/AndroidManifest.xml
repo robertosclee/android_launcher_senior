@@ -159,6 +159,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".background.SoundOnReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".background.UpdateStatusReceiver"
             android:exported="false" />
 

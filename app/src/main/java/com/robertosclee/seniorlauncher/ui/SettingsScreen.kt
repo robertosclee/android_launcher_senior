@@ -262,6 +262,7 @@ fun SettingsScreen(
                 item {
                     SettingsSection(strings.secBottomButtons, null, Icons.Filled.Apps, SectionOrange) {
                         LabeledSwitch(strings.showFlashlight, h("showFlashlight"), config.showFlashlight) { on -> repo.update { it.copy(showFlashlight = on) } }
+                        LabeledSwitch(strings.showSoundOff, h("showSoundOff"), config.showSoundOff) { on -> repo.update { it.copy(showSoundOff = on) } }
                         LabeledSwitch(strings.showBottomButtons, h("showBottomButtons"), config.showBottomButtons) { on -> repo.update { it.copy(showBottomButtons = on) } }
                         LabeledSwitch(strings.allAppsOnlySelected, h("allAppsOnlySelected"), config.allAppsOnlySelected) { on ->
                             repo.update { it.copy(allAppsOnlySelected = on) }

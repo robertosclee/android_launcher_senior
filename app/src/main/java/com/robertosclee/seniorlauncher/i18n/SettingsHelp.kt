@@ -56,6 +56,12 @@ object SettingsHelp {
             "按一下開燈，再按一下關燈。",
             "按一下开灯，再按一下关灯。",
         ),
+        "showSoundOff" to listOf(
+            "One tap turns off ringing, notifications and media for an hour; the phone still vibrates. If the hour ends at night, the sound comes back at the wake time. Another tap turns it on right away.",
+            "Eén tik zet beltoon, meldingen en media een uur uit; de telefoon trilt nog wel. Eindigt het uur 's nachts, dan komt het geluid terug op de opstatijd. Nog een tik zet het meteen weer aan.",
+            "按一下，鈴聲、通知和媒體靜音一小時；手機仍會震動。如果一小時後是晚上，聲音會在起床時間恢復。再按一下立即恢復聲音。",
+            "按一下，铃声、通知和媒体静音一小时；手机仍会震动。如果一小时后是晚上，声音会在起床时间恢复。再按一下立即恢复声音。",
+        ),
         "theme" to listOf(
             "Default: flat coloured tiles. Keys: tiles with a darker edge, like buttons. HUD: glowing outlines. E-reader: soft, frosted colours. Ink: ink on paper with muted, frosted colours. They all work the same.",
             "Standaard: vlakke gekleurde tegels. Toetsen: tegels met een donkere rand, als knoppen. HUD: lichtgevende randen. E-reader: matte, zachte kleuren. Inkt: inkt op papier met gedempte, matte kleuren. Ze werken allemaal hetzelfde.",

@@ -123,6 +123,8 @@ data class LauncherConfig(
     val showBottomButtons: Boolean = true,
     /** Flashlight on/off button at the bottom, next to "All apps". */
     val showFlashlight: Boolean = true,
+    /** "Sound off" button at the bottom: silent for an hour, or until [wakeTime] when that hour ends at night. */
+    val showSoundOff: Boolean = true,
     /** Order of the home-screen parts; parts missing here are added at the end. */
     val homeOrder: List<HomeSection> = HomeSection.entries.toList(),
     /** "All apps" lists only [allAppsSelected] instead of every installed app. */

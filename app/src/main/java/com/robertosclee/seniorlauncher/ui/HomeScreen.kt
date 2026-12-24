@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.FlashlightOff
@@ -71,7 +73,10 @@ import com.robertosclee.seniorlauncher.config.HomeSection
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import com.robertosclee.seniorlauncher.config.Tile
 import com.robertosclee.seniorlauncher.config.TileType
+import com.robertosclee.seniorlauncher.background.SoundOff
 import com.robertosclee.seniorlauncher.i18n.Strings
+import com.robertosclee.seniorlauncher.i18n.formatTime
+import com.robertosclee.seniorlauncher.i18n.timePattern
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -253,7 +258,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
     }
 }
 
-/** Flashlight and "All apps", next to each other. */
+/** Flashlight and "All apps" next to each other, and "Sound off" below them: its text needs the full width. */
 @Composable
 private fun BottomButtons(config: LauncherConfig, strings: Strings, gap: Dp, onAllApps: () -> Unit) {
     val torch = if (config.showFlashlight) rememberFlashlight() else null
@@ -275,10 +280,35 @@ private fun BottomButtons(config: LauncherConfig, strings: Strings, gap: Dp, onA
         } else null,
     )
     if (buttons.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(gap)) { buttons.forEach { it(Modifier.weight(1f)) } }
+    // Also shown when the button is switched off in settings while the sound is still off.
+    val soundOffUntil by SoundOff.until.collectAsState()
+    if (config.showSoundOff || soundOffUntil != null) SoundOffButton(config, strings, soundOffUntil)
+}
+
+/** One tap: sound off for an hour. Then it shows when the sound comes back; another tap brings it back now. */
+@Composable
+private fun SoundOffButton(config: LauncherConfig, strings: Strings, until: Long?) {
+    val context = LocalContext.current
+    val timeFormat = timePattern(LocalUse24Hour.current, strings.locale)
+    HalfButton(
+        if (until != null) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+        if (until != null) strings.soundOffUntil.format(formatTime(until, timeFormat, strings.locale)) else strings.soundOff,
+        Modifier.fillMaxWidth(),
+        color = if (until != null) SoundOffColor else ButtonColor,
+        on = until != null,
+        onClick = {
+            if (until != null) {
+                SoundOff.stop(context, config)
+            } else if (!SoundOff.start(context, config)) {
+                Toast.makeText(context, strings.soundOffFailed, Toast.LENGTH_LONG).show()
+            }
+        },
+    )
 }
 
 private val ButtonColor = Color(0xFF3A3A3A)
 private val FlashlightColor = Color(0xFFB26A00)
+private val SoundOffColor = Color(0xFFB3261E)
 
 /** Half-height wide button under the tiles. [on] is for switches: whether it is on now. */
 @Composable
