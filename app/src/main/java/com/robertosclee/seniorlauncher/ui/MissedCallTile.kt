@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.robertosclee.seniorlauncher.actions.DeviceQueries
 import com.robertosclee.seniorlauncher.actions.TileLauncher
 import com.robertosclee.seniorlauncher.calls.MissedCall
 import com.robertosclee.seniorlauncher.i18n.CallStrings
@@ -127,8 +126,7 @@ fun MissedCallTile(
 
 @Composable
 private fun CallerPhoto(contactId: Long?, modifier: Modifier) {
-    val context = LocalContext.current
-    val photo = remember(contactId) { contactId?.let { DeviceQueries.contactPhoto(context, it) } }
+    val photo = rememberContactPhoto(contactId)
     Box(modifier.clip(CircleShape).background(Color(0xFF37474F)), contentAlignment = Alignment.Center) {
         if (photo != null) {
             Image(photo, null, contentScale = ContentScale.Crop, colorFilter = LocalSkin.current.imageFilter, modifier = Modifier.fillMaxSize())

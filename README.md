@@ -339,6 +339,19 @@ Settings → Contacts → Calls.
   ringing that stops without an answer, or WhatsApp's own "missed call" notification. This also works with the big
   call buttons switched off. A call declined on WhatsApp's own screen, or answered on another device, may show as missed.
 
+## Contact photos
+Settings → Contacts.
+- **Contact photos**: per contact, the photo from the phone's contacts or one from the photo library. It is shown on
+  the contact tiles, for missed calls and on the big call screen.
+- **Photo library**: add pictures and remove them. A sheet with several photos on an even background is cut into
+  separate photos (asks first). Every photo is cut to a square. Adding never replaces a photo that is there.
+- **Photos from GitHub**: downloads new pictures (JPG, PNG, WebP) from the top folder of a repository, four times a
+  day. Sheets are cut without asking. Pictures removed there stay on the phone; photos removed on the phone only come
+  back with *Save and download now*. For a private repository, make a fine-grained token for only that repository with
+  *Contents: read-only*. Settings JSON: `contactPhotoRepo`.
+- The photos and the choices are kept on the phone (`files/contact_photos`), not in the settings JSON, so downloaded
+  settings do not change them. Do not put family photos in this repository: it is public.
+
 ## Display options and settings tabs
 - **Settings** has 12 coloured tabs, all visible at once: Look, Home, Buttons, Contacts, Photos, Time and weather,
   Sound, Reminders, Safety, Reports, Remote, System. Each group of settings has its own colour.

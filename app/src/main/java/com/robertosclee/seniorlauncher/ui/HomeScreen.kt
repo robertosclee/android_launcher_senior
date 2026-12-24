@@ -478,12 +478,10 @@ internal fun TileButton(
 ) {
     val context = LocalContext.current
     val iconPx = with(LocalDensity.current) { 96.dp.roundToPx() }
-    val image: ImageBitmap? = remember(tile.packageName, tile.contactId) {
-        when (tile.type) {
-            TileType.APP -> tile.packageName?.let { DeviceQueries.appIcon(context, it, iconPx) }
-            TileType.CONTACT -> tile.contactId?.let { DeviceQueries.contactPhoto(context, it) }
-            TileType.WEB, TileType.SOS, TileType.CALENDAR, TileType.LOG -> null
-        }
+    val image: ImageBitmap? = when (tile.type) {
+        TileType.APP -> remember(tile.packageName) { tile.packageName?.let { DeviceQueries.appIcon(context, it, iconPx) } }
+        TileType.CONTACT -> rememberContactPhoto(tile.contactId)
+        TileType.WEB, TileType.SOS, TileType.CALENDAR, TileType.LOG -> null
     }
     val rotation by animateFloatAsState(if (armed) 180f else 0f, animationSpec = tween(400), label = "flip")
     val density = LocalDensity.current.density

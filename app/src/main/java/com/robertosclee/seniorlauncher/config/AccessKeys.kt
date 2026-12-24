@@ -100,4 +100,5 @@ fun LauncherConfig.keepKeysOf(local: LauncherConfig): LauncherConfig = copy(
     commands = commands?.keepKeysOf(local.commands),
     remoteConfig = remoteConfig?.keepKeysOf(local.remoteConfig),
     updates = updates?.keepKeysOf(local.updates),
+    contactPhotoRepo = contactPhotoRepo?.keepKeysOf(local.contactPhotoRepo),
 )
