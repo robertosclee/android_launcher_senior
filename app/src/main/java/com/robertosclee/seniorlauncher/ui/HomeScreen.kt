@@ -125,7 +125,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
     val missedCalls by MissedCalls.calls.collectAsState()
     val favorites by rememberFavorites(config.showFavorites)
     val contacts = remember(favorites, config) { contactTiles(favorites, config) }
-    val homeTiles = remember(config.tiles) { config.tiles.filter { it.type != TileType.CONTACT } }
+    val homeTiles = remember(config.tiles) { config.tiles.filter { it.type != TileType.CONTACT && it.type != TileType.LOG } }
     val badges by produceState(emptyMap<String, BadgeCounts>(), homeTiles, contacts, unread, badgeTick) {
         while (true) {
             value = withContext(Dispatchers.IO) {
@@ -184,8 +184,6 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
                     PhotoSlideshow(config, strings, flip, Modifier.fillMaxSize())
                 } else if (tile.type == TileType.CALENDAR) {
                     CalendarTile(tile, config, strings, compact = cellWidth < 110.dp, onOpen = { showAgenda = true })
-                } else if (tile.type == TileType.LOG) {
-                    LogTile(tile, strings, compact = cellWidth < 110.dp, onOpen = { showLog = true })
                 } else {
                     TileButton(
                         tile = tile,
@@ -254,13 +252,19 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
 
         // Below the scrolling part, so it is always in view.
         if (pinOffUntil != null) {
-            HalfButton(
-                Icons.Filled.Settings,
-                strings.settings,
-                Modifier.fillMaxWidth().padding(gap.coerceAtLeast(4.dp)),
-                color = SettingsButtonColor,
-                onClick = openSettings,
-            )
+            Column(Modifier.padding(gap.coerceAtLeast(4.dp)), verticalArrangement = Arrangement.spacedBy(gap)) {
+                // The log is for the one who looks after the phone, so it only shows together with this button.
+                config.tiles.firstOrNull { it.type == TileType.LOG }?.let {
+                    LogTile(it, strings, Modifier.fillMaxWidth(), onOpen = { showLog = true })
+                }
+                HalfButton(
+                    Icons.Filled.Settings,
+                    strings.settings,
+                    Modifier.fillMaxWidth(),
+                    color = SettingsButtonColor,
+                    onClick = openSettings,
+                )
+            }
         }
     }
 

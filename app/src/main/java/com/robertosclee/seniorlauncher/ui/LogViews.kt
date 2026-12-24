@@ -78,37 +78,35 @@ private fun whenText(time: Long, strings: Strings): String {
     return formatTime(time, if (today) pattern else "dd-MM $pattern", strings.locale)
 }
 
-/** Home-screen tile with the most recent background events. A tap opens the full log. */
+/** Tile with the most recent background events; its height setting decides how many. A tap opens the full log. */
 @Composable
-fun LogTile(tile: Tile, strings: Strings, compact: Boolean, onOpen: () -> Unit) = OnTile(Color(tile.color)) {
+fun LogTile(tile: Tile, strings: Strings, modifier: Modifier, onOpen: () -> Unit) = OnTile(Color(tile.color)) {
     val context = LocalContext.current
     val entries by remember { EventLog.entries(context) }.collectAsState()
-    val size = if (compact) 13.sp else 16.sp
     Column(
-        Modifier
-            .fillMaxSize()
+        modifier
             .keyTile(Color(tile.color))
             .clickable(onClick = onOpen)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.AutoMirrored.Filled.ListAlt, null, tint = tileIcon(Color(tile.color)), modifier = Modifier.size(if (compact) 20.dp else 24.dp))
+            Icon(Icons.AutoMirrored.Filled.ListAlt, null, tint = tileIcon(Color(tile.color)), modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(6.dp))
-            Text(tile.label, color = Ink, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(tile.label, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         if (entries.isEmpty()) {
-            Text(strings.logEmpty, color = Ink, fontSize = size)
+            Text(strings.logEmpty, color = Ink, fontSize = 16.sp)
         }
-        entries.take(8).forEach { e ->
+        entries.take((tile.height * 3).coerceIn(3, 8)).forEach { e ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val (icon, tint) = kindIcon(e.kind)
-                Icon(icon, null, tint = legible(tint), modifier = Modifier.size(if (compact) 14.dp else 18.dp))
+                Icon(icon, null, tint = legible(tint), modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(
                     whenText(e.time, strings) + ": " + e.text,
                     color = Ink,
-                    fontSize = size,
+                    fontSize = 16.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
