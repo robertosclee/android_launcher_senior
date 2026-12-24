@@ -783,7 +783,7 @@ fun SettingsScreen(
                         }
                         OutlinedButton(onClick = {
                             updateResult = "…"
-                            scope.launch { updateResult = Updater.check(context) }
+                            scope.launch { updateResult = Updater.check(context, manual = true) }
                         }) { Text(strings.checkUpdate) }
                         Text("${strings.lastRun}: ${updateResult ?: "–"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

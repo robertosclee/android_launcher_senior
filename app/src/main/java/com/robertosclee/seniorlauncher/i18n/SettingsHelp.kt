@@ -321,10 +321,10 @@ object SettingsHelp {
             "设置文件的网址；文件改变时手机会应用新设置。",
         ),
         "appUpdates" to listOf(
-            "Where the launcher looks for a newer version. It checks twice a day and installs it.",
-            "Waar de launcher naar een nieuwere versie zoekt. Hij kijkt twee keer per dag en installeert die.",
-            "啟動器尋找新版本的位置。每天檢查兩次並自動安裝。",
-            "启动器查找新版本的位置。每天检查两次并自动安装。",
+            "Where the launcher looks for a newer version, twice a day. If Android would ask for confirmation, nothing is shown and the update waits until you tap the button below.",
+            "Waar de launcher twee keer per dag naar een nieuwere versie zoekt. Als Android om bevestiging zou vragen, verschijnt er niets en wacht de update tot je op de knop hieronder tikt.",
+            "啟動器尋找新版本的位置，每天檢查兩次。如果 Android 需要確認，不會顯示任何畫面，更新會等到您按下方按鈕才安裝。",
+            "启动器查找新版本的位置，每天检查两次。如果 Android 需要确认，不会显示任何画面，更新会等到您点击下方按钮才安装。",
         ),
         "permInstall" to listOf(
             "Needed so the launcher can install its own updates.",

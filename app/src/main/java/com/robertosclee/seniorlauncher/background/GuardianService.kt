@@ -70,10 +70,14 @@ class GuardianService : Service() {
                     delay(3_000)
                     Maintenance.ensureWifiOn(context)
                 }
-                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> scope.launch {
-                    Maintenance.applyVolume(context, config)
-                    Maintenance.ensureWifiOn(context)
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
+                    PhoneUse.touch()
+                    scope.launch {
+                        Maintenance.applyVolume(context, config)
+                        Maintenance.ensureWifiOn(context)
+                    }
                 }
+                Intent.ACTION_SCREEN_OFF -> PhoneUse.touch()
                 TelephonyManager.ACTION_PHONE_STATE_CHANGED -> onPhoneState(intent)
             }
         }
@@ -96,6 +100,7 @@ class GuardianService : Service() {
             addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
             addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
             addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
             addAction(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
         }
@@ -152,6 +157,7 @@ class GuardianService : Service() {
                 val due = System.currentTimeMillis() - Updater.lastCheck(this@GuardianService) >=
                     c.updateCheckHours.coerceAtLeast(MIN_UPDATE_CHECK_HOURS) * 3_600_000L
                 if (c.updates != null && due) runCatching { Updater.check(this@GuardianService) }
+                runCatching { Updater.installIfIdle(this@GuardianService) }.onFailure { Log.w(TAG, "Update", it) }
                 delay(15 * 60_000L)
             }
         }

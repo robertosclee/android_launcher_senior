@@ -188,8 +188,16 @@ downloads the file after 30 seconds.
 Every push to `main` runs `.github/workflows/release.yml`: it builds a signed release APK and publishes
 it as GitHub release `v<commit count>` (version code = number of commits). The launcher checks the
 latest release twice a day (or with the HA command `update`, or Settings → App updates → Check now),
-downloads the APK, checks its sha256 and installs it. As device owner the install is silent; otherwise
-Android shows one "Update?" screen.
+downloads the APK and checks its sha256. The person using the phone never sees the update:
+- Where Android allows a silent install, it happens at night (between the sleep and wake times), once the
+  screen has been off for 30 minutes and there is no call or music.
+- Otherwise the update waits, without any screen or notification, until someone taps Settings → App updates →
+  *Check for update now*. Only that button can bring up Android's "Update?" screen. The status URL gets
+  `update_available` once per version.
+
+Android allows a silent install when the app is device owner, or when the new version has a recent target SDK
+(35 or higher on Android 17). The app now targets 28, because Android lets only such apps switch Wi-Fi on, so
+without device owner every update waits for the button.
 
 One-time setup:
 1. **Signing key secret.** The APK must be signed with the same key as the installed app (the PC's debug
@@ -203,7 +211,7 @@ One-time setup:
 3. On the phone: Settings → App updates → paste
    `{"url": "https://api.github.com/repos/robertosclee/android_launcher_senior/releases/latest", "headers": {}}`,
    type `Bearer <token>` in the *Authorization* field, Save, tap *Allow installing updates*, then *Check for update now*.
-Events sent to the status URL: `update_started`, `updated`, `update_failed`.
+Events sent to the status URL: `update_available`, `update_started`, `updated`, `update_failed`.
 
 ### Install on a new phone
 Open this link in Chrome on the phone and allow "Install unknown apps" for Chrome when asked:

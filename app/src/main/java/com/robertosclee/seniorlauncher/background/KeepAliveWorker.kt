@@ -22,6 +22,8 @@ class KeepAliveWorker(context: Context, params: WorkerParameters) : CoroutineWor
             Maintenance.ensureWifiOn(ctx),
             runCatching { DeviceOwner.applyRestrictions(ctx, config.lockConnectivity) }.exceptionOrNull()?.let { "restrictions: $it" },
         )
+        // Also here: the timers of the service stand still while the phone sleeps.
+        runCatching { Updater.installIfIdle(ctx) }
         // Only when the "every N minutes" trigger is on but did not get through.
         val minutes = config.trackIntervalMinutes
         val late = System.currentTimeMillis() - Maintenance.lastPostMillis(ctx) > maxOf(55, minutes + 5) * 60_000L
