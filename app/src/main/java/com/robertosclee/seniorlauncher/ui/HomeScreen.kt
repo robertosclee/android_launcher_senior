@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -87,6 +88,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.produceState
 import com.robertosclee.seniorlauncher.calls.BadgeCounts
 import com.robertosclee.seniorlauncher.calls.Badges
+import com.robertosclee.seniorlauncher.calls.MissedCalls
 
 internal const val FLIP_TIMEOUT_MS = 10_000L
 
@@ -115,16 +117,24 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
     val context = LocalContext.current
     val unread by Badges.whatsapp.collectAsState()
     var badgeTick by remember { mutableStateOf(0) }
+    val missedCalls by MissedCalls.calls.collectAsState()
     val favorites by rememberFavorites(config.showFavorites)
     val contacts = remember(favorites, config) { contactTiles(favorites, config) }
     val homeTiles = remember(config.tiles) { config.tiles.filter { it.type != TileType.CONTACT } }
     val badges by produceState(emptyMap<String, BadgeCounts>(), homeTiles, contacts, unread, badgeTick) {
         while (true) {
             value = withContext(Dispatchers.IO) {
+                runCatching { MissedCalls.refresh(context) }
                 runCatching { Badges.countsFor(context, contacts + homeTiles, unread) }.getOrDefault(value)
             }
             delay(15_000)
         }
+    }
+
+    /** All tiles of this person, so that the number on the Contacts tile goes away too. */
+    fun markSeen(isPerson: (Tile) -> Boolean) {
+        contacts.filter(isPerson).forEach { Badges.markSeen(context, it.id) }
+        badgeTick++
     }
 
     Column(Modifier.fillMaxSize().screenBackground()) {
@@ -143,13 +153,28 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
             val photoInGrid = config.photoFolders.isNotEmpty() && config.photoWidth in 1 until columns + 1
-            val photoEntry = GridEntry(PHOTO_KEY, config.photoWidth, config.photoHeight.coerceIn(1, 4), null)
+            // A missed call takes the place of the photos. Its two buttons do not fit in a very small slideshow.
+            val missed = missedCalls.firstOrNull()
+            val photoEntry = GridEntry(
+                PHOTO_KEY,
+                if (missed == null) config.photoWidth else maxOf(config.photoWidth, if (columns > 3) 3 else 2),
+                if (missed == null) config.photoHeight.coerceIn(1, 4) else config.photoHeight.coerceIn(2, 4),
+                null,
+            )
+            val missedTile: @Composable (Modifier) -> Unit = { modifier ->
+                if (missed != null) MissedCallTile(missed, missedCalls.size - 1, strings, flip, modifier) {
+                    MissedCalls.clear(context, missed.person)
+                    markSeen { missed.isFrom(it) }
+                }
+            }
             // Also with only starred contacts switched on: the list of those is still loading at first.
             val hasContacts = contacts.isNotEmpty() || config.showFavorites
             val tileContent: @Composable (GridEntry, Dp) -> Unit = { entry, cellWidth ->
                 val tile = entry.tile
                 if (entry.key == CONTACTS_KEY) {
                     ContactsTile(strings, compact = cellWidth < 110.dp, badge = totalBadge(contacts, badges)) { showContacts = true }
+                } else if (tile == null && missed != null) {
+                    missedTile(Modifier.fillMaxSize())
                 } else if (tile == null) {
                     PhotoSlideshow(config, strings, flip, Modifier.fillMaxSize())
                 } else if (tile.type == TileType.CALENDAR) {
@@ -194,6 +219,8 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
                     HomeSection.PHOTOS -> {
                         if (photoInGrid) {
                             waiting += photoEntry
+                        } else if (missed != null) {
+                            missedTile(Modifier.fillMaxWidth().heightIn(min = 240.dp))
                         } else if (config.photoFolders.isNotEmpty()) {
                             PhotoSlideshow(config, strings, flip, Modifier.fillMaxWidth().height(240.dp))
                         }
@@ -240,9 +267,8 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
             contacts = contacts,
             badges = badges,
             onUsed = { used ->
-                // All tiles of this person, so that the number on the Contacts tile goes away too.
-                contacts.filter { it.person() == used.person() }.forEach { Badges.markSeen(context, it.id) }
-                badgeTick++
+                MissedCalls.called(context, used)
+                markSeen { it.person() == used.person() }
             },
             onClose = { showContacts = false },
         )

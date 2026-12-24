@@ -321,6 +321,17 @@ Settings → Contacts → Calls.
 - Voice or video is read from the text of WhatsApp's notification (English, Dutch and Chinese are known). A video
   call that is not recognised counts as a WhatsApp call.
 
+## Missed calls
+- A missed call takes the place of the photos: who called, when, and **Call back** and **Clear**. Both need a second
+  tap. Without photo folders it appears at the same place. A very small slideshow becomes at least 2 x 2 tiles meanwhile.
+- **Call back** uses the way of the last call: phone, WhatsApp call or WhatsApp video (WhatsApp needs the call helper,
+  as for the contact tiles). Hidden numbers and WhatsApp groups can only be cleared.
+- One person at a time, latest first. The photos come back when everyone is called back or cleared, or after 7 days.
+  Calling the person from the Contacts screen, or speaking to them by phone, clears a missed phone call too.
+- Phone calls come from the call log. WhatsApp calls come from its notifications (needs *Notification access*):
+  ringing that stops without an answer, or WhatsApp's own "missed call" notification. This also works with the big
+  call buttons switched off. A call declined on WhatsApp's own screen, or answered on another device, may show as missed.
+
 ## Display options and settings tabs
 - **Settings** has 12 coloured tabs, all visible at once: Look, Home, Buttons, Contacts, Photos, Time and weather,
   Sound, Reminders, Safety, Reports, Remote, System. Each group of settings has its own colour.

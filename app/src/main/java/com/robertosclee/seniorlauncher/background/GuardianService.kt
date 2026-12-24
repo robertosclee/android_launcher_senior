@@ -26,6 +26,7 @@ import com.robertosclee.seniorlauncher.R
 import com.robertosclee.seniorlauncher.SeniorLauncherApp
 import com.robertosclee.seniorlauncher.calls.CallSource
 import com.robertosclee.seniorlauncher.calls.IncomingCalls
+import com.robertosclee.seniorlauncher.calls.MissedCalls
 import com.robertosclee.seniorlauncher.config.MIN_UPDATE_CHECK_HOURS
 import com.robertosclee.seniorlauncher.i18n.Strings
 import kotlinx.coroutines.CoroutineScope
@@ -241,7 +242,13 @@ class GuardianService : Service() {
             TelephonyManager.EXTRA_STATE_RINGING -> if (IncomingCalls.enabled(this, CallSource.PHONE)) {
                 IncomingCalls.phoneRinging(this, intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER))
             }
-            else -> IncomingCalls.phoneStopped()
+            else -> {
+                IncomingCalls.phoneStopped()
+                scope.launch {
+                    delay(2_000) // the call log is written just after the call
+                    runCatching { MissedCalls.refresh(this@GuardianService) }.onFailure { Log.w(TAG, "Missed calls", it) }
+                }
+            }
         }
     }
 

@@ -85,14 +85,11 @@ object Badges {
                 arrayOf(CallLog.Calls.MISSED_TYPE.toString(), since.toString()),
                 null,
             )?.use { c ->
-                while (c.moveToNext()) out += Missed(key(c.getString(0)), c.getLong(1))
+                while (c.moveToNext()) out += Missed(digits(c.getString(0)), c.getLong(1))
             }
         }
         return out
     }
-
-    /** Last 9 digits: "+31 6 1234 5678" and "06-12345678" match. */
-    private fun key(number: String?): String = number.orEmpty().filter { it.isDigit() }.takeLast(9)
 
     private fun seen(ctx: Context, tileId: String) =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("seen_$tileId", 0L)
@@ -114,7 +111,7 @@ object Badges {
             val after = seen(ctx, t.id)
             t.id to when (t.type) {
                 TileType.CONTACT -> {
-                    val k = key(t.phoneNumber)
+                    val k = digits(t.phoneNumber)
                     BadgeCounts(
                         missedCalls = if (k.length < 6) 0 else missed.count { it.digits == k && it.date > after },
                         unreadWhatsapp = unread.filter {

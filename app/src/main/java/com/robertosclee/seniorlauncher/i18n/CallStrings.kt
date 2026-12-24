@@ -20,6 +20,13 @@ data class CallStrings(
     val needsNotifications: String,
     val notSeen: String,
     val notShown: String,
+    val missedCall: String,
+    val unknownCaller: String,
+    val callBack: String,
+    val clear: String,
+    val tapAgainClear: String,
+    /** %d = how many other people called as well */
+    val moreCallers: String,
 ) {
     companion object {
         fun of(locale: Locale): CallStrings = when {
@@ -46,6 +53,12 @@ private val EN = CallStrings(
     needsNotifications = "Allow notifications from Senior Launcher first",
     notSeen = "Test failed: the launcher did not see the call. Switch notification access off and on.",
     notShown = "Test failed: Android did not open the call screen. Allow display over other apps.",
+    missedCall = "Missed call",
+    unknownCaller = "Unknown caller",
+    callBack = "Call back",
+    clear = "Clear",
+    tapAgainClear = "Tap again to clear",
+    moreCallers = "+ %d more",
 )
 
 private val NL = CallStrings(
@@ -63,6 +76,12 @@ private val NL = CallStrings(
     needsNotifications = "Sta eerst meldingen van Senior Launcher toe",
     notSeen = "Test mislukt: de launcher zag het gesprek niet. Zet toegang tot meldingen uit en weer aan.",
     notShown = "Test mislukt: Android opende het belscherm niet. Sta weergeven over andere apps toe.",
+    missedCall = "Gemiste oproep",
+    unknownCaller = "Onbekende beller",
+    callBack = "Bel terug",
+    clear = "Wissen",
+    tapAgainClear = "Tik nogmaals om te wissen",
+    moreCallers = "+ nog %d",
 )
 
 private val HANT = CallStrings(
@@ -80,6 +99,12 @@ private val HANT = CallStrings(
     needsNotifications = "請先允許 Senior Launcher 的通知",
     notSeen = "測試失敗：啟動器看不到來電。請關閉通知存取權，然後重新開啟。",
     notShown = "測試失敗：Android 沒有開啟來電畫面。請允許在其他應用程式上層顯示。",
+    missedCall = "未接來電",
+    unknownCaller = "不明來電",
+    callBack = "回電",
+    clear = "清除",
+    tapAgainClear = "再按一次清除",
+    moreCallers = "還有 %d 人來電",
 )
 
 private val HANS = CallStrings(
@@ -97,4 +122,10 @@ private val HANS = CallStrings(
     needsNotifications = "请先允许 Senior Launcher 的通知",
     notSeen = "测试失败：启动器看不到来电。请关闭通知使用权，然后重新开启。",
     notShown = "测试失败：Android 没有打开来电画面。请允许显示在其他应用上层。",
+    missedCall = "未接来电",
+    unknownCaller = "未知来电",
+    callBack = "回电",
+    clear = "清除",
+    tapAgainClear = "再按一次清除",
+    moreCallers = "还有 %d 人来电",
 )

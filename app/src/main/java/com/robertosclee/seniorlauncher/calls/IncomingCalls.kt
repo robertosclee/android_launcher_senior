@@ -103,6 +103,7 @@ object IncomingCalls {
     @Suppress("DEPRECATION")
     fun decline(ctx: Context) {
         val call = _current.value ?: return
+        if (!call.test) call.notificationKey?.let { MissedCalls.whatsappDeclined(it) }
         if (call.declineIntent != null) send(ctx, call.declineIntent)
         else runCatching {
             (ctx.getSystemService(Context.TELECOM_SERVICE) as TelecomManager).endCall()
