@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +57,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -89,6 +91,10 @@ fun AllAppsScreen(
     }
     // App names need some room around them, also when the tiles are close together.
     val gap = config.tileSpacing.dp.coerceAtLeast(8.dp)
+    // Room for two lines in any script: Chinese and Thai lines are higher than Latin ones.
+    val labelStyle = LocalTextStyle.current.copy(fontSize = 14.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
+    val measurer = rememberTextMeasurer()
+    val labelHeight = with(LocalDensity.current) { measurer.measure("Ag國ที่\nAg國ที่", labelStyle).size.height.toDp() }
     var choosing by remember { mutableStateOf(false) }
     BackHandler(onBack = onClose)
 
@@ -140,13 +146,14 @@ fun AllAppsScreen(
                 ) {
                     if (icon != null) Image(icon, null, Modifier.size(56.dp), colorFilter = LocalSkin.current.imageFilter) else Spacer(Modifier.size(56.dp))
                     Spacer(Modifier.height(4.dp))
+                    // Always room for two lines, so that every button is equally high.
                     Text(
                         app.label,
                         color = Ink,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center,
+                        style = labelStyle,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.height(labelHeight),
                     )
                 }
             }

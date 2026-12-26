@@ -202,7 +202,8 @@ private fun SmallLine(text: String, compact: Boolean) {
 
 /**
  * Full-screen list of the recent changes and the coming [LauncherConfig.calendarDays] days, with a
- * big Back bar. Tapping an event shows its whole description and removes its dot.
+ * big Back bar. Tapping an event shows its whole description (or [LauncherConfig.calendarExpanded] always
+ * does) and removes its dot.
  */
 @Composable
 fun AgendaScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit) {
@@ -250,7 +251,7 @@ fun AgendaScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit) 
                     val next = list.firstOrNull { it.id == change.item.id && change.item.repeat != null }
                     val e = next ?: change.item.asEvent()
                     val day = if (next == null && change.item.repeat != null) texts.repeats else e.day.format(dayFormat)
-                    AgendaRow(e, strings, texts, change, onSeen, day)
+                    AgendaRow(e, strings, texts, change, onSeen, config.calendarExpanded, day)
                 }
             }
             list.orEmpty().groupBy { it.day }.forEach { (day, dayEvents) ->
@@ -262,7 +263,7 @@ fun AgendaScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit) 
                     }
                     DayTitle(name.replaceFirstChar { it.titlecase(strings.locale) }, if (day == today) legible(Color(0xFFFFEA00)) else Ink)
                 }
-                items(dayEvents, key = { "${day}_${it.begin}_${it.id}" }) { e -> AgendaRow(e, strings, texts, changeOf[e.id], onSeen) }
+                items(dayEvents, key = { "${day}_${it.begin}_${it.id}" }) { e -> AgendaRow(e, strings, texts, changeOf[e.id], onSeen, config.calendarExpanded) }
             }
         }
     }
@@ -273,7 +274,9 @@ private fun DayTitle(text: String, color: Color) {
     Text(text, color = color, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
 }
 
-/** One event. [day] is shown above the title where the list itself does not tell the day. */
+/**
+ * One event. A tap shows all of it, unless it is [alwaysOpen]. [day] is shown above the title where the list itself does not tell the day.
+ */
 @Composable
 private fun AgendaRow(
     e: CalendarEvent,
@@ -281,9 +284,11 @@ private fun AgendaRow(
     texts: CalendarStrings,
     change: CalendarChange?,
     onSeen: (CalendarChange?) -> Unit,
+    alwaysOpen: Boolean,
     day: String? = null,
 ) {
-    var open by rememberSaveable { mutableStateOf(false) }
+    var tapped by rememberSaveable { mutableStateOf(false) }
+    val open = alwaysOpen || tapped
     var cut by remember { mutableStateOf(false) }
     val cancelled = change?.kind == ChangeKind.CANCELLED
     val dim = dimInk(Color(0xFFBDBDBD))
@@ -293,7 +298,7 @@ private fun AgendaRow(
             .height(IntrinsicSize.Min)
             .panelBackground()
             .clickable {
-                open = !open
+                tapped = !tapped
                 onSeen(change)
             },
     ) {
@@ -330,7 +335,7 @@ private fun AgendaRow(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (change != null && !change.seen) ChangeDot(20.dp, Modifier.padding(start = 8.dp, top = 4.dp))
-                if (cut) {
+                if (cut && !alwaysOpen) {
                     Icon(
                         if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                         null,

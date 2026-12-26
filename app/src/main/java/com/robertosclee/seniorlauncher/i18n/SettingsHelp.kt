@@ -98,6 +98,12 @@ object SettingsHelp {
             "在「按鈕」中加入日曆 (2 闊 1 高)。它會顯示今天的約會；點一下會顯示未來幾天及說明。紅點表示新增、更改或取消；點一下該約會，紅點便會消失。",
             "在“按钮”中添加日历 (2 宽 1 高)。它会显示今天的约会；点一下会显示未来几天及说明。红点表示新增、更改或取消；点一下该约会，红点就会消失。",
         ),
+        "calendarExpanded" to listOf(
+            "The list then shows the whole description and the end time of every appointment, without tapping.",
+            "De lijst toont dan van elke afspraak de hele beschrijving en de eindtijd, zonder te tikken.",
+            "列表會直接顯示每個約會的完整說明和結束時間，不用點按。",
+            "列表会直接显示每个约会的完整说明和结束时间，不用点按。",
+        ),
         "language" to listOf(
             "Language of all texts in the launcher. The phone's own language does not change.",
             "Taal van alle teksten in de launcher. De taal van de telefoon zelf verandert niet.",

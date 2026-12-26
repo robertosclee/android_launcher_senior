@@ -255,7 +255,8 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
 - **Calendar**: Buttons → "Add calendar" adds a 2×1 tile with today's date and appointments. Tapping it opens
   a list of the coming 14 days (Settings → Calendar: 3–31 days, and which calendars to show).
   Needs the calendar permission (asked at start).
-  The list shows descriptions (tap for the whole text). New, changed and cancelled events get a red dot and are listed
+  The list shows descriptions (tap for the whole text, or switch on "Always show appointments
+  in full" in Settings → Calendar). New, changed and cancelled events get a red dot and are listed
   under "Recently changed", with what it was before; a tap removes the dot. Changes are found by comparing with the
   previous time the calendar was read, so they count from the first start of the version that has this.
 
