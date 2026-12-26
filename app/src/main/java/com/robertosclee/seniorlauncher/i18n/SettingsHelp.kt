@@ -75,10 +75,10 @@ object SettingsHelp {
             "把主屏幕的各部分向上或向下移动。比屏幕窄的照片幻灯片会放在它后面的第一组按钮之中。“联系人”按钮一定紧接在照片之后。",
         ),
         "allAppsOnlySelected" to listOf(
-            "The Apps button then shows only the apps you tick, instead of every app on the phone.",
-            "De knop Apps toont dan alleen de apps die je aanvinkt, in plaats van alle apps op de telefoon.",
-            "「應用程式」按鈕只會顯示你勾選的應用程式，而不是手機上的全部應用程式。",
-            "“应用”按钮只显示你勾选的应用，而不是手机上的全部应用。",
+            "The Apps button then shows only the apps you tick, instead of every app on the phone. You can also choose them on the Apps screen: hold the icon at the top right for 3 seconds.",
+            "De knop Apps toont dan alleen de apps die je aanvinkt, in plaats van alle apps op de telefoon. Kiezen kan ook in het scherm Apps: houd het icoon rechtsboven 3 seconden vast.",
+            "「應用程式」按鈕只會顯示你勾選的應用程式，而不是手機上的全部應用程式。也可以在「應用程式」畫面按住右上角的圖示 3 秒來選擇。",
+            "“应用”按钮只显示你勾选的应用，而不是手机上的全部应用。也可以在“应用”页面按住右上角的图标 3 秒来选择。",
         ),
         "favorites" to listOf(
             "Contacts with a star in the phone's Contacts app appear behind the Contacts tile on the home screen. Star or unstar a contact there to change the list.",
