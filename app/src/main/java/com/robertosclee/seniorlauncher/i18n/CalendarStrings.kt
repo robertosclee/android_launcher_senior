@@ -2,7 +2,7 @@ package com.robertosclee.seniorlauncher.i18n
 
 import java.util.Locale
 
-/** Texts for changed events in the agenda. %s = the old value. */
+/** Texts for changed events in the agenda (%s = the old value) and for refreshing the calendars. */
 data class CalendarStrings(
     val recentlyChanged: String,
     val isNew: String,
@@ -14,6 +14,13 @@ data class CalendarStrings(
     val description: String,
     val repeat: String,
     val repeats: String,
+    val refresh: String,
+    val refreshing: String,
+    /** %s = the time. */
+    val refreshed: String,
+    val refreshBusy: String,
+    val refreshOffline: String,
+    val noCalendars: String,
 ) {
     companion object {
         fun of(locale: Locale): CalendarStrings = when {
@@ -36,6 +43,12 @@ private val EN = CalendarStrings(
     description = "Description changed",
     repeat = "Repeats differently",
     repeats = "Repeats",
+    refresh = "Refresh",
+    refreshing = "Refreshing…",
+    refreshed = "Refreshed at %s",
+    refreshBusy = "Still refreshing. New appointments appear by themselves.",
+    refreshOffline = "No internet. This is what the phone already had.",
+    noCalendars = "No calendars on this phone",
 )
 
 private val NL = CalendarStrings(
@@ -49,6 +62,12 @@ private val NL = CalendarStrings(
     description = "Beschrijving gewijzigd",
     repeat = "Herhaling gewijzigd",
     repeats = "Herhaalt",
+    refresh = "Vernieuwen",
+    refreshing = "Bezig met vernieuwen…",
+    refreshed = "Vernieuwd om %s",
+    refreshBusy = "Nog bezig met vernieuwen. Nieuwe afspraken verschijnen vanzelf.",
+    refreshOffline = "Geen internet. Dit is wat de telefoon al had.",
+    noCalendars = "Geen agenda's op deze telefoon",
 )
 
 private val HANT = CalendarStrings(
@@ -62,6 +81,12 @@ private val HANT = CalendarStrings(
     description = "說明已更改",
     repeat = "重複方式已更改",
     repeats = "重複",
+    refresh = "重新整理",
+    refreshing = "正在重新整理…",
+    refreshed = "已於 %s 重新整理",
+    refreshBusy = "仍在重新整理，新的約會會自動出現。",
+    refreshOffline = "沒有網絡，這是手機原有的內容。",
+    noCalendars = "這部手機沒有日曆",
 )
 
 private val HANS = CalendarStrings(
@@ -75,4 +100,10 @@ private val HANS = CalendarStrings(
     description = "说明已更改",
     repeat = "重复方式已更改",
     repeats = "重复",
+    refresh = "刷新",
+    refreshing = "正在刷新…",
+    refreshed = "已于 %s 刷新",
+    refreshBusy = "仍在刷新，新的约会会自动出现。",
+    refreshOffline = "没有网络，这是手机原有的内容。",
+    noCalendars = "这部手机没有日历",
 )

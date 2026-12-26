@@ -259,6 +259,8 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
   in full" in Settings → Calendar). New, changed and cancelled events get a red dot and are listed
   under "Recently changed", with what it was before; a tap removes the dot. Changes are found by comparing with the
   previous time the calendar was read, so they count from the first start of the version that has this.
+  **Refresh** (top right of the list, and under the calendars in Settings → Calendar) asks Android to fetch the
+  calendars from Google right away; new appointments and newly added calendars then show up without a restart.
 
 ## Round 9
 - **Order**: Settings → Screen → "Order on the home screen": move clock & weather, photos, favourites,
