@@ -1,6 +1,8 @@
 package com.robertosclee.seniorlauncher.ui
 
 import android.annotation.SuppressLint
+import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -17,6 +19,7 @@ import android.provider.Settings
 import androidx.compose.material.icons.filled.BatteryAlert
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import android.telephony.TelephonyManager
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +42,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AirplanemodeActive
 import androidx.compose.material.icons.filled.AirplanemodeInactive
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.DoNotDisturbOff
+import androidx.compose.material.icons.filled.DoNotDisturbOn
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.SignalCellularOff
@@ -52,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,9 +67,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.robertosclee.seniorlauncher.background.DoNotDisturb
 import com.robertosclee.seniorlauncher.background.Maintenance
 import com.robertosclee.seniorlauncher.i18n.Strings
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -153,7 +162,8 @@ private fun rememberUsbDebugging(): Boolean {
 }
 
 /**
- * Top bar: Wi-Fi, mobile data (coloured = online, red = not), airplane mode (red = on) and battery.
+ * Top bar: Wi-Fi, mobile data (coloured = online, red = not), airplane mode (red = on), battery and
+ * Do Not Disturb (red = on).
  * The clock is a card below.
  * While USB debugging is on there is also a shortcut to the settings, without PIN.
  */
@@ -165,7 +175,7 @@ fun StatusHeader(strings: Strings, config: LauncherConfig, onOpenSettings: () ->
     ) {
         StatusIcons(strings, config, Modifier.weight(1f))
         if (rememberUsbDebugging()) {
-            Row(Modifier.clickable(onClick = onOpenSettings), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(start = 12.dp).clickable(onClick = onOpenSettings), verticalAlignment = Alignment.CenterVertically) {
                 Text("USB", color = dimInk(Color.LightGray), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.Filled.Settings, strings.settings, tint = Ink, modifier = Modifier.size(36.dp))
@@ -205,7 +215,47 @@ private fun StatusIcons(strings: Strings, config: LauncherConfig, modifier: Modi
         )
         gap()
         BatteryIcon(status.batteryPercent, status.charging)
+        gap()
+        DoNotDisturbIcon(strings)
     }
+}
+
+/** True while the phone's Do Not Disturb is on, whoever switched it on. */
+@Composable
+private fun rememberDoNotDisturb(): Boolean {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(DoNotDisturb.isOn(context)) }
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context, intent: Intent) { on = DoNotDisturb.isOn(ctx) }
+        }
+        val filter = IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED) // system broadcast only
+        on = DoNotDisturb.isOn(context)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    return on
+}
+
+/** A tap switches Do Not Disturb, or opens the phone's own screen for it when the phone does not let the app do that. */
+@Composable
+private fun DoNotDisturbIcon(strings: Strings) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val on = rememberDoNotDisturb()
+    Icon(
+        if (on) Icons.Filled.DoNotDisturbOn else Icons.Filled.DoNotDisturbOff,
+        contentDescription = strings.dndLabel,
+        tint = if (on) Offline else dimInk(Color.LightGray),
+        modifier = Modifier.size(36.dp).clickable {
+            scope.launch {
+                val done = DoNotDisturb.switch(context, !on)
+                val text = if (!done) strings.dndByHand else if (on) strings.dndOff else strings.dndOn
+                Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+                if (!done) DoNotDisturb.openSettings(context)
+            }
+        },
+    )
 }
 
 @Composable
