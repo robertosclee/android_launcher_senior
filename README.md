@@ -437,3 +437,5 @@ The photos come by in the slideshow, together with those from the folders.
   without PIN. Switch USB debugging off when the phone goes back to its user.
 - **No PIN for 1 hour** (System → Settings PIN): the settings open without PIN for an hour, also after a restart.
   Meanwhile a blue Settings button stays in view at the bottom of the home screen. Switch it off to end it early.
+- **About** (System, at the bottom): the installed version and a link to the latest release on GitHub, which opens in
+  the browser.
