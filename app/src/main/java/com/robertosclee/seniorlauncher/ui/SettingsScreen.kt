@@ -634,7 +634,7 @@ fun SettingsScreen(
                                     }
                                 }
                             }
-                            OutlinedButton(onClick = refresh::start, enabled = !refresh.busy, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = refresh::start, enabled = !refresh.busy, modifier = Modifier.fillMaxWidth().settingSpot(texts.refresh)) {
                                 RefreshIcon(refresh.busy, 20.dp, LocalContentColor.current)
                                 Spacer(Modifier.width(8.dp))
                                 Text(texts.refresh, fontSize = 16.sp)

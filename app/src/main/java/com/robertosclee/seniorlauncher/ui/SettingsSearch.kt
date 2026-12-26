@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.robertosclee.seniorlauncher.config.Language
 import com.robertosclee.seniorlauncher.config.LauncherConfig
 import com.robertosclee.seniorlauncher.config.TileType
+import com.robertosclee.seniorlauncher.i18n.CalendarStrings
 import com.robertosclee.seniorlauncher.i18n.CallStrings
 import com.robertosclee.seniorlauncher.i18n.ContactPhotoStrings
 import com.robertosclee.seniorlauncher.i18n.RemoteChoiceStrings
@@ -327,6 +328,7 @@ internal fun searchableSettings(strings: Strings, config: LauncherConfig, isOwne
     add(strings.calendarDays)
     add(strings.calendarExpanded, h("calendarExpanded"))
     add(strings.calendarsToShow)
+    add(CalendarStrings.of(strings.locale).refresh)
 
     tab(SettingsTab.SOUND)
     section(strings.volume, h("volume"))
