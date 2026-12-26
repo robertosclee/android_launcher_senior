@@ -54,6 +54,7 @@ import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
@@ -905,6 +906,9 @@ fun SettingsScreen(
                             }) { Text(strings.releaseOwner, color = dangerColor()) }
                         }
                     }
+                }
+                item {
+                    SettingsSection(strings.about, null, Icons.Filled.Info, SectionTeal) { AboutSettings(strings) }
                 }
             }
         }
