@@ -93,10 +93,10 @@ object SettingsHelp {
             "每个选择的方式会成为一个独立按钮，并有小图标 (电话、WhatsApp 通话、视频、消息)。WhatsApp 只会在有 WhatsApp 的联系人上显示。全部不选即可隐藏该联系人。",
         ),
         "calendar" to listOf(
-            "Add a calendar under Buttons (2 wide, 1 high). It shows today's appointments; tapping it shows the coming days.",
-            "Voeg onder Knoppen een agenda toe (2 breed, 1 hoog). Die toont de afspraken van vandaag; tikken toont de komende dagen.",
-            "在「按鈕」中加入日曆 (2 闊 1 高)。它會顯示今天的約會；點一下會顯示未來幾天。",
-            "在“按钮”中添加日历 (2 宽 1 高)。它会显示今天的约会；点一下会显示未来几天。",
+            "Add a calendar under Buttons (2 wide, 1 high). It shows today's appointments; tapping it shows the coming days with their descriptions. A red dot means new, changed or cancelled; tapping the appointment removes it.",
+            "Voeg onder Knoppen een agenda toe (2 breed, 1 hoog). Die toont de afspraken van vandaag; tikken toont de komende dagen met hun beschrijving. Een rode stip betekent nieuw, gewijzigd of vervallen; tikken op de afspraak haalt hem weg.",
+            "在「按鈕」中加入日曆 (2 闊 1 高)。它會顯示今天的約會；點一下會顯示未來幾天及說明。紅點表示新增、更改或取消；點一下該約會，紅點便會消失。",
+            "在“按钮”中添加日历 (2 宽 1 高)。它会显示今天的约会；点一下会显示未来几天及说明。红点表示新增、更改或取消；点一下该约会，红点就会消失。",
         ),
         "language" to listOf(
             "Language of all texts in the launcher. The phone's own language does not change.",
