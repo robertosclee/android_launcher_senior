@@ -76,11 +76,11 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-/** Events for [days] days, re-read when a calendar changes, every 5 minutes, and when the settings change. */
+/** Events for [days] days, re-read when a calendar changes, every 5 minutes, when the settings change, and when [refreshes] does. */
 @Composable
-private fun rememberEvents(config: LauncherConfig, days: Int): State<List<CalendarEvent>?> {
+private fun rememberEvents(config: LauncherConfig, days: Int, refreshes: Int = 0): State<List<CalendarEvent>?> {
     val context = LocalContext.current
-    return produceState<List<CalendarEvent>?>(null, days, config.calendarHidden) {
+    return produceState<List<CalendarEvent>?>(null, days, config.calendarHidden, refreshes) {
         val edited = Channel<Unit>(Channel.CONFLATED)
         val observer = object : ContentObserver(null) {
             override fun onChange(selfChange: Boolean) {
@@ -202,12 +202,13 @@ private fun SmallLine(text: String, compact: Boolean) {
 
 /**
  * Full-screen list of the recent changes and the coming [LauncherConfig.calendarDays] days, with a
- * big Back bar. Tapping an event shows its whole description (or [LauncherConfig.calendarExpanded] always
+ * big Back bar and a Refresh button. Tapping an event shows its whole description (or [LauncherConfig.calendarExpanded] always
  * does) and removes its dot.
  */
 @Composable
 fun AgendaScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit) {
-    val events by rememberEvents(config, config.calendarDays.coerceIn(1, 60))
+    val refresh = rememberCalendarRefresh()
+    val events by rememberEvents(config, config.calendarDays.coerceIn(1, 60), refresh.count)
     val changes = recentChanges(config)
     val changeOf = changes.associateBy { it.item.id }
     val texts = CalendarStrings.of(strings.locale)
@@ -221,13 +222,26 @@ fun AgendaScreen(config: LauncherConfig, strings: Strings, onClose: () -> Unit) 
     val dayFormat = DateTimeFormatter.ofPattern("EEEE d MMMM", strings.locale)
 
     Column(Modifier.fillMaxSize().screenBackground()) {
-        Row(
-            Modifier.fillMaxWidth().panelBackground().clickable(onClick = onClose).padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Ink, modifier = Modifier.size(40.dp))
-            Spacer(Modifier.width(12.dp))
-            Text(strings.back + "   ·   " + strings.calendar, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).panelBackground(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).fillMaxHeight().clickable(onClick = onClose).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, strings.back, tint = Ink, modifier = Modifier.size(40.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(strings.back + "   ·   " + strings.calendar, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            }
+            Column(
+                Modifier.fillMaxHeight().clickable(enabled = !refresh.busy, onClick = refresh::start).padding(horizontal = 14.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                RefreshIcon(refresh.busy, 34.dp, Ink)
+                Text(texts.refresh, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
+        refresh.message(strings)?.let {
+            Text(it, color = Ink, fontSize = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp))
         }
         val list = events
         if (list != null && list.isEmpty() && changes.isEmpty()) {

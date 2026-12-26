@@ -78,6 +78,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -148,7 +149,9 @@ import com.robertosclee.seniorlauncher.background.Updater
 import com.robertosclee.seniorlauncher.background.WifiHelper
 import com.robertosclee.seniorlauncher.background.HttpTester
 import com.robertosclee.seniorlauncher.background.TestKind
+import com.robertosclee.seniorlauncher.calendar.CalendarSource
 import com.robertosclee.seniorlauncher.config.Reminder
+import com.robertosclee.seniorlauncher.i18n.CalendarStrings
 
 @Composable
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -591,7 +594,9 @@ fun SettingsScreen(
                 }
                 item {
                     SettingsSection(strings.calendar, h("calendar"), Icons.Filled.CalendarMonth, SectionRed) {
-                        val calendars = remember(tab) { com.robertosclee.seniorlauncher.calendar.CalendarSource.calendars(context) }
+                        val refresh = rememberCalendarRefresh()
+                        val calendars by rememberCalendars(refresh.count)
+                        val texts = CalendarStrings.of(strings.locale)
                         Label(strings.calendarDays, null)
                         ChipRow(
                             options = listOf(3, 7, 14, 21, 31),
@@ -604,8 +609,10 @@ fun SettingsScreen(
                         }
                         Column {
                             Label(strings.calendarsToShow, null)
-                            if (calendars.isEmpty()) HelpText(strings.calendarNoAccess)
-                            calendars.forEach { cal ->
+                            if (calendars?.isEmpty() == true) {
+                                HelpText(if (CalendarSource.hasPermission(context)) texts.noCalendars else strings.calendarNoAccess)
+                            }
+                            calendars.orEmpty().forEach { cal ->
                                 val checked = cal.id !in config.calendarHidden
                                 val toggle = {
                                     repo.update { c ->
@@ -627,6 +634,12 @@ fun SettingsScreen(
                                     }
                                 }
                             }
+                            OutlinedButton(onClick = refresh::start, enabled = !refresh.busy, modifier = Modifier.fillMaxWidth().settingSpot(texts.refresh)) {
+                                RefreshIcon(refresh.busy, 20.dp, LocalContentColor.current)
+                                Spacer(Modifier.width(8.dp))
+                                Text(texts.refresh, fontSize = 16.sp)
+                            }
+                            refresh.message(strings)?.let { HelpText(it) }
                         }
                     }
                 }
