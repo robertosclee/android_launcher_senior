@@ -72,9 +72,11 @@ class CalendarRefresh(private val context: Context, private val scope: Coroutine
     fun message(strings: Strings): String? {
         val texts = CalendarStrings.of(strings.locale)
         if (busy) return texts.refreshing
+        val time = formatTime(at, timePattern(LocalUse24Hour.current, strings.locale), strings.locale)
         return when (result) {
             null -> null
-            SyncResult.DONE -> texts.refreshed.format(formatTime(at, timePattern(LocalUse24Hour.current, strings.locale), strings.locale))
+            SyncResult.DONE -> texts.refreshed.format(time)
+            SyncResult.ASKED -> texts.refreshAsked.format(time)
             SyncResult.BUSY -> texts.refreshBusy
             SyncResult.OFFLINE -> texts.refreshOffline
         }

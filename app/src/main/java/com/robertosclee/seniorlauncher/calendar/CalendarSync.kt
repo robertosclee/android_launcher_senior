@@ -17,6 +17,9 @@ enum class SyncResult {
 
     /** Still busy after [CalendarSync.MAX_WAIT]; Android goes on with it. */
     BUSY,
+
+    /** Android was asked, but does not tell this app how it goes. */
+    ASKED,
     OFFLINE,
 }
 
@@ -28,17 +31,15 @@ object CalendarSync {
     /** How long Android gets to start after it was asked. */
     private const val START_WAIT = 3_000L
 
-    /** Returns when the phone has the latest events, as far as it lets us know. */
+    /** How long to wait when the progress is hidden; most syncs are finished by then. */
+    private const val BLIND_WAIT = 10_000L
+
+    /** Returns when the phone has the latest events, or after a while when Android doesn't tell. */
     suspend fun sync(context: Context): SyncResult = withContext(Dispatchers.IO) {
+        if (!isOnline(context)) return@withContext SyncResult.OFFLINE
         val accounts = runCatching { accounts(context) }.getOrDefault(emptyList())
-        val online = isOnline(context)
-        if (online) request()
-        when {
-            accounts.isEmpty() -> SyncResult.DONE // only calendars that live on the phone itself
-            !online -> SyncResult.OFFLINE
-            withTimeoutOrNull(MAX_WAIT) { awaitIdle(accounts) } == null -> SyncResult.BUSY
-            else -> SyncResult.DONE
-        }
+        request()
+        withTimeoutOrNull(MAX_WAIT) { awaitIdle(accounts) } ?: SyncResult.BUSY
     }
 
     private fun request() {
@@ -50,11 +51,17 @@ object CalendarSync {
         runCatching { ContentResolver.requestSync(null, CalendarContract.AUTHORITY, now) }
     }
 
-    private suspend fun awaitIdle(accounts: List<Account>) {
-        withTimeoutOrNull(START_WAIT) { while (!isBusy(accounts)) delay(100) }
+    private suspend fun awaitIdle(accounts: List<Account>): SyncResult {
+        val started = withTimeoutOrNull(START_WAIT) { while (!isBusy(accounts)) delay(100) } != null
+        if (!started) {
+            delay(BLIND_WAIT - START_WAIT)
+            return SyncResult.ASKED
+        }
         while (isBusy(accounts)) delay(300)
+        return SyncResult.DONE
     }
 
+    /** Since Android 13 this is always false for accounts that this app may not see, such as Google's. */
     private fun isBusy(accounts: List<Account>): Boolean = accounts.any {
         ContentResolver.isSyncActive(it, CalendarContract.AUTHORITY) || ContentResolver.isSyncPending(it, CalendarContract.AUTHORITY)
     }
