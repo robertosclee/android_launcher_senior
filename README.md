@@ -170,7 +170,7 @@ downloads the file after 30 seconds.
 **What remote settings may change** (Settings → System): tick per group, or per setting inside a group, what follows
 the remote file. A setting without a tick stays as it is on the phone, also when the file contains it. Settings that
 belong to this phone are not ticked at first, and ticking one shows a warning: buttons (they contain contacts), hidden
-calendars, favourite contacts, contact photo repository, photo folders, SOS, all addresses with their keys, trust any
+calendars, the apps on the Apps screen, favourite contacts, contact photo repository, photo folders, SOS, all addresses with their keys, trust any
 certificate, and the PIN. The list is `BestKeptOnPhone` in `RemoteKeep.kt`. The remote file cannot change these choices
 (`remoteChoice` in the JSON). A ticked setting that is missing from the file goes back to its default, except photo albums.
 - **Update from remote now** downloads the file right away.
@@ -244,6 +244,8 @@ https://github.com/robertosclee/android_launcher_senior/releases/latest/download
 
 ## Round 8
 - **All apps**: Settings → Screen → "Show only chosen apps in All apps", then tick the apps.
+  Or on the Apps screen itself: hold the icon at the top right for 3 seconds (no PIN). With every app ticked, apps that
+  are installed later show up too; otherwise they stay hidden until they are ticked.
 - **Favourite contacts**: the phone's starred contacts appear as normal tiles at the start of the grid, right after the photos.
   Per contact choose the ways of contacting (phone, WhatsApp call, video, message): each becomes its own
   tile with a small icon of the method. Choose none to hide a contact. Tap twice, like other tiles.

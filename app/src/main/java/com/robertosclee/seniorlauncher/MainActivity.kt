@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
                         config = config,
                         strings = strings,
                         homePresses = homePresses,
+                        onUpdate = repo::update,
                         onOpenSettings = { showSettings = true },
                     )
                 }

@@ -18,10 +18,11 @@ private val Legacy = setOf("photoFolder", "heartbeatUrl", "reportsEnabled", "tra
 
 /**
  * Settings that belong to this phone, so by default they do not follow the remote file: they contain contacts,
- * calendars or folders of this phone, keys, or an address that the family needs to reach it.
+ * calendars, apps or folders of this phone, keys, or an address that the family needs to reach it.
  */
 val BestKeptOnPhone = setOf(
     "tiles", "calendarHidden",
+    "allAppsOnlySelected", "allAppsSelected",
     "showFavorites", "favoriteActionsByContact", "favoriteActions", "contactPhotoRepo",
     "photoFolders",
     "sos",
