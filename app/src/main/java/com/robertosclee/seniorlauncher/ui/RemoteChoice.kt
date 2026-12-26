@@ -299,6 +299,7 @@ internal fun remoteGroups(strings: Strings): List<Pair<SettingsTab, List<Pair<St
         SettingsTab.TILES to listOf(
             "tiles" to strings.tiles,
             "calendarDays" to strings.calendarDays,
+            "calendarExpanded" to strings.calendarExpanded,
             "calendarHidden" to strings.calendarsToShow,
         ),
         SettingsTab.CONTACTS to listOf(

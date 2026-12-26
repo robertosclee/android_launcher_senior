@@ -144,6 +144,8 @@ data class LauncherConfig(
     // --- calendar ---
     /** How many days (today included) the agenda behind the calendar tile shows. */
     val calendarDays: Int = 14,
+    /** Events in the agenda show everything at once, instead of after a tap. */
+    val calendarExpanded: Boolean = false,
     /** Calendars that are not shown. New calendars show up automatically. */
     val calendarHidden: List<Long> = emptyList(),
     /** Colour of the Wi-Fi / mobile icons when connected (red when not). */

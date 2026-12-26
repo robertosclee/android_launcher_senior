@@ -572,6 +572,9 @@ fun SettingsScreen(
                             label = { it.toString() },
                             onSelect = { n -> repo.update { it.copy(calendarDays = n) } },
                         )
+                        LabeledSwitch(strings.calendarExpanded, h("calendarExpanded"), config.calendarExpanded) { on ->
+                            repo.update { it.copy(calendarExpanded = on) }
+                        }
                         Column {
                             Label(strings.calendarsToShow, null)
                             if (calendars.isEmpty()) HelpText(strings.calendarNoAccess)
