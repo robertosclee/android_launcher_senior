@@ -18,6 +18,9 @@ The APK lands in `app/build/outputs/apk/debug/`.
 
 Weather: Open-Meteo (current conditions). Rain in the next 3 hours: Buienradar radar forecast, topped up with Open-Meteo's hourly forecast.
 
+The search box at the top of the settings finds a setting by its name or explanation, in any of the launcher's
+languages, and opens it. New settings must be added to `searchableSettings` in `ui/SettingsSearch.kt` to be found.
+
 Settings are stored in one JSON file; "Copy settings" / "Paste settings" in the settings screen back it up via the clipboard.
 
 ## Notes

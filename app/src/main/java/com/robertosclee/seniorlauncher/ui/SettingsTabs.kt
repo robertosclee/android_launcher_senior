@@ -1,6 +1,9 @@
 package com.robertosclee.seniorlauncher.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -31,6 +34,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,18 +84,26 @@ enum class SettingsTab(val icon: ImageVector, val color: Color) {
 
 private const val TABS_PER_ROW = 4
 
-/** Back button, title and all tabs at once, in rows, so that nothing is hidden off the screen. */
+/** Back button, search box and all tabs at once, in rows, so that nothing is hidden off the screen. */
 @Composable
-fun SettingsHeader(tab: SettingsTab, strings: Strings, onSelect: (SettingsTab) -> Unit, onClose: () -> Unit) {
+fun SettingsHeader(
+    tab: SettingsTab,
+    strings: Strings,
+    query: String,
+    onQuery: (String) -> Unit,
+    onSelect: (SettingsTab) -> Unit,
+    onClose: () -> Unit,
+) {
     val names = SettingsHelp.tabs(strings.locale)
     Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
             }
-            Text(strings.settings, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            SettingsSearchBox(query, strings, Modifier.weight(1f).padding(end = 4.dp), onQuery)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // The results get the room of the tabs.
+        if (query.isBlank()) Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SettingsTab.entries.chunked(TABS_PER_ROW).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     row.forEach { TabButton(it, names[it.ordinal], selected = it == tab, Modifier.weight(1f)) { onSelect(it) } }
@@ -137,7 +150,15 @@ fun SettingsSection(
     color: Color,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(tinted(color))) {
+    // Outlined for a moment when a search opened the section as a whole.
+    val found = LocalFoundSetting.current?.let { it.section == title && it.spot == title } == true
+    val outline by animateColorAsState(
+        MaterialTheme.colorScheme.onSurface.copy(alpha = if (found) 1f else 0f),
+        tween(if (found) 200 else 900),
+        label = "found",
+    )
+    val shape = RoundedCornerShape(16.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).background(tinted(color)).border(4.dp, outline, shape)) {
         Row(
             Modifier.fillMaxWidth().background(color).padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -157,9 +178,11 @@ fun SettingsSection(
                 onSecondaryContainer = Color.White,
             ),
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                if (help != null) HelpText(help)
-                content()
+            CompositionLocalProvider(LocalSectionTitle provides title) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    if (help != null) HelpText(help)
+                    content()
+                }
             }
         }
     }
@@ -172,7 +195,7 @@ private fun tinted(color: Color): Color =
 
 /** [color] for text and icons on the page: lighter in the dark version. */
 @Composable
-private fun onPage(color: Color): Color = if (LocalSkin.current.light) color else lerp(color, Color.White, 0.55f)
+internal fun onPage(color: Color): Color = if (LocalSkin.current.light) color else lerp(color, Color.White, 0.55f)
 
 @Composable
 fun allowedColor(): Color = onPage(SectionGreen)
