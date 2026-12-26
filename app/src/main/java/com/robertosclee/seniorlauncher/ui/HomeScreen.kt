@@ -96,7 +96,13 @@ internal const val FLIP_TIMEOUT_MS = 10_000L
 
 /** [homePresses] goes up each time the Home button is pressed; that closes the Contacts screen. */
 @Composable
-fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, onOpenSettings: () -> Unit) {
+fun HomeScreen(
+    config: LauncherConfig,
+    strings: Strings,
+    homePresses: Int = 0,
+    onUpdate: ((LauncherConfig) -> LauncherConfig) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     var askPin by remember { mutableStateOf(false) }
     var showAllApps by remember { mutableStateOf(false) }
     var showAgenda by remember { mutableStateOf(false) }
@@ -269,7 +275,7 @@ fun HomeScreen(config: LauncherConfig, strings: Strings, homePresses: Int = 0, o
     }
 
     if (showAllApps) {
-        AllAppsScreen(config, strings, onClose = { showAllApps = false })
+        AllAppsScreen(config, strings, onUpdate, onClose = { showAllApps = false })
     }
 
     if (showAgenda) {
