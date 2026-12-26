@@ -66,10 +66,10 @@ object Maintenance {
 
     /**
      * Returns a short problem description, or null when everything was set. Does nothing while the sound is
-     * switched off with the "Sound off" button; [force] ends that.
+     * switched off with the "Sound off" button or Do Not Disturb is on; [force] ends both.
      */
     fun applyVolume(ctx: Context, config: LauncherConfig, force: Boolean = false): String? {
-        if (force) SoundOff.end(ctx) else if (SoundOff.isActive(ctx, config)) return null
+        if (force) SoundOff.end(ctx) else if (SoundOff.isActive(ctx, config) || DoNotDisturb.isOn(ctx)) return null
         if (!config.autoVolume && !force) return null
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -251,6 +251,7 @@ object Maintenance {
                 else -> "normal"
             })
             SoundOff.until.value?.let { put("sound_off_until", Instant.ofEpochMilli(it).toString()) }
+            put("do_not_disturb", DoNotDisturb.isOn(ctx))
             put("night_mode", isNight(config))
             put("wifi_enabled", wm.isWifiEnabled)
             put("airplane_mode", isAirplaneMode(ctx))

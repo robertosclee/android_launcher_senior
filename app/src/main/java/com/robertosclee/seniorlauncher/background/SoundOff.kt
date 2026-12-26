@@ -23,7 +23,8 @@ import java.util.Locale
  * The "Sound off" button: no ringtone, notification or media sound for one hour. When that hour ends at
  * night, the sound stays off until the wake time. Alarms and the volume during a call are left alone.
  *
- * The phone goes to vibrate and not to silent: silent needs Do Not Disturb access.
+ * The phone goes to vibrate and not to silent: silent needs Do Not Disturb access. Do Not Disturb itself is
+ * separate: it stays as it is when the sound goes off or comes back.
  */
 object SoundOff {
 
@@ -52,7 +53,10 @@ object SoundOff {
 
     /** Returns false when the phone did not allow it. */
     @Synchronized
-    fun start(ctx: Context, config: LauncherConfig, now: Long = System.currentTimeMillis()): Boolean {
+    fun start(ctx: Context, config: LauncherConfig, now: Long = System.currentTimeMillis()): Boolean =
+        DoNotDisturb.keep(ctx) { switchOff(ctx, config, now) }
+
+    private fun switchOff(ctx: Context, config: LauncherConfig, now: Long): Boolean {
         val am = audio(ctx)
         runCatching { am.ringerMode = AudioManager.RINGER_MODE_VIBRATE }.onFailure { Log.w(TAG, "Ringer mode", it) }
         if (am.ringerMode == AudioManager.RINGER_MODE_NORMAL) {
@@ -95,9 +99,11 @@ object SoundOff {
 
     /** Returns false when the phone refused; the next check then tries again. */
     @Synchronized
-    fun end(ctx: Context): Boolean {
+    fun end(ctx: Context): Boolean =
+        prefs(ctx).getLong(SINCE, 0L) == 0L || DoNotDisturb.keep(ctx) { switchOn(ctx) }
+
+    private fun switchOn(ctx: Context): Boolean {
         val prefs = prefs(ctx)
-        if (prefs.getLong(SINCE, 0L) == 0L) return true
         val am = audio(ctx)
         runCatching { am.ringerMode = AudioManager.RINGER_MODE_NORMAL }.onFailure { Log.w(TAG, "Ringer mode", it) }
         // Android ignores this without an error when the app may not change the sound at this moment.

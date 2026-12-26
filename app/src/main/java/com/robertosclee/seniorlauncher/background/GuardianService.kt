@@ -81,6 +81,12 @@ class GuardianService : Service() {
                     }
                 }
                 Intent.ACTION_SCREEN_OFF -> PhoneUse.touch()
+                NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED -> {
+                    val on = DoNotDisturb.isOn(context)
+                    EventLog.add(context, LogKind.VOLUME, "Do Not Disturb " + if (on) "on" else "off")
+                    // The volume was left alone in the meantime, and "Sound off" may have ended.
+                    if (!on) scope.launch { Maintenance.applyVolume(context, config) }
+                }
                 TelephonyManager.ACTION_PHONE_STATE_CHANGED -> onPhoneState(intent)
             }
         }
@@ -106,6 +112,7 @@ class GuardianService : Service() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
             addAction(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
+            addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
         }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED) // system broadcasts only
         startLocationUpdates()
