@@ -119,7 +119,7 @@ private fun WhatsAppSettings(config: LauncherConfig, s: SosStrings, change: ((So
         onPauseOrDispose { }
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlinedButton(onClick = { Permissions.openAccessibilitySettings(context) }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { Permissions.openAccessibilitySettings(context) }, modifier = Modifier.fillMaxWidth().settingSpot(s.waHelper)) {
             Text(
                 (if (helper) "✓  " else "✗  ") + s.waHelper,
                 fontSize = 16.sp,
@@ -191,7 +191,7 @@ private fun TestSettings(s: SosStrings) {
                 .onFailure { Toast.makeText(context, it.javaClass.simpleName, Toast.LENGTH_LONG).show() }
         },
         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828), contentColor = Color.White),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().settingSpot(s.test),
     ) { Text(s.test, fontSize = 18.sp) }
     Help(s.testHelp)
 }
@@ -200,7 +200,7 @@ private fun TestSettings(s: SosStrings) {
 
 @Composable
 private fun Title(text: String, help: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.fillMaxWidth().settingSpot(text), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Help(help)
     }
@@ -248,6 +248,6 @@ private fun TextSetting(
         placeholder = placeholder?.let { { Text(it, fontSize = 18.sp) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().settingSpot(label),
     )
 }

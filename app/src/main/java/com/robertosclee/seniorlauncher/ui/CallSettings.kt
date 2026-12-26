@@ -81,7 +81,7 @@ private fun CallerRow(title: String, people: List<Tile>, caller: Tile, onPick: (
 private fun CallRow(name: String, test: String, source: CallSource, caller: Tile?, on: Boolean, onChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().settingSpot(name),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

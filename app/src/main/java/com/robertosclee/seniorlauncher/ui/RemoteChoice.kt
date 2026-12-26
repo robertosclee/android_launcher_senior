@@ -77,14 +77,14 @@ internal fun JsonSettings(config: LauncherConfig, strings: Strings, repo: Config
     val context = LocalContext.current
     var showing by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { showing = true }) {
+        OutlinedButton(modifier = Modifier.fillMaxWidth().settingSpot(RemoteChoiceStrings.of(strings.locale).show), onClick = { showing = true }) {
             Text(RemoteChoiceStrings.of(strings.locale).show, fontSize = 16.sp)
         }
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
+        OutlinedButton(modifier = Modifier.fillMaxWidth().settingSpot(strings.copyConfig), onClick = {
             copyToClipboard(context, repo.exportJson())
             Toast.makeText(context, strings.configCopied, Toast.LENGTH_SHORT).show()
         }) { Text(strings.copyConfig, fontSize = 16.sp) }
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
+        OutlinedButton(modifier = Modifier.fillMaxWidth().settingSpot(strings.pasteConfig), onClick = {
             val ok = readClipboard(context)?.let(repo::importJson) == true
             Toast.makeText(context, if (ok) strings.configImported else strings.configInvalid, Toast.LENGTH_LONG).show()
         }) { Text(strings.pasteConfig, fontSize = 16.sp) }
@@ -208,7 +208,7 @@ internal fun RemoteUpdateSettings(config: LauncherConfig, strings: Strings) {
     var showing by remember { mutableStateOf(false) }
     val ready = config.remoteConfigEnabled && !config.remoteConfig?.url.isNullOrBlank()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(enabled = ready && !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+        Button(enabled = ready && !busy, modifier = Modifier.fillMaxWidth().settingSpot(s.updateNow), onClick = {
             busy = true
             scope.launch {
                 try {
@@ -219,7 +219,7 @@ internal fun RemoteUpdateSettings(config: LauncherConfig, strings: Strings) {
             }
         }) { Text(if (busy) "…" else s.updateNow, fontSize = 16.sp) }
         HelpText("${strings.lastRun}: ${result?.let { resultText(it, strings) } ?: "–"}")
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { showing = true }) { Text(s.changes, fontSize = 16.sp) }
+        OutlinedButton(modifier = Modifier.fillMaxWidth().settingSpot(s.changes), onClick = { showing = true }) { Text(s.changes, fontSize = 16.sp) }
     }
     if (showing) {
         Dialog(onDismissRequest = { showing = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {

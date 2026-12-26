@@ -11,6 +11,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -86,6 +87,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -97,6 +100,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -178,6 +182,9 @@ fun SettingsScreen(
     }
     val h: (String) -> String? = { SettingsHelp.text(strings.locale, it) }
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(SettingsTab.LOOK) }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    /** Chosen from the search results, until it was shown. */
+    var found by remember { mutableStateOf<SearchableSetting?>(null) }
 
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -201,11 +208,29 @@ fun SettingsScreen(
     }
 
     Surface(Modifier.fillMaxSize()) { Column {
-    // Title and tabs stay at the top; only the tab's content scrolls.
-    SettingsHeader(tab, strings, onSelect = { tab = it }, onClose = onClose)
+    // Search box and tabs stay at the top; only the tab's content scrolls.
+    SettingsHeader(tab, strings, query, onQuery = { query = it }, onSelect = { tab = it }, onClose = { if (query.isBlank()) onClose() else query = "" })
     // Each tab opens at its top.
     val listState = remember(tab) { androidx.compose.foundation.lazy.LazyListState() }
-    LazyColumn(
+    LaunchedEffect(found) {
+        val setting = found ?: return@LaunchedEffect
+        listState.scrollToItem(setting.sectionIndex)
+        // The setting stays marked for a moment.
+        delay(2_500)
+        // Another one may have been chosen by now.
+        if (found === setting) found = null
+    }
+    if (query.isNotBlank()) {
+        BackHandler { query = "" }
+        val search = remember(strings, config, isOwner) { SettingsSearch(strings, config, isOwner) }
+        val focus = LocalFocusManager.current
+        SettingsSearchResults(remember(search, query) { search.find(query) }, strings, Modifier.fillMaxWidth().weight(1f)) {
+            focus.clearFocus()
+            tab = it.tab
+            found = it
+            query = ""
+        }
+    } else CompositionLocalProvider(LocalFoundSetting provides found) { LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxWidth().weight(1f),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 48.dp),
@@ -281,7 +306,7 @@ fun SettingsScreen(
                             repo.update { it.copy(allAppsOnlySelected = on) }
                         }
                         if (config.allAppsOnlySelected) {
-                            OutlinedButton(onClick = { choosingAllApps = true }, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = { choosingAllApps = true }, modifier = Modifier.fillMaxWidth().settingSpot(strings.chooseAllApps)) {
                                 Text("${strings.chooseAllApps} (${config.allAppsSelected.size})", fontSize = 16.sp)
                             }
                         }
@@ -328,8 +353,8 @@ fun SettingsScreen(
                 item {
                     SettingsSection(strings.tiles, h("tiles"), Icons.Filled.Dashboard, SectionOrange) {
                         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Button(onClick = { pickingApp = true }) { Text(strings.addApp) }
-                            Button(onClick = { pickContact.launch(null) }) { Text(strings.addContact) }
+                            Button(onClick = { pickingApp = true }, modifier = Modifier.settingSpot(strings.addApp)) { Text(strings.addApp) }
+                            Button(onClick = { pickContact.launch(null) }, modifier = Modifier.settingSpot(strings.addContact)) { Text(strings.addContact) }
                             Button(onClick = {
                                 editing = Tile(
                                     id = UUID.randomUUID().toString(),
@@ -338,7 +363,7 @@ fun SettingsScreen(
                                     url = "https://",
                                     color = TileColors[config.tiles.size % TileColors.size],
                                 )
-                            }) { Text(strings.addWebPage) }
+                            }, modifier = Modifier.settingSpot(strings.addWebPage)) { Text(strings.addWebPage) }
                             Button(onClick = {
                                 editing = Tile(
                                     id = UUID.randomUUID().toString(),
@@ -348,7 +373,7 @@ fun SettingsScreen(
                                     width = 2,
                                     height = 1,
                                 )
-                            }) { Text(strings.addCalendar) }
+                            }, modifier = Modifier.settingSpot(strings.addCalendar)) { Text(strings.addCalendar) }
                             Button(onClick = {
                                 editing = Tile(
                                     id = UUID.randomUUID().toString(),
@@ -358,7 +383,7 @@ fun SettingsScreen(
                                     width = 2,
                                     height = 2,
                                 )
-                            }) { Text(strings.addLog) }
+                            }, modifier = Modifier.settingSpot(strings.addLog)) { Text(strings.addLog) }
                             Button(
                                 onClick = {
                                     editing = Tile(
@@ -369,6 +394,7 @@ fun SettingsScreen(
                                     )
                                 },
                                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)),
+                                modifier = Modifier.settingSpot(strings.addSos),
                             ) { Text(strings.addSos) }
                         }
                     }
@@ -471,7 +497,7 @@ fun SettingsScreen(
                                 }) { Icon(Icons.Filled.Delete, strings.delete) }
                             }
                         }
-                        OutlinedButton(onClick = { pickFolder.launch(null) }) { Text(strings.addPhotoFolder) }
+                        OutlinedButton(onClick = { pickFolder.launch(null) }, modifier = Modifier.settingSpot(strings.addPhotoFolder)) { Text(strings.addPhotoFolder) }
                         LabeledSwitch(SharedAlbumStrings.of(strings.locale).preferRecent, h("photoRecent"), config.photoPreferRecent) { on ->
                             repo.update { it.copy(photoPreferRecent = on) }
                         }
@@ -529,7 +555,7 @@ fun SettingsScreen(
                                 label = { Text(strings.latitude, fontSize = 14.sp) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).settingSpot(strings.latitude),
                             )
                             OutlinedTextField(
                                 value = lonText,
@@ -537,7 +563,7 @@ fun SettingsScreen(
                                 label = { Text(strings.longitude, fontSize = 14.sp) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).settingSpot(strings.longitude),
                             )
                         }
                         Button(onClick = {
@@ -558,7 +584,7 @@ fun SettingsScreen(
                                 lonText = "%.4f".format(java.util.Locale.US, here.lon)
                                 repo.update { it.copy(latitude = here.lat, longitude = here.lon) }
                             }
-                        }) { Text(strings.useCurrentLocation) }
+                        }, modifier = Modifier.settingSpot(strings.useCurrentLocation)) { Text(strings.useCurrentLocation) }
                         AppSetting(strings.weatherApp, h("weatherApp"), config.weatherAppPackage) { appPickTarget = "weather" }
                         AppSetting(strings.rainApp, h("rainApp"), config.rainAppPackage ?: "Buienradar") { appPickTarget = "rain" }
                     }
@@ -628,14 +654,14 @@ fun SettingsScreen(
                                 onValueChange = { wakeText = it.take(5) },
                                 label = { Text(strings.wakeTime, fontSize = 14.sp) },
                                 singleLine = true,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).settingSpot(strings.wakeTime),
                             )
                             OutlinedTextField(
                                 value = sleepText,
                                 onValueChange = { sleepText = it.take(5) },
                                 label = { Text(strings.sleepTime, fontSize = 14.sp) },
                                 singleLine = true,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).settingSpot(strings.sleepTime),
                             )
                         }
                         Button(
@@ -654,7 +680,7 @@ fun SettingsScreen(
                     SettingsSection(strings.reminders, h("reminders"), Icons.Filled.Alarm, SectionAmber) {
                         Button(onClick = {
                             editingReminder = Reminder(id = UUID.randomUUID().toString(), time = "09:00", text = "")
-                        }, modifier = Modifier.fillMaxWidth()) { Text(strings.addReminder, fontSize = 16.sp) }
+                        }, modifier = Modifier.fillMaxWidth().settingSpot(strings.addReminder)) { Text(strings.addReminder, fontSize = 16.sp) }
                     }
                 }
                 items(config.reminders, key = { it.id }) { r ->
@@ -756,7 +782,7 @@ fun SettingsScreen(
                         OutlinedButton(onClick = {
                             trackResult = "…"
                             scope.launch { trackResult = LocationTracker.report(context, "manual") }
-                        }) { Text(strings.sendNow) }
+                        }, modifier = Modifier.settingSpot(strings.sendNow)) { Text(strings.sendNow) }
                         Text("${strings.lastRun}: ${trackResult ?: "–"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -806,7 +832,7 @@ fun SettingsScreen(
                         OutlinedButton(onClick = {
                             updateResult = "…"
                             scope.launch { updateResult = Updater.check(context, manual = true) }
-                        }) { Text(strings.checkUpdate) }
+                        }, modifier = Modifier.settingSpot(strings.checkUpdate)) { Text(strings.checkUpdate) }
                         Text("${strings.lastRun}: ${updateResult ?: "–"}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -857,6 +883,7 @@ fun SettingsScreen(
                             } ?: strings.pinOff,
                             h("pinOff"),
                             pinOffUntil != null,
+                            spot = strings.pinOff,
                         ) { on -> if (on) PinOff.start(context) else PinOff.stop(context) }
                     }
                 }
@@ -912,7 +939,7 @@ fun SettingsScreen(
                 }
             }
         }
-    }
+    } }
     } }
 
     if (pickingApp) {
@@ -1211,7 +1238,7 @@ private fun AppSetting(title: String, help: String?, packageName: String?, onCli
 
 @Composable
 private fun PermissionButton(title: String, help: String?, granted: Boolean, onClick: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.settingSpot(title), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
             Text((if (granted) "✓  " else "✗  ") + title, fontSize = 16.sp, color = if (granted) allowedColor() else dangerColor())
         }
@@ -1220,8 +1247,8 @@ private fun PermissionButton(title: String, help: String?, granted: Boolean, onC
 }
 
 @Composable
-internal fun LabeledSwitch(text: String, help: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+internal fun LabeledSwitch(text: String, help: String?, checked: Boolean, spot: String = text, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().settingSpot(spot)) {
         Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             if (help != null) HelpText(help)
@@ -1233,7 +1260,7 @@ internal fun LabeledSwitch(text: String, help: String?, checked: Boolean, onChan
 /** Setting name with its one-line explanation underneath. */
 @Composable
 private fun Label(text: String, help: String?) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.fillMaxWidth().settingSpot(text), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         if (help != null) HelpText(help)
     }

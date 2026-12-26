@@ -14,6 +14,8 @@ import java.util.Locale
 data class Strings(
     val locale: Locale,
     val settings: String,
+    val searchSettings: String,
+    val noSettingFound: String,
     val enterPin: String,
     val wrongPin: String,
     val ok: String,
@@ -315,6 +317,8 @@ data class Strings(
 private val EN = Strings(
     locale = Locale.ENGLISH,
     settings = "Settings",
+    searchSettings = "Search settings",
+    noSettingFound = "No setting found",
     enterPin = "Enter PIN",
     wrongPin = "Wrong PIN",
     ok = "OK",
@@ -552,6 +556,8 @@ private val EN = Strings(
 private val NL = EN.copy(
     locale = Locale("nl", "NL"),
     settings = "Instellingen",
+    searchSettings = "Zoek een instelling",
+    noSettingFound = "Geen instelling gevonden",
     enterPin = "Voer pincode in",
     wrongPin = "Verkeerde pincode",
     cancel = "Annuleren",
@@ -788,6 +794,8 @@ private val NL = EN.copy(
 private val ZH_HANT = EN.copy(
     locale = Locale.TRADITIONAL_CHINESE,
     settings = "設定",
+    searchSettings = "搜尋設定",
+    noSettingFound = "找不到設定",
     enterPin = "輸入密碼",
     wrongPin = "密碼錯誤",
     ok = "確定",
@@ -1025,6 +1033,8 @@ private val ZH_HANT = EN.copy(
 private val ZH_HANS = EN.copy(
     locale = Locale.SIMPLIFIED_CHINESE,
     settings = "设置",
+    searchSettings = "搜索设置",
+    noSettingFound = "找不到设置",
     enterPin = "输入密码",
     wrongPin = "密码错误",
     ok = "确定",
