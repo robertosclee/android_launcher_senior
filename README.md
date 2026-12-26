@@ -368,6 +368,9 @@ Settings → Contacts → Calls.
   - WhatsApp tests post a notification like WhatsApp's own, so they also check notification access and the buttons.
     They cannot check that WhatsApp's real notification still looks the same.
   - The phone test checks the screen only, not that a real call is noticed, answered or declined.
+- **Locked phone**: the big buttons also show on the lock screen, and answering needs no PIN. Android opens WhatsApp's
+  or the phone app's own call screen at the same moment, so for the first 8 seconds of a call the launcher puts its
+  screen back on top. If that fails, the log says *Big call buttons not visible* with the reason.
 - So also do one real call of each kind, from another phone. The log then says *Incoming phone*, *whatsapp* or
   *whatsapp video call*.
 - Voice or video is read from the text of WhatsApp's notification (English, Dutch and Chinese are known). A video

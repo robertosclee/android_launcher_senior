@@ -12,6 +12,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.ContactsContract
 import android.telecom.TelecomManager
 import android.util.Log
@@ -41,6 +44,8 @@ data class IncomingCall(
 object IncomingCalls {
 
     private const val TAG = "IncomingCalls"
+    private const val KEEP_IN_FRONT_MS = 8_000L
+    private const val CHECK_IN_FRONT_MS = 700L
     private val _current = MutableStateFlow<IncomingCall?>(null)
     val current: StateFlow<IncomingCall?> = _current.asStateFlow()
 
@@ -48,6 +53,12 @@ object IncomingCalls {
     @Volatile
     var screenShown = false
         internal set
+
+    /** Whether [CallActivity] is in front right now. */
+    @Volatile
+    internal var inFront = false
+
+    private val handler = Handler(Looper.getMainLooper())
 
     /** Whether the settings ask for the big buttons for this kind of call. */
     fun enabled(ctx: Context, source: CallSource): Boolean {
@@ -124,10 +135,38 @@ object IncomingCalls {
     }
 
     private fun show(ctx: Context, call: IncomingCall) {
-        screenShown = false
+        // A ringing call is announced more than once: WhatsApp updates its notification, the phone adds the number.
+        val previous = _current.value
+        val again = previous != null && previous.source == call.source && previous.notificationKey == call.notificationKey
         _current.value = call
-        val kind = (if (call.test) "test " else "") + call.source.name.lowercase().replace('_', ' ')
-        EventLog.add(ctx, LogKind.CALL, "Incoming $kind call: ${call.name}")
+        if (!again) screenShown = false
+        if (!again || previous?.name != call.name) {
+            val kind = (if (call.test) "test " else "") + call.source.name.lowercase().replace('_', ' ')
+            EventLog.add(ctx, LogKind.CALL, "Incoming $kind call: ${call.name}")
+        }
+        openScreen(ctx)
+        if (!again) keepInFront(ctx.applicationContext, SystemClock.uptimeMillis() + KEEP_IN_FRONT_MS)
+    }
+
+    /**
+     * On a locked phone Android also opens WhatsApp's or the phone app's own full-screen call screen, at about the
+     * same moment. Whichever opens last covers the other, so for the first seconds ours is put back on top.
+     */
+    private fun keepInFront(ctx: Context, until: Long) {
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({
+            if (_current.value == null) return@postDelayed
+            if (SystemClock.uptimeMillis() < until) {
+                if (!inFront) openScreen(ctx)
+                keepInFront(ctx, until)
+            } else if (!inFront) {
+                val why = if (screenShown) "another screen covered it" else "Android did not open it (display over other apps?)"
+                EventLog.add(ctx, LogKind.PROBLEM, "Big call buttons not visible: $why")
+            }
+        }, CHECK_IN_FRONT_MS)
+    }
+
+    private fun openScreen(ctx: Context) {
         val intent = Intent(ctx, CallActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         runCatching { ctx.startActivity(intent) }.onFailure { Log.w(TAG, "Cannot show call screen", it) }

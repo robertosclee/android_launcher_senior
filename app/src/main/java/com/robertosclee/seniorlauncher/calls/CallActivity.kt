@@ -72,6 +72,12 @@ class CallActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         IncomingCalls.screenShown = true
+        IncomingCalls.inFront = true
+    }
+
+    override fun onPause() {
+        IncomingCalls.inFront = false
+        super.onPause()
     }
 
     @Composable
